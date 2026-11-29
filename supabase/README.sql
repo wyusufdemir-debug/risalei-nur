@@ -1,0 +1,1 @@
+-- Şema Supabase'te uygulandı (migrations: asama1_cekirdek, asama1_fonksiyonlar, ic_fonksiyon_yetkileri).

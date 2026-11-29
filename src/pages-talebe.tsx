@@ -1,0 +1,428 @@
+import { useEffect, useMemo, useState } from 'react';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
+import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
+import { useApp, AddPreset } from './ctx';
+import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
+
+// ---------- Ortak: özet ----------
+export function useSummary() {
+  const { bump, online } = useApp();
+  const [sum, setSum] = useState<any>(() => store.get('nt_cache_sum'));
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setSum(store.get('nt_cache_sum'));
+    if (!online) return;
+    db.summary().then((s) => { setSum(s); setErr(null); }).catch((e) => setErr(e.message));
+  }, [bump, online]);
+  return { sum, err };
+}
+
+const firstName = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Kardeşim';
+
+export function Home() {
+  const { mem, openAdd, queued, online } = useApp();
+  const { sum, err } = useSummary();
+  if (!sum) return <Loading error={err} />;
+  const t = sum.daily_target, today = sum.today_pages, left = Math.max(0, t - today);
+  const wk = (sum.week as number[]).reduce((a, b) => a + b, 0), wkTarget = t * 7, soFar = t * sum.days_elapsed;
+  const onPace = wk >= soFar;
+  const ti = dayIndex(sum.today);
+  const d = sum.dershane;
+  return (
+    <div className="page">
+      <header className="hello">
+        <div>
+          <span className="muted">{fmtDate(sum.today, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <h1>Selamün aleyküm, {firstName(mem.full_name)}</h1>
+        </div>
+        <button className="icon-btn bell" aria-label={`Gelen kutusu, ${sum.unread} okunmamış`} onClick={() => go('/gelen')}>
+          <LuBell size={22} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
+        </button>
+      </header>
+
+      {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
+
+      {sum.quote && (
+        <section className="quote">
+          <span className="quote-k"><LuSparkles size={14} /> Günün Nuru</span>
+          <p>“{sum.quote.text}”</p>
+          <small>{sum.quote.source}</small>
+        </section>
+      )}
+
+      <section className="hero">
+        <div className="hero-txt">
+          <span>Bugünkü hedefin</span>
+          <b className="hero-num">{today} <small>/ {t} sayfa</small></b>
+          <p>{left === 0 ? cheerOnce('hedef', sum.today) : `Bugün ${left} sayfa kaldı. Beraber yürüyoruz.`}</p>
+          <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={18} /> Okuma ekle</button>
+        </div>
+        <Ring value={today} max={t} light size={104} label={`%${Math.min(100, Math.round((today / t) * 100))}`} />
+      </section>
+
+      <div className="grid2">
+        <section className="card tile">
+          <span className="muted">Bu hafta</span>
+          <b className="tile-num">{fmtNum(wk)} <small>/ {fmtNum(wkTarget)}</small></b>
+          <span className={onPace ? 'ok-t' : 'warn-t'}>{onPace ? 'Tempondasın' : `Pazar'a ${fmtNum(Math.max(0, wkTarget - wk))} sayfa`}</span>
+          <Bars values={sum.week} target={t} todayIdx={ti} height={34} />
+        </section>
+        <section className="card tile">
+          <span className="muted">Devamlılık</span>
+          <b className="tile-num"><LuFlame size={20} className="flame" /> {sum.streak} <small>gün</small></b>
+          <span className="muted small">En uzun {sum.longest} gün · kaçan günü {mem.backfill_days} gün içinde telafi edebilirsin</span>
+        </section>
+      </div>
+
+      <button className="card row-card" onClick={() => go(sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/kulliyat')}>
+        <span className="row-ic"><LuBookOpen size={20} /></span>
+        <span className="row-t"><span className="muted small">Kaldığın yer</span><b>{sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : 'Külliyattan bir kitap seç'}</b></span>
+        <LuChevronRight size={20} />
+      </button>
+
+      <button className="band" onClick={() => go('/dershane')}>
+        <LuUsers size={18} />
+        <span>{d.scope === 'group' ? d.name : 'Dershanemiz'} bu hafta birlikte <b>{fmtNum(d.pages)}</b> sayfa okudu</span>
+        <LuChevronRight size={18} />
+      </button>
+    </div>
+  );
+}
+const cheerOnce = (k: string, day: string) => { const key = `nt_cheer_${k}_${day}`; let v = store.get(key); if (!v) { v = cheer(k); store.set(key, v); } return v; };
+
+// ---------- Okuma ekle ----------
+export function useBooks() {
+  const [books, setBooks] = useState<any[]>(() => store.get('nt_cache_books') || []);
+  const { bump, online } = useApp();
+  useEffect(() => { if (online) db.books().then((b) => { setBooks(b); store.set('nt_cache_books', b); }).catch(() => {}); }, [bump, online]);
+  return books;
+}
+
+export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: () => void }) {
+  const { mem, uid, refresh } = useApp();
+  const toast = useToast();
+  const books = useBooks();
+  const cached = store.get('nt_cache_sum');
+  const [content, setContent] = useState<'risale' | 'kuran'>('risale');
+  const [kind, setKind] = useState<'okudum' | 'dinledim' | 'derste'>('okudum');
+  const [book, setBook] = useState<string>(preset?.book_id || cached?.current?.book_id || '');
+  const [section, setSection] = useState<string>(preset?.section_id || (preset?.book_id ? '' : cached?.current?.section_id) || '');
+  const [pages, setPages] = useState(10);
+  const [back, setBack] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const secs = useMemo(() => books.find((b) => b.id === book)?.sections || [], [books, book]);
+  const maxBack = Math.min(3, mem.backfill_days ?? 3);
+
+  async function save() {
+    setBusy(true);
+    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(back), pages, kind: content === 'kuran' ? 'okudum' : kind, content,
+      book_id: content === 'risale' && book ? book : null, section_id: content === 'risale' && section ? section : null };
+    try {
+      const before = cached?.today_pages ?? 0;
+      const how = await db.addReading(row);
+      if (row.content === 'risale' && row.book_id) db.setCurrent(uid, row.book_id, row.section_id).catch(() => {});
+      bumpCache(row);
+      refresh(); onClose();
+      const reached = row.content === 'risale' && back === 0 && before < mem.daily_target && before + pages >= mem.daily_target;
+      toast({ text: (how === 'queued' ? 'Cihaza kaydedildi · ' : '') + (reached ? cheer('hedef') : cheer('okuma')), ms: 5000,
+        action: { label: 'Geri al', run: async () => { await db.undoReading(row.id); unbumpCache(row); refresh(); } } });
+    } catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  }
+
+  return (
+    <div className="stack">
+      <Seg label="Okuma türü" items={[['risale', 'Risale-i Nur'], ['kuran', "Kur'an-ı Kerim"]]} value={content} set={setContent} />
+      {content === 'risale' ? (
+        <>
+          <Seg label="Nasıl" items={[['okudum', 'Okudum'], ['dinledim', 'Dinledim'], ['derste', 'Derste']]} value={kind} set={setKind} />
+          <label className="lbl" htmlFor="kitap">Kitap</label>
+          <select id="kitap" className="inp" value={book} onChange={(e) => { setBook(e.target.value); setSection(''); }}>
+            <option value="">Seçmeden kaydet</option>
+            {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+          {secs.length > 0 && (
+            <>
+              <label className="lbl" htmlFor="bolum">Bölüm</label>
+              <select id="bolum" className="inp" value={section} onChange={(e) => setSection(e.target.value)}>
+                <option value="">Seçmeden kaydet</option>
+                {secs.map((s: any) => <option key={s.id} value={s.id}>{s.title}</option>)}
+              </select>
+            </>
+          )}
+        </>
+      ) : <p className="note">Kur'an okuması günlük Risale hedefine sayılmaz; hatim bölümü açılınca cüzüne yazılacak.</p>}
+      <span className="lbl">Sayfa</span>
+      <div className="pages-row">
+        <Stepper value={pages} set={setPages} unit="sayfa" max={1000} />
+        <div className="quick">{[5, 10, 20].map((n) => <button key={n} className="chip" onClick={() => setPages(Math.min(1000, pages + n))}>+{n}</button>)}</div>
+      </div>
+      <span className="lbl">Ne zaman</span>
+      <div className="chips">
+        {Array.from({ length: maxBack + 1 }, (_, i) => i).map((i) => (
+          <button key={i} className={'chip' + (back === i ? ' on' : '')} aria-pressed={back === i} onClick={() => setBack(i)}>
+            {i === 0 ? 'Bugün' : i === 1 ? 'Dün' : fmtDate(trToday(i), { day: 'numeric', month: 'short' })}
+          </button>
+        ))}
+      </div>
+      <button className="btn btn-lg" disabled={busy} onClick={save}>Kaydet</button>
+    </div>
+  );
+}
+function bumpCache(r: ReadingRow, sign = 1) {
+  const s = store.get('nt_cache_sum'); if (!s || r.content !== 'risale') return;
+  if (r.read_on >= s.week_start) { const i = dayIndex(r.read_on); s.week[i] += sign * r.pages; s.dershane.days[i] += sign * r.pages; s.dershane.pages += sign * r.pages; }
+  if (r.read_on === s.today) s.today_pages += sign * r.pages;
+  s.total_pages += sign * r.pages;
+  store.set('nt_cache_sum', s);
+}
+const unbumpCache = (r: ReadingRow) => bumpCache(r, -1);
+
+// ---------- Külliyat ----------
+export function Kulliyat() {
+  const { uid, isBaskan, mem, refresh, mode } = useApp();
+  const books = useBooks();
+  const mine = useAsync(() => db.mySectionPages(uid), [uid]);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const toast = useToast();
+  const touched = useMemo(() => new Set((mine.data || []).map((r: any) => r.section_id)), [mine.data]);
+  const cur = store.get('nt_cache_sum')?.current?.book_id;
+  return (
+    <div className="page">
+      <Header title="Külliyat" sub="Risale-i Nur Külliyatı" />
+      <div className="list">
+        {books.map((b) => {
+          const n = b.sections.length, t = b.sections.filter((s: any) => touched.has(s.id)).length;
+          return (
+            <button key={b.id} className="card book" onClick={() => go(`/kulliyat/${b.id}`)}>
+              <span className={'book-ic' + (b.id === cur ? ' cur' : '')}><LuBookOpen size={20} /></span>
+              <span className="row-t">
+                <b>{b.name}</b>
+                <span className="muted small">{n === 0 ? 'Bölümler henüz girilmedi' : `${n} bölüm${t ? ` · ${t} bölümde okuman var` : ''}`}{b.id === cur ? ' · okuyorsun' : ''}</span>
+                {n > 0 && <Progress pct={(t / n) * 100} />}
+              </span>
+              <LuChevronRight size={20} />
+            </button>
+          );
+        })}
+      </div>
+      {isBaskan && mode === 'yonetim' && (adding ? (
+        <div className="card stack">
+          <label className="lbl" htmlFor="kad">Kitap adı</label>
+          <input id="kad" className="inp" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="row-gap">
+            <button className="btn" onClick={async () => { if (!name.trim()) return; try { await db.addBook(mem.vakif_id, name.trim(), books.length + 1); setName(''); setAdding(false); refresh(); } catch (e: any) { toast({ text: e.message }); } }}>Ekle</button>
+            <button className="btn btn-ghost" onClick={() => setAdding(false)}>Vazgeç</button>
+          </div>
+        </div>
+      ) : <button className="btn btn-ghost wide" onClick={() => setAdding(true)}><LuPlus size={18} /> Kitap ekle</button>)}
+    </div>
+  );
+}
+
+export function Fihrist({ id }: { id: string }) {
+  const { uid, isBaskan, mem, openAdd, refresh, mode } = useApp();
+  const books = useBooks();
+  const mine = useAsync(() => db.mySectionPages(uid), [uid]);
+  const toast = useToast();
+  const [pick, setPick] = useState<any>(null);
+  const [bulk, setBulk] = useState(false);
+  const [text, setText] = useState('');
+  const [editPages, setEditPages] = useState<string>('');
+  const [editTitle, setEditTitle] = useState('');
+  const b = books.find((x) => x.id === id);
+  const readBy = useMemo(() => { const m: Record<string, number> = {}; (mine.data || []).forEach((r: any) => { m[r.section_id] = (m[r.section_id] || 0) + r.pages; }); return m; }, [mine.data]);
+  if (!b) return <Loading />;
+  const admin = isBaskan && mode === 'yonetim';
+  const status = (s: any) => { const p = readBy[s.id] || 0; if (!p) return 'kalan'; if (s.pages && p >= s.pages) return 'okundu'; return 'okunuyor'; };
+  const done = b.sections.filter((s: any) => status(s) === 'okundu').length;
+
+  async function addBulk() {
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    const start = b.sections.length;
+    const rows = lines.map((l, i) => { const [t, p] = l.split('|').map((x) => x.trim()); const n = parseInt(p || ''); return { vakif_id: mem.vakif_id, book_id: b.id, title: t, ord: start + i + 1, pages: n > 0 ? n : null }; });
+    try { await db.addSections(rows); setText(''); setBulk(false); refresh(); toast({ text: `${rows.length} bölüm eklendi` }); } catch (e: any) { toast({ text: e.message }); }
+  }
+
+  return (
+    <div className="page">
+      <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')} />
+      {b.sections.length === 0 ? (
+        <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Başkan fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}
+          action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={18} /> Bu kitaba okuma ekle</button> : undefined} />
+      ) : (
+        <>
+          <div className="legend"><span><i className="lg okundu" /> okundu</span><span><i className="lg okunuyor" /> okunuyor</span><span><i className="lg kalan" /> kalan</span></div>
+          <div className="secgrid">
+            {b.sections.map((s: any, i: number) => (
+              <button key={s.id} className={'sec ' + status(s)} onClick={() => { setPick(s); setEditPages(s.pages ? String(s.pages) : ''); setEditTitle(s.title); }} title={s.title}>
+                <b>{i + 1}</b><span>{s.title}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {admin && (bulk ? (
+        <div className="card stack">
+          <label className="lbl" htmlFor="toplu">Her satıra bir bölüm. Sayfa sayısı varsa “ | ” ile ekle</label>
+          <textarea id="toplu" className="inp" rows={7} placeholder={'Birinci Söz | 4\nİkinci Söz | 6'} value={text} onChange={(e) => setText(e.target.value)} />
+          <div className="row-gap"><button className="btn" onClick={addBulk}>Bölümleri ekle</button><button className="btn btn-ghost" onClick={() => setBulk(false)}>Vazgeç</button></div>
+        </div>
+      ) : <button className="btn btn-ghost wide" onClick={() => setBulk(true)}><LuPlus size={18} /> Bölüm ekle</button>)}
+
+      <Sheet open={!!pick} onClose={() => setPick(null)} title={pick?.title || ''}>
+        {pick && (
+          <div className="stack">
+            <p className="muted">{readBy[pick.id] ? `Bu bölümde ${readBy[pick.id]} sayfa okudun${pick.pages ? ` (bölüm ${pick.pages} sayfa)` : ''}.` : `Bu bölüme henüz okuma girmedin${pick.pages ? ` · ${pick.pages} sayfa` : ''}.`}</p>
+            <button className="btn btn-lg" onClick={() => { setPick(null); openAdd({ book_id: b.id, section_id: pick.id }); }}><LuPlus size={18} /> Bu bölüme okuma ekle</button>
+            <button className="btn btn-ghost" onClick={async () => { await db.setCurrent(uid, b.id, pick.id).catch(() => {}); setPick(null); refresh(); toast({ text: 'Kaldığın yer güncellendi' }); }}>Kaldığım yer yap</button>
+            {admin && (
+              <div className="card-sub stack">
+                <label className="lbl" htmlFor="sbt">Bölüm adı</label>
+                <input id="sbt" className="inp" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+                <label className="lbl" htmlFor="sbp">Sayfa sayısı</label>
+                <input id="sbp" className="inp" inputMode="numeric" value={editPages} onChange={(e) => setEditPages(e.target.value.replace(/\D/g, ''))} />
+                <div className="row-gap">
+                  <button className="btn" onClick={async () => { try { await db.updateSection(pick.id, { title: editTitle.trim() || pick.title, pages: editPages ? parseInt(editPages) : null }); setPick(null); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuPencil size={16} /> Kaydet</button>
+                  <button className="btn btn-danger" onClick={async () => { if (!confirm('Bölüm silinsin mi?')) return; try { await db.deleteSection(pick.id); setPick(null); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={16} /> Sil</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+// ---------- Dershanemiz ----------
+export function Dershane() {
+  const { sum, err } = useSummary();
+  if (!sum) return <Loading error={err} />;
+  const d = sum.dershane, ti = dayIndex(sum.today);
+  return (
+    <div className="page">
+      <Header title={d.scope === 'group' ? d.name : 'Dershanemiz'} sub="Bu hafta, birlikte" />
+      <section className="card center stack">
+        <Ring value={d.pages} max={d.target} size={168} stroke={14} label={fmtNum(d.pages)} sub={`/ ${fmtNum(d.target)} sayfa`} />
+        <p><b>{d.contributors}</b> kardeşimiz bu hafta katkı verdi{d.members ? ` (${d.members} kişiyiz)` : ''}.</p>
+      </section>
+      <section className="card stack">
+        <span className="muted">Günlük toplam ve günlük ortak hedef</span>
+        <Bars values={d.days} target={d.daily_target} labels={DAYS} todayIdx={ti} height={90} />
+      </section>
+      <div className="infobox">Şirket-i maneviye sırrıyla her kardeşin okuduğu hepimizin defterine yazılır. Burada kimsenin adı ya da sırası görünmez.</div>
+    </div>
+  );
+}
+
+// ---------- Gelen kutusu ----------
+export function Inbox() {
+  const { uid, refresh } = useApp();
+  const q = useAsync(() => db.inbox(), []);
+  const items: any[] = q.data || [];
+  const unread = items.filter((i) => !i.read).length;
+  return (
+    <div className="page">
+      <Header title="Gelen kutusu" onBack={() => go('/')} right={unread > 0 ? <button className="link" onClick={async () => { await db.markRead(uid); q.reload(); refresh(); }}>Tümü okundu</button> : undefined} />
+      {q.loading && !q.data ? <Loading error={q.error} retry={q.reload} /> : items.length === 0 ? <Empty title="Gelen kutun boş" text="Duyurular, onaylar ve tebrikler burada görünür." /> : (
+        <div className="list">
+          {items.map((i) => (
+            <div key={i.id} className={'card msg' + (i.read ? '' : ' unread') + (i.kind === 'duyuru_onemli' ? ' imp' : '')}
+              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); } }}>
+              <div className="row-between"><b>{i.title}</b><span className="muted small">{fmtDate(i.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
+              {i.body && <p>{i.body}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- Profil ----------
+export function Profile() {
+  const { mem, uid, reloadMem, isBaskan, isLead, setMode, queued, syncNow, online } = useApp();
+  const sum = store.get('nt_cache_sum');
+  const toast = useToast();
+  const [name, setName] = useState(mem.full_name);
+  const [theme, setTheme] = useState<string>(store.get('nt_theme') || 'system');
+  const [font, setFont] = useState<string>(String(store.get('nt_font') || '1'));
+  useEffect(() => { store.set('nt_theme', theme); applyLook(); }, [theme]);
+  useEffect(() => { store.set('nt_font', Number(font)); applyLook(); }, [font]);
+  return (
+    <div className="page">
+      <Header title="Profil" />
+      <section className="card stack">
+        <div className="row-between">
+          <div><b className="big">{mem.full_name}</b><div className="muted small">{mem.vakif_name}{mem.group_name ? ' · ' + mem.group_name : ''}</div></div>
+          <span className="pill">{isBaskan ? 'Başkan' : isLead ? 'Grup sorumlusu' : 'Talebe'}</span>
+        </div>
+        {sum && <div className="stats3"><div><b>{fmtNum(sum.total_pages)}</b><span>toplam sayfa</span></div><div><b>{sum.longest}</b><span>en uzun seri</span></div><div><b>{sum.streak}</b><span>şu anki seri</span></div></div>}
+      </section>
+      <div className="list">
+        <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={20} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={20} /></button>
+        <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={20} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={20} /></button>
+        {(isBaskan || isLead) && <button className="card row-card" onClick={() => { setMode('yonetim'); go('/y'); }}><span className="row-ic"><LuShieldCheck size={20} /></span><span className="row-t"><b>Yönetim ekranları</b></span><LuChevronRight size={20} /></button>}
+      </div>
+      <section className="card stack">
+        <label className="lbl" htmlFor="pad">Adın</label>
+        <div className="row-gap"><input id="pad" className="inp" value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="btn" onClick={async () => { try { await db.updateProfile(uid, { full_name: name.trim() }); await reloadMem(); toast({ text: 'Kaydedildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Kaydet</button></div>
+        <span className="lbl">Tema</span>
+        <Seg label="Tema" items={[['light', 'Açık'], ['dark', 'Koyu'], ['system', 'Sistem']]} value={theme} set={setTheme} />
+        <span className="lbl">Yazı boyutu</span>
+        <Seg label="Yazı boyutu" items={[['1', 'Normal'], ['1.12', 'Büyük'], ['1.25', 'Çok büyük']]} value={font} set={setFont} />
+      </section>
+      <section className="card stack">
+        <div className="row-between"><span>{queued > 0 ? `${queued} kayıt eşitlenmeyi bekliyor` : 'Bütün kayıtların gönderildi'}</span>
+          <button className="btn btn-ghost" disabled={!online || queued === 0} onClick={syncNow}><LuRefreshCw size={16} /> Eşitle</button></div>
+        <span className="muted small">Geriye dönük okuma en çok {mem.backfill_days} gün önceye girilebilir (vakıf ayarı).</span>
+      </section>
+      <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={18} /> Çıkış yap</button>
+    </div>
+  );
+}
+export function applyLook() {
+  const t = store.get('nt_theme') || 'system';
+  const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.style.fontSize = 16 * (Number(store.get('nt_font')) || 1) + 'px';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0E1713' : '#F3F5F1');
+}
+
+// ---------- Hedef ----------
+export function Target() {
+  const { mem, uid } = useApp();
+  const toast = useToast();
+  const p = useAsync(() => db.myPendingTarget(uid), [uid]);
+  const [t, setT] = useState(mem.daily_target);
+  const [reason, setReason] = useState('');
+  const [weeks, setWeeks] = useState<'1' | '2' | '4' | '0'>('0');
+  const pending = p.data?.[0];
+  return (
+    <div className="page">
+      <Header title="Okuma hedefim" onBack={() => go('/profil')} />
+      <section className="card center stack">
+        <span className="muted">Günlük hedefin</span>
+        <b className="hero-num dark">{mem.daily_target} <small>sayfa</small></b>
+        <span className="muted">Haftada {mem.daily_target * 7} sayfa · başkan belirledi</span>
+      </section>
+      {pending ? (
+        <div className="okbox"><LuTarget size={18} /><span>Önerin başkanda: günde {pending.payload.from} → <b>{pending.payload.to}</b> sayfa{pending.payload.weeks ? ` · ${pending.payload.weeks} hafta` : ''}.</span></div>
+      ) : (
+        <section className="card stack">
+          <h2 className="h2">Başkana değişiklik öner</h2>
+          <Stepper value={t} set={setT} unit="sayfa/gün" />
+          <span className="lbl">Ne kadar süre</span>
+          <Seg label="Süre" items={[['1', '1 hafta'], ['2', '2 hafta'], ['4', '4 hafta'], ['0', 'Süresiz']]} value={weeks} set={setWeeks} />
+          <label className="lbl" htmlFor="ger">Gerekçe (isteğe bağlı)</label>
+          <input id="ger" className="inp" placeholder="Örnek: sınav dönemi" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <button className="btn btn-lg" disabled={t === mem.daily_target} onClick={async () => { try { await db.requestTarget(t, reason, weeks === '0' ? null : Number(weeks)); p.reload(); toast({ text: 'Önerin başkana iletildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Öneriyi gönder</button>
+        </section>
+      )}
+    </div>
+  );
+}

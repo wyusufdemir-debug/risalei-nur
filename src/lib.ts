@@ -1,0 +1,250 @@
+// Nur Takip · veri katmanı. Ekranlar Supabase'e yalnızca buradan erişir.
+export const SB_URL = 'https://pgkoackeueinxkfyoikd.supabase.co';
+export const SB_KEY = 'sb_publishable__NEA-_tQG411pD-k30qeig_XekmTPlj';
+// Google girişi Supabase'te açılınca düğme kendiliğinden görünür (yeniden yayın gerekmez).
+export async function googleEnabled(): Promise<boolean> {
+  try {
+    const r = await fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } });
+    const j = await r.json(); return !!j?.external?.google;
+  } catch { return false; }
+}
+
+const LS = {
+  get(k: string) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set(k: string, v: any) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k: string) { try { localStorage.removeItem(k); } catch {} },
+};
+export const store = LS;
+
+// ---------- Oturum ----------
+export type Session = { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string } };
+let session: Session | null = LS.get('nt_session');
+const listeners = new Set<() => void>();
+export function onAuth(fn: () => void) { listeners.add(fn); return () => listeners.delete(fn); }
+function setSession(s: Session | null) {
+  session = s;
+  if (s) LS.set('nt_session', s); else LS.del('nt_session');
+  listeners.forEach((f) => f());
+}
+export function getSession() { return session; }
+
+export class ApiError extends Error { status: number; constructor(m: string, s: number) { super(m); this.status = s; } }
+
+function trMessage(raw: string, status: number): string {
+  const m = (raw || '').toLowerCase();
+  if (m.includes('not authorized') || m.includes('not_authorized')) return 'Bu adrese şimdilik e-posta gönderilemiyor. Google ile giriş yap.';
+  if (m.includes('rate limit')) return 'Çok sık deneme yapıldı. Birkaç dakika sonra tekrar dene.';
+  if (m.includes('invalid') && m.includes('otp')) return 'Kod hatalı ya da süresi geçmiş.';
+  if (m.includes('expired')) return 'Kodun süresi geçmiş; yeni kod iste.';
+  if (m.includes('provider is not enabled')) return 'Google girişi henüz açılmadı; e-postayla gir.';
+  if (m.includes('row-level security')) return 'Bu işlem için yetkin yok ya da tarih sınırı geçti.';
+  if (m.includes('failed to fetch') || status === 0) return 'İnternet bağlantısı yok.';
+  return raw || 'Bir şeyler ters gitti.';
+}
+
+async function raw(path: string, opts: RequestInit & { auth?: boolean } = {}) {
+  const headers: Record<string, string> = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(opts.headers as any) };
+  if (opts.auth !== false && session) headers.Authorization = `Bearer ${session.access_token}`;
+  let res: Response;
+  try { res = await fetch(SB_URL + path, { ...opts, headers }); }
+  catch { throw new ApiError('İnternet bağlantısı yok.', 0); }
+  const text = await res.text();
+  let body: any = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (!res.ok) {
+    const msg = body?.message || body?.msg || body?.error_description || body?.error || res.statusText;
+    throw new ApiError(trMessage(String(msg), res.status), res.status);
+  }
+  return body;
+}
+
+async function ensureFresh() {
+  if (!session) return;
+  if (session.expires_at - 60 > Date.now() / 1000) return;
+  await refresh();
+}
+let refreshing: Promise<void> | null = null;
+async function refresh() {
+  if (!session) return;
+  if (!refreshing) {
+    refreshing = (async () => {
+      try {
+        const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: JSON.stringify({ refresh_token: session!.refresh_token }) });
+        setSession(toSession(r));
+      } catch (e: any) {
+        if (e.status && e.status >= 400 && e.status < 500) setSession(null);
+        throw e;
+      } finally { refreshing = null; }
+    })();
+  }
+  return refreshing;
+}
+function toSession(r: any): Session {
+  return { access_token: r.access_token, refresh_token: r.refresh_token, expires_at: r.expires_at || Math.floor(Date.now() / 1000) + (r.expires_in || 3600), user: { id: r.user?.id, email: r.user?.email } };
+}
+
+async function api(path: string, opts: RequestInit = {}) {
+  await ensureFresh().catch(() => {});
+  try { return await raw(path, opts); }
+  catch (e: any) {
+    if (e.status === 401 && session) { await refresh(); return raw(path, opts); }
+    throw e;
+  }
+}
+
+export const auth = {
+  async sendEmail(email: string) {
+    const redirect = encodeURIComponent(location.origin + location.pathname);
+    await raw(`/auth/v1/otp?redirect_to=${redirect}`, { method: 'POST', auth: false, body: JSON.stringify({ email, create_user: true }) });
+  },
+  async verifyCode(email: string, token: string) {
+    let r: any;
+    try { r = await raw('/auth/v1/verify', { method: 'POST', auth: false, body: JSON.stringify({ type: 'email', email, token }) }); }
+    catch { r = await raw('/auth/v1/verify', { method: 'POST', auth: false, body: JSON.stringify({ type: 'magiclink', email, token }) }); }
+    setSession(toSession(r));
+  },
+  google() {
+    location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+  },
+  async fromUrl(): Promise<string | null> {
+    const h = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+    if (!h.includes('access_token=') && !h.includes('error')) return null;
+    const p = new URLSearchParams(h);
+    history.replaceState(null, '', location.pathname + '#/');
+    if (p.get('error')) return trMessage(p.get('error_description') || p.get('error') || '', 400);
+    const s: any = { access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in') || 3600) };
+    const user = await raw('/auth/v1/user', { headers: { Authorization: `Bearer ${s.access_token}` } as any, auth: false });
+    setSession(toSession({ ...s, user }));
+    return null;
+  },
+  async signOut() {
+    try { await raw('/auth/v1/logout', { method: 'POST' }); } catch {}
+    ['nt_cache_mem', 'nt_cache_sum', 'nt_queue'].forEach(LS.del);
+    setSession(null);
+  },
+};
+
+// ---------- REST yardımcıları ----------
+export const rpc = (fn: string, args: any = {}) => api(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
+export const sel = (table: string, q: string) => api(`/rest/v1/${table}?${q}`, { method: 'GET' });
+export const ins = (table: string, rows: any, prefer = 'return=representation') => api(`/rest/v1/${table}`, { method: 'POST', body: JSON.stringify(rows), headers: { Prefer: prefer } as any });
+export const upd = (table: string, q: string, patch: any) => api(`/rest/v1/${table}?${q}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=representation' } as any });
+export const del = (table: string, q: string) => api(`/rest/v1/${table}?${q}`, { method: 'DELETE' });
+const eq = (v: string) => `eq.${encodeURIComponent(v)}`;
+
+// ---------- Tarih (Europe/Istanbul) ----------
+export function trToday(offsetDays = 0): string {
+  const d = new Date(Date.now() - offsetDays * 86400000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+export function fmtDate(iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }) {
+  if (!iso) return '';
+  const d = iso.length === 10 ? new Date(iso + 'T12:00:00Z') : new Date(iso);
+  return new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...opts }).format(d);
+}
+export const fmtNum = (n: number) => new Intl.NumberFormat('tr-TR').format(n || 0);
+export const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+export function dayIndex(iso: string) { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return (d + 6) % 7; }
+export function relDay(iso: string) {
+  if (!iso) return 'henüz yok';
+  const diff = Math.round((new Date(trToday() + 'T12:00:00Z').getTime() - new Date(iso + 'T12:00:00Z').getTime()) / 86400000);
+  if (diff <= 0) return 'bugün'; if (diff === 1) return 'dün'; return `${diff} gün önce`;
+}
+
+// ---------- Önbellek ve çevrimdışı kuyruk ----------
+export type ReadingRow = { id: string; vakif_id: string; user_id: string; read_on: string; pages: number; kind: string; content: string; book_id: string | null; section_id: string | null };
+export const queue = {
+  all(): ReadingRow[] { return LS.get('nt_queue') || []; },
+  push(r: ReadingRow) { const q = queue.all(); q.push(r); LS.set('nt_queue', q); },
+  remove(id: string) { LS.set('nt_queue', queue.all().filter((r) => r.id !== id)); },
+  async flush(): Promise<{ sent: number; dropped: number }> {
+    const q = queue.all(); let sent = 0, dropped = 0;
+    for (const r of q) {
+      try { await ins('reading_logs?on_conflict=id', r, 'resolution=ignore-duplicates,return=minimal'); queue.remove(r.id); sent++; }
+      catch (e: any) { if (e.status === 0) break; if (e.status >= 400 && e.status < 500 && e.status !== 401) { queue.remove(r.id); dropped++; } else break; }
+    }
+    return { sent, dropped };
+  },
+};
+export function uuid() {
+  if (crypto?.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16); });
+}
+
+// ---------- Uygulama çağrıları ----------
+export const db = {
+  membership: () => rpc('my_membership').then((m) => { if (m) LS.set('nt_cache_mem', m); return m; }),
+  summary: () => rpc('my_summary', { p_week_start: null }).then((s) => { if (s) LS.set('nt_cache_sum', s); return s; }),
+  createVakif: (name: string, city: string, fullName: string) => rpc('create_vakif', { p_name: name, p_city: city, p_full_name: fullName }),
+  lookupInvite: (code: string) => rpc('lookup_invite', { p_code: code }),
+  requestJoin: (code: string, fullName: string, phone: string, isMinor: boolean, parentPhone: string) =>
+    rpc('request_join', { p_code: code, p_full_name: fullName, p_phone: phone, p_is_minor: isMinor, p_parent_phone: parentPhone || null }),
+  cancelJoin: () => rpc('cancel_join'),
+
+  books: () => sel('books', 'select=id,name,ord,sections(id,title,ord,pages)&order=ord&sections.order=ord'),
+  addBook: (vakif: string, name: string, ord: number) => ins('books', { vakif_id: vakif, name, ord }),
+  renameBook: (id: string, name: string) => upd('books', `id=${eq(id)}`, { name }),
+  addSections: (rows: any[]) => ins('sections', rows),
+  updateSection: (id: string, patch: any) => upd('sections', `id=${eq(id)}`, patch),
+  deleteSection: (id: string) => del('sections', `id=${eq(id)}`),
+  mySectionPages: (uid: string) => sel('reading_logs', `select=section_id,pages&user_id=${eq(uid)}&content=eq.risale&section_id=not.is.null`),
+
+  addReading: async (r: ReadingRow): Promise<'sent' | 'queued'> => {
+    if (!navigator.onLine) { queue.push(r); return 'queued'; }
+    try { await ins('reading_logs?on_conflict=id', r, 'resolution=ignore-duplicates,return=minimal'); return 'sent'; }
+    catch (e: any) { if (e.status === 0 || e.status >= 500) { queue.push(r); return 'queued'; } throw e; }
+  },
+  undoReading: async (id: string) => { queue.remove(id); try { await del('reading_logs', `id=${eq(id)}`); } catch {} },
+  setCurrent: (uid: string, book: string | null, section: string | null) => upd('profiles', `id=${eq(uid)}`, { current_book_id: book, current_section_id: section }),
+  updateProfile: (uid: string, patch: any) => upd('profiles', `id=${eq(uid)}`, patch),
+
+  inbox: () => sel('inbox', 'select=id,kind,title,body,read,created_at&order=created_at.desc&limit=100'),
+  markRead: (uid: string, id?: string) => upd('inbox', id ? `id=${eq(id)}` : `user_id=${eq(uid)}&read=eq.false`, { read: true }),
+
+  requestTarget: (t: number, reason: string, weeks: number | null) => rpc('request_target', { p_target: t, p_reason: reason, p_weeks: weeks }),
+  myPendingTarget: (uid: string) => sel('requests', `select=id,payload,created_at&user_id=${eq(uid)}&type=eq.target&status=eq.pending&order=created_at.desc&limit=1`),
+
+  overview: (group: string | null = null) => rpc('admin_overview', { p_week_start: null, p_group: group }),
+  memberDetail: (id: string) => rpc('member_detail', { p_user: id }),
+  pending: () => rpc('pending_requests'),
+  decideJoin: (id: string, approve: boolean, group: string | null, target: number | null, parentOk: boolean) =>
+    rpc('decide_join', { p_request: id, p_approve: approve, p_group: group, p_daily_target: target, p_parent_ok: parentOk }),
+  decideTarget: (id: string, approve: boolean, target: number | null) => rpc('decide_target', { p_request: id, p_approve: approve, p_target: target }),
+  setMember: (id: string, o: { target?: number | null; group?: string | null; clearGroup?: boolean; role?: string | null }) =>
+    rpc('set_member', { p_user: id, p_daily_target: o.target ?? null, p_group: o.group ?? null, p_clear_group: !!o.clearGroup, p_role: o.role ?? null }),
+  removeMember: (id: string) => rpc('remove_member', { p_user: id }),
+
+  groups: () => sel('groups', 'select=id,name,lead_id,is_minor_group,has_home_lesson&order=name'),
+  addGroup: (row: any) => ins('groups', row),
+  updateGroup: (id: string, patch: any) => upd('groups', `id=${eq(id)}`, patch),
+  deleteGroup: (id: string) => del('groups', `id=${eq(id)}`),
+
+  announce: (vakif: string, uid: string, body: string, important: boolean, group: string | null) =>
+    ins('announcements', { vakif_id: vakif, created_by: uid, body, important, group_id: group }, 'return=minimal'),
+
+  regenerateInvite: () => rpc('regenerate_invite'),
+  updateVakif: (name: string, city: string, backfill: number) => rpc('update_vakif', { p_name: name, p_city: city, p_backfill: backfill }),
+  quotes: () => sel('daily_quotes', 'select=id,text,source,ord&order=ord'),
+  addQuote: (vakif: string, text: string, source: string, ord: number) => ins('daily_quotes', { vakif_id: vakif, text, source, ord }),
+  deleteQuote: (id: string) => del('daily_quotes', `id=${eq(id)}`),
+};
+
+// ---------- Teşvik cümleleri ----------
+const pools: Record<string, string[]> = {
+  okuma: ['Allah kabul etsin.', 'Bugünkü nasibini aldın.', 'Beraber yürüyoruz.'],
+  hedef: ['Bugünkü hedefin tamam, Allah kabul etsin.', 'Hedefini tamamladın; şirket-i maneviyeye bir katkı daha.', 'Bugünün hakkını verdin, Allah razı olsun.'],
+};
+export function cheer(kind: keyof typeof pools | string) {
+  const p = pools[kind] || pools.okuma; const last = LS.get('nt_last_cheer_' + kind);
+  let i = Math.floor(Math.random() * p.length); if (p.length > 1 && i === last) i = (i + 1) % p.length;
+  LS.set('nt_last_cheer_' + kind, i); return p[i];
+}
+export const CITIES = 'Adana,Adıyaman,Afyonkarahisar,Ağrı,Aksaray,Amasya,Ankara,Antalya,Ardahan,Artvin,Aydın,Balıkesir,Bartın,Batman,Bayburt,Bilecik,Bingöl,Bitlis,Bolu,Burdur,Bursa,Çanakkale,Çankırı,Çorum,Denizli,Diyarbakır,Düzce,Edirne,Elazığ,Erzincan,Erzurum,Eskişehir,Gaziantep,Giresun,Gümüşhane,Hakkari,Hatay,Iğdır,Isparta,İstanbul,İzmir,Kahramanmaraş,Karabük,Karaman,Kars,Kastamonu,Kayseri,Kilis,Kırıkkale,Kırklareli,Kırşehir,Kocaeli,Konya,Kütahya,Malatya,Manisa,Mardin,Mersin,Muğla,Muş,Nevşehir,Niğde,Ordu,Osmaniye,Rize,Sakarya,Samsun,Siirt,Sinop,Sivas,Şanlıurfa,Şırnak,Tekirdağ,Tokat,Trabzon,Tunceli,Uşak,Van,Yalova,Yozgat,Zonguldak'.split(',');
+export const waLink = (phone: string | null | undefined, text: string) => {
+  let p = (phone || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '90' + p.slice(1); if (p.length === 10) p = '90' + p;
+  return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
+};
+export async function shareText(text: string) {
+  try { if ((navigator as any).share) { await (navigator as any).share({ text }); return 'shared'; } } catch { return 'cancel'; }
+  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return 'fail'; }
+}

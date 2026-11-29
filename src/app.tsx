@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { LuHouse, LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuClipboardCheck, LuSettings, LuWifiOff } from 'react-icons/lu';
+import { auth, db, getSession, onAuth, queue, store } from './lib';
+import { AppCtx, AddPreset } from './ctx';
+import { ToastHost, useRoute, go, Sheet, Spinner, useToast } from './ui';
+import { Login, Join, Setup, Pending } from './pages-auth';
+import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target, applyLook } from './pages-talebe';
+import { Panel, Members, MemberDetail, Approvals, Groups, Announce, Settings, CreateMenu } from './pages-admin';
+
+function Root() {
+  const [session, setSession] = useState(getSession());
+  const [boot, setBoot] = useState(true);
+  const [authErr, setAuthErr] = useState<string | null>(null);
+  useEffect(() => onAuth(() => setSession(getSession())), []);
+  useEffect(() => {
+    const kod = new URLSearchParams(location.search).get('kod');
+    if (kod) store.set('nt_kod', kod);
+    auth.fromUrl().then((e) => setAuthErr(e)).catch((e) => setAuthErr(e.message)).finally(() => setBoot(false));
+  }, []);
+  if (boot) return <div className="center-full"><Spinner /></div>;
+  if (!session) return <>{authErr && <p className="err top" role="alert">{authErr}</p>}<Login /></>;
+  return <Member key={session.user.id} uid={session.user.id} />;
+}
+
+function Member({ uid }: { uid: string }) {
+  const [mem, setMem] = useState<any>(() => store.get('nt_cache_mem'));
+  const [err, setErr] = useState<string | null>(null);
+  const route = useRoute();
+  const reloadMem = useCallback(async () => { try { setMem(await db.membership()); setErr(null); } catch (e: any) { setErr(e.message); } }, []);
+  useEffect(() => { reloadMem(); }, []);
+  if (!mem) return err ? <div className="center-full stack"><p className="err">{err}</p><button className="btn" onClick={reloadMem}>Tekrar dene</button></div> : <div className="center-full"><Spinner /></div>;
+  if (mem.status === 'pending') return <Pending mem={mem} reload={reloadMem} />;
+  if (mem.status !== 'active') return route === '/kurulum' ? <Setup mem={mem} reload={reloadMem} /> : <Join mem={mem} reload={reloadMem} />;
+  return <Shell mem={mem} uid={uid} reloadMem={reloadMem} />;
+}
+
+function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () => Promise<void> }) {
+  const isBaskan = mem.role === 'baskan';
+  const isLead = !!mem.is_lead;
+  const route = useRoute();
+  const toast = useToast();
+  const [mode, setModeState] = useState<'talebe' | 'yonetim'>(() => (isBaskan || isLead) ? (store.get('nt_mode') || 'yonetim') : 'talebe');
+  const setMode = (m: 'talebe' | 'yonetim') => { store.set('nt_mode', m); setModeState(m); };
+  const [bump, setBump] = useState(0);
+  const refresh = useCallback(() => setBump((b) => b + 1), []);
+  const [add, setAdd] = useState<{ open: boolean; preset: AddPreset }>({ open: false, preset: null });
+  const [create, setCreate] = useState(false);
+  const [online, setOnline] = useState(navigator.onLine);
+  const [queued, setQueued] = useState(queue.all().length);
+
+  const syncNow = useCallback(async () => {
+    if (!navigator.onLine || queue.all().length === 0) { setQueued(queue.all().length); return; }
+    const r = await queue.flush(); setQueued(queue.all().length);
+    if (r.sent) toast({ text: `${r.sent} bekleyen kayıt gönderildi` });
+    if (r.dropped) toast({ text: `${r.dropped} kayıt tarih sınırını geçtiği için gönderilemedi` });
+    refresh();
+  }, []);
+  useEffect(() => {
+    const on = () => { setOnline(true); syncNow(); }, off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    syncNow();
+    const t = setInterval(() => setQueued(queue.all().length), 3000);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); clearInterval(t); };
+  }, []);
+  useEffect(() => { if ((route === '/' || route === '') && mode === 'yonetim' && (isBaskan || isLead)) go('/y'); }, []);
+
+  const adminRoute = route.startsWith('/y');
+  useEffect(() => { if (adminRoute && !(isBaskan || isLead)) go('/'); }, [route]);
+  const showAdminNav = mode === 'yonetim' && (isBaskan || isLead);
+
+  let page: any;
+  const m = route.match(/^\/kulliyat\/(.+)$/), md = route.match(/^\/y\/talebe\/(.+)$/);
+  if (route === '/' || route === '') page = <Home />;
+  else if (route === '/kulliyat') page = <Kulliyat />;
+  else if (m) page = <Fihrist id={m[1]} />;
+  else if (route === '/dershane') page = <Dershane />;
+  else if (route === '/gelen') page = <Inbox />;
+  else if (route === '/profil') page = <Profile />;
+  else if (route === '/hedef') page = <Target />;
+  else if (route === '/y') page = <Panel />;
+  else if (route === '/y/talebeler') page = <Members />;
+  else if (md) page = <MemberDetail id={md[1]} />;
+  else if (route === '/y/onaylar' && isBaskan) page = <Approvals />;
+  else if (route === '/y/gruplar' && isBaskan) page = <Groups />;
+  else if (route === '/y/duyuru' && isBaskan) page = <Announce />;
+  else if (route === '/y/ayarlar' && isBaskan) page = <Settings />;
+  else page = <Home />;
+
+  const ctx = { mem, uid, reloadMem, openAdd: (p?: AddPreset) => setAdd({ open: true, preset: p || null }), bump, refresh, mode, setMode, online, queued, syncNow, isBaskan, isLead };
+  const pending = store.get('nt_cache_sum')?.pending || 0;
+
+  const Tab = ({ to, icon, label, badge, match }: { to: string; icon: any; label: string; badge?: number; match?: string }) => {
+    const active = to === '/' ? route === '/' : to === '/y' ? route === '/y' : route.startsWith(match || to);
+    return <a href={'#' + to} className={'tab' + (active ? ' on' : '')} aria-current={active ? 'page' : undefined}>{icon}<span>{label}</span>{badge ? <i className="tab-badge">{badge}</i> : null}</a>;
+  };
+
+  return (
+    <AppCtx.Provider value={ctx}>
+      {!online && <div className="offline"><LuWifiOff size={14} /> Çevrimdışısın · kayıtların bağlantı gelince gönderilecek</div>}
+      <main className="main">{page}</main>
+      <nav className="nav" aria-label={showAdminNav ? 'Yönetici menüsü' : 'Ana menü'}>
+        {showAdminNav ? (
+          <>
+            <Tab to="/y" icon={<LuChartColumn size={22} />} label="Panel" />
+            <Tab to="/y/talebeler" match="/y/talebe" icon={<LuUsers size={22} />} label="Talebeler" />
+            <div className="fab-slot"><button className="fab" aria-label={isBaskan ? 'Oluştur' : 'Okuma ekle'} onClick={() => isBaskan ? setCreate(true) : setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
+            {isBaskan ? <Tab to="/y/onaylar" icon={<LuClipboardCheck size={22} />} label="Onaylar" badge={pending} /> : <Tab to="/" icon={<LuHouse size={22} />} label="Sayfam" />}
+            {isBaskan ? <Tab to="/y/ayarlar" icon={<LuSettings size={22} />} label="Ayarlar" /> : <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />}
+          </>
+        ) : (
+          <>
+            <Tab to="/" icon={<LuHouse size={22} />} label="Ana sayfa" />
+            <Tab to="/kulliyat" icon={<LuBookOpen size={22} />} label="Külliyat" />
+            <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
+            <Tab to="/dershane" icon={<LuUsers size={22} />} label="Dershanemiz" />
+            <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />
+          </>
+        )}
+      </nav>
+      <Sheet open={add.open} onClose={() => setAdd({ open: false, preset: null })} title="Okuma ekle">
+        <AddReading preset={add.preset} onClose={() => setAdd({ open: false, preset: null })} />
+      </Sheet>
+      <Sheet open={create} onClose={() => setCreate(false)} title="Oluştur"><CreateMenu close={() => setCreate(false)} /></Sheet>
+    </AppCtx.Provider>
+  );
+}
+
+applyLook();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+createRoot(document.getElementById('root')!).render(<ToastHost><Root /></ToastHost>);
