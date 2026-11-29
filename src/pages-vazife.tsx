@@ -375,12 +375,6 @@ export function VazifeTanim() {
     <div className="page">
       <Header title="Vazife tanımları" sub="Vazifeler ve sorumluları" onBack={() => back('/y/ayarlar')}
         right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={16} /> Yeni</button>} />
-      {rest.length > 0 && (
-        <section className="card stack">
-          <div><b>{o.duties.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
-          <div className="chips">{rest.map(([n, p]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p))}><LuPlus size={14} /> {n}</button>)}</div>
-        </section>
-      )}
       <div className="list">
         {o.duties.map((d: any) => (
           <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, managers: d.managers.map((m: any) => m.id) })}>
@@ -394,6 +388,12 @@ export function VazifeTanim() {
           </button>
         ))}
       </div>
+      {rest.length > 0 && (
+        <section className="card stack">
+          <div><b>{o.duties.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
+          <div className="chips">{rest.map(([n, p]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p))}><LuPlus size={14} /> {n}</button>)}</div>
+        </section>
+      )}
       {o.duties.length > 0 && (
         <button className="card row-card" onClick={() => go('/vazife')}>
           <span className="row-ic"><LuShuffle size={20} /></span>
