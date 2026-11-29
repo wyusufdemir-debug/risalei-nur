@@ -49,7 +49,7 @@ export function Panel() {
       )}
 
       <section className="card stack">
-        <div className="row-between"><h2 className="h2">Hâl-hatır sorulacaklar</h2><span className="muted small">7 günden uzun okuma yok</span></div>
+        <div><h2 className="h2">Hâl-hatır sorulacaklar</h2><span className="muted small">7 günden uzun süredir okuma girmeyenler</span></div>
         {idle.length === 0 ? <p className="muted">Herkes yolunda, elhamdülillah.</p> : idle.map((m: any) => (
           <div key={m.id} className="row-between">
             <button className="link-row" onClick={() => go(`/y/talebe/${m.id}`)}><b>{m.name}</b><span className="muted small">son okuma {relDay(m.last_read)}</span></button>
