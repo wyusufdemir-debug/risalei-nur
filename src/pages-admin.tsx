@@ -5,7 +5,7 @@ import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet } from './ui';
 
 const tone = (p: number) => (p >= 100 ? 'var(--green)' : p >= 60 ? 'var(--gold)' : 'var(--red)');
-const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_name} vakfımıza katılmak için: ${location.origin}/?kod=${mem.invite_code} · Davet kodu: ${mem.invite_code}`;
+const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${mem.invite_code} · Davet kodu: ${mem.invite_code}`;
 const halText = (name: string) => `Selamün aleyküm ${name.split(' ')[0]} kardeşim, nasılsın? Seni özledik; dua ediyoruz. Okumalarında kolaylık dileriz.`;
 
 export function Panel() {

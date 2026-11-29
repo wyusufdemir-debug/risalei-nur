@@ -172,7 +172,7 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
     try { setDone(await db.createVakif(name.trim(), city, me.trim())); } catch (x: any) { setErr(x.message); }
     setBusy(false);
   }
-  const shareMsg = (c: string) => `Selamün aleyküm. Nur Takip'te ${name} vakfımıza katılmak için: ${location.origin}/?kod=${c} · Davet kodu: ${c}`;
+  const shareMsg = (c: string) => `Selamün aleyküm. Nur Takip'te ${name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${c} · Davet kodu: ${c}`;
 
   return (
     <main className="auth">

@@ -1,4 +1,5 @@
-// Derleme: node build.mjs  →  dist/ (Netlify bu klasörü olduğu gibi yayınlar)
+// Derleme: node build.mjs  →  dist/ (Netlify veya GitHub Pages bu klasörü olduğu gibi yayınlar)
+// Tüm yollar görelidir: site alt klasörde (ör. /risalei-nur/) de çalışır.
 import { createRequire } from 'module';
 import { createHash } from 'crypto';
 import fs from 'fs';
@@ -31,18 +32,18 @@ const html = `<!doctype html>
 <meta name="theme-color" content="#F3F5F1">
 <meta name="description" content="Risale-i Nur okumanı takip et, kardeşlerinle hayırda ortak ol.">
 <title>Nur Takip</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/${cssName}">
+<link rel="stylesheet" href="${cssName}">
 </head>
 <body>
 <div id="root"></div>
 <noscript>Nur Takip için JavaScript gerekli.</noscript>
-<script type="module" src="/${jsName}"></script>
+<script type="module" src="${jsName}"></script>
 </body>
 </html>
 `;
@@ -51,6 +52,6 @@ fs.writeFileSync(path.join(out, 'index.html'), html);
 const version = h(Buffer.concat([Buffer.from(js), css]));
 const sw = fs.readFileSync('sw.template.js', 'utf8')
   .replace('__VERSION__', version)
-  .replace('__ASSETS__', JSON.stringify(['/', '/index.html', '/' + jsName, '/' + cssName, '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']));
+  .replace('__ASSETS__', JSON.stringify(['./', 'index.html', jsName, cssName, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']));
 fs.writeFileSync(path.join(out, 'sw.js'), sw);
 console.log('dist hazır:', jsName, (js.length / 1024).toFixed(0) + ' KB', cssName, 'sürüm', version);

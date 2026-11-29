@@ -128,5 +128,5 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
 
 applyLook();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 createRoot(document.getElementById('root')!).render(<ToastHost><Root /></ToastHost>);
