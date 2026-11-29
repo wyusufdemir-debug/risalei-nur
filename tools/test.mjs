@@ -17,12 +17,36 @@ const server = http.createServer((req, res) => {
 
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 const ws = (() => { const d = new Date(today + 'T12:00:00Z'); const i = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - i); return d.toISOString().slice(0, 10); })();
-const memTalebe = { status: 'active', role: 'talebe', full_name: 'Ahmet Demir', vakif_id: 'v1', vakif_name: 'Merkez Medrese', city: 'İstanbul', group_id: null, group_name: null, is_lead: false, daily_target: 25, is_minor: false, invite_code: null, backfill_days: 3, prefs: {}, has_groups: false };
+const memTalebe = { duty_manager: false, has_duties: true, status: 'active', role: 'talebe', full_name: 'Ahmet Demir', vakif_id: 'v1', vakif_name: 'Merkez Medrese', city: 'İstanbul', group_id: null, group_name: null, is_lead: false, daily_target: 25, is_minor: false, invite_code: null, backfill_days: 3, prefs: {}, has_groups: false };
 const memBaskan = { ...memTalebe, role: 'baskan', full_name: 'Yusuf Demir', invite_code: '482915' };
+const memSorumlu = { ...memTalebe, duty_manager: true };
+const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const nextDow = (dow) => { for (let i = 0; i < 7; i++) { const x = addD(today, i); const g = new Date(x + 'T12:00:00Z').getUTCDay(); if ((g === 0 ? 7 : g) === dow) return x; } };
+const thu = nextDow(4), sat = nextDow(6);
+const people = [['u1', 'Ahmet Demir', '05551230001'], ['u2', 'Hasan Kaya', '05551230002'], ['u3', 'Ömer Taş', null], ['u4', 'Bekir Tunç', '05551230004'], ['u5', 'Yunus Arslan', null], ['u0', 'Yusuf Demir', '05551230000']];
+const nm = Object.fromEntries(people.map(([i, n]) => [i, n]));
+const rawSlots = [
+  ['s1', 'd1', thu, 'u1', 'atandi'], ['s2', 'd1', thu, 'u2', 'degisim'], ['s3', 'd2', sat, 'u3', 'kabul'],
+  ['s4', 'd1', addD(thu, 7), 'u4', 'kabul'], ['s5', 'd1', addD(thu, 7), 'u5', 'atandi'], ['s6', 'd2', addD(sat, 7), 'u1', 'kabul'],
+  ['s7', 'd1', addD(thu, 14), 'u3', 'atandi'], ['s8', 'd2', addD(sat, 14), 'u2', 'atandi']];
+function dutyOverview(mem) {
+  const mgr = mem.role === 'baskan' || mem.duty_manager;
+  const slots = rawSlots.map(([id, duty_id, date, user_id, status]) => ({ id, duty_id, date, user_id, name: nm[user_id], status, swap_to: null, swap_to_name: null, swap_note: status === 'degisim' ? 'O gün şehir dışındayım' : null, mine: user_id === 'u1' }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return { today, from: today, to: addD(today, 27), is_baskan: mem.role === 'baskan', is_manager: mgr,
+    duties: [
+      { id: 'd1', name: 'Çay ve ikram', note: 'Ders bitiminde çay demlenir, bardaklar yıkanır.', per_day: 2, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
+      { id: 'd2', name: 'Temizlik', note: null, per_day: 1, i_manage: mem.role === 'baskan', managers: [{ id: 'u3', name: 'Ömer Taş' }] }],
+    slots,
+    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: x.duty_id === 'd1' ? 'Çay ve ikram' : 'Temizlik', date: x.date, status: x.status, swap_to_name: null, swap_note: null })),
+    swaps: mgr ? [{ id: 's2', duty_id: 'd1', duty: 'Çay ve ikram', date: thu, user_id: 'u2', name: 'Hasan Kaya', swap_to: null, swap_to_name: null, swap_note: 'O gün şehir dışındayım' }] : [],
+    members: people.map(([id, name, phone]) => mgr ? { id, name, phone, minor: id === 'u5' } : { id, name }) };
+}
 const summary = { today, week_start: ws, days_elapsed: 1, daily_target: 25, week: [18, 0, 0, 0, 0, 0, 0], today_pages: 18, quran_today: 0, streak: 12, longest: 31, total_pages: 1284,
   current: { book_id: 'b1', book: 'Sözler', section_id: 's23', section: 'Yirmi Üçüncü Söz' },
   dershane: { scope: 'vakif', name: 'Merkez Medrese', days: [412, 0, 0, 0, 0, 0, 0], pages: 412, target: 9100, daily_target: 1300, contributors: 17, members: 52 },
-  quote: { text: 'Yaratan Rabbinin adıyla oku.', source: 'Alak, 1' }, unread: 2, pending: 3 };
+  quote: { text: 'Yaratan Rabbinin adıyla oku.', source: 'Alak, 1' }, unread: 2, pending: 3, duty_pending: 1 };
+summary.next_duty = { id: 's1', duty: 'Çay ve ikram', date: thu, status: 'atandi' };
 const books = [{ id: 'b1', name: 'Sözler', ord: 1, sections: Array.from({ length: 6 }, (_, i) => ({ id: 's' + i, title: ['Birinci Söz', 'İkinci Söz', 'Üçüncü Söz', 'Dördüncü Söz', 'Beşinci Söz', 'Altıncı Söz'][i], ord: i + 1, pages: 8 })) },
   { id: 'b2', name: 'Mektubat', ord: 2, sections: [] }, { id: 'b3', name: "Lem'alar", ord: 3, sections: [] }];
 const members = [
@@ -48,6 +72,8 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/my_membership')) return json(mem);
     if (p.endsWith('/rpc/my_summary')) return json(summary);
     if (p.endsWith('/rpc/admin_overview')) return json(overview);
+    if (p.endsWith('/rpc/duty_overview')) return json(dutyOverview(mem));
+    if (p.includes('/rpc/duty_')) return json({ created: 6, short: 0, dates: 3, people: 6 });
     if (p.endsWith('/rpc/pending_requests')) return json(pending);
     if (p.endsWith('/rpc/lookup_invite')) return json({ vakif_name: 'Merkez Medrese' });
     if (p.endsWith('/rest/v1/books')) return json(books);
@@ -94,6 +120,15 @@ await shot('13-talebeler', memBaskan, '#/y/talebeler', { mode: 'yonetim' });
 await shot('14-ana-koyu', memTalebe, '#/', { dark: true });
 await shot('15-ana-360', memTalebe, '#/', { w: 360, h: 760 });
 await shot('16-gelen', memTalebe, '#/gelen');
+await shot('18-vazife-sorumlu', memSorumlu, '#/vazife', { full: true });
+await shot('19-vazife-talebe', memTalebe, '#/vazife', { full: true });
+await shot('20-sirayla-dagit', memSorumlu, '#/vazife', { h: 1100, act: async (p) => { await p.click('text=Sırayla dağıt'); await p.waitForTimeout(200); await p.click('.wk-pick >> text=Per'); await p.click('text=Tümünü seç'); await p.waitForTimeout(200); } });
+await shot('21-degisim-iste', memTalebe, '#/vazife', { act: async (p) => { await p.click('button:has-text("Değişim iste")'); await p.waitForTimeout(300); } });
+await shot('22-vazife-tanim', memBaskan, '#/y/vazifeler', { mode: 'yonetim' });
+await shot('23-vazife-duzenle', memBaskan, '#/y/vazifeler', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('text=Çay ve ikram'); await p.waitForTimeout(300); } });
+await shot('24-vazife-koyu', memSorumlu, '#/vazife', { dark: true });
+await shot('25-vazife-360', memSorumlu, '#/vazife', { w: 360, h: 760 });
+await shot('26-kabul', memTalebe, '#/vazife', { act: async (p) => { await p.click('button:has-text("Kabul ettim")'); await p.waitForTimeout(400); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

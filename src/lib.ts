@@ -230,6 +230,20 @@ export const db = {
   quotes: () => sel('daily_quotes', 'select=id,text,source,ord&order=ord'),
   addQuote: (vakif: string, text: string, source: string, ord: number) => ins('daily_quotes', { vakif_id: vakif, text, source, ord }),
   deleteQuote: (id: string) => del('daily_quotes', `id=${eq(id)}`),
+
+  // Vazifeler
+  duties: (days = 28, from: string | null = null) => rpc('duty_overview', { p_from: from, p_days: days }),
+  dutySave: (id: string | null, name: string, note: string, perDay: number, managers: string[]) =>
+    rpc('duty_save', { p_id: id, p_name: name, p_note: note || null, p_per_day: perDay, p_managers: managers }),
+  dutyRemove: (id: string) => rpc('duty_remove', { p_id: id }),
+  dutyAssign: (duty: string, date: string, user: string) => rpc('duty_assign', { p_duty: duty, p_date: date, p_user: user }),
+  dutyUnassign: (slot: string) => rpc('duty_unassign', { p_slot: slot }),
+  dutyRotate: (duty: string, from: string, to: string, weekdays: number[], users: string[], perDay: number) =>
+    rpc('duty_rotate', { p_duty: duty, p_from: from, p_to: to, p_weekdays: weekdays, p_users: users, p_per_day: perDay }),
+  dutyRespond: (slot: string, action: 'kabul' | 'degisim' | 'vazgec', swapTo: string | null = null, note: string | null = null) =>
+    rpc('duty_respond', { p_slot: slot, p_action: action, p_swap_to: swapTo, p_note: note }),
+  dutyDecideSwap: (slot: string, approve: boolean, newUser: string | null = null) =>
+    rpc('duty_decide_swap', { p_slot: slot, p_approve: approve, p_new_user: newUser }),
 };
 
 // ---------- Teşvik cümleleri ----------

@@ -1,0 +1,441 @@
+// Vazifeler: çay-ikram, temizlik, nöbet, ders okutma ...
+// Takvimi herkes görür. Sorumlu (ve başkan) kişi atar, sırayla dağıtır, değişim isteklerini karara bağlar.
+import { useEffect, useMemo, useState } from 'react';
+import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays } from 'react-icons/lu';
+import { db, trToday, fmtDate, waLink } from './lib';
+import { useApp } from './ctx';
+import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
+
+const WEEK: [number, string][] = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6, 'Cmt'], [7, 'Paz']];
+export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const isoDow = (iso: string) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
+const diffDays = (a: string, b: string) => Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000);
+export const longDate = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'long', weekday: 'long' });
+export const whenText = (iso: string, today = trToday()) => {
+  const n = diffDays(today, iso);
+  return n <= 0 ? 'bugün' : n === 1 ? 'yarın' : n < 7 ? `${n} gün sonra` : n < 14 ? 'gelecek hafta' : `${Math.floor(n / 7)} hafta sonra`;
+};
+const ST: Record<string, string> = { atandi: 'Yeni', kabul: 'Kabul edildi', degisim: 'Değişim istendi' };
+const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
+const remindText = (name: string, duty: string, date: string) =>
+  `Selamün aleyküm ${first(name)} kardeşim. ${longDate(date)} günü ${duty} vazifen var. Allah kolaylık versin, hizmetin kabul olsun.`;
+
+type Sh = null | { kind: 'assign'; duty?: string; date?: string } | { kind: 'rotate' } | { kind: 'swap'; slot: any } | { kind: 'decide'; swap: any };
+
+export function Vazifeler() {
+  const { bump, refresh, isBaskan } = useApp();
+  const [days, setDays] = useState(28);
+  const q = useAsync(() => db.duties(days), [bump, days]);
+  const [filter, setFilter] = useState('');
+  const [sheet, setSheet] = useState<Sh>(null);
+  const o = q.data;
+  if (!o) return <Loading error={q.error} retry={q.reload} />;
+  const done = () => { setSheet(null); q.reload(); refresh(); };
+  const managed = o.duties.filter((d: any) => d.i_manage);
+  const dutyById: Record<string, any> = Object.fromEntries(o.duties.map((d: any) => [d.id, d]));
+
+  if (o.duties.length === 0) {
+    return (
+      <div className="page">
+        <Header title="Vazifeler" onBack={() => back('/')} />
+        <Empty title="Henüz vazife tanımlanmadı"
+          text={isBaskan ? 'Çay-ikram, temizlik, ders okutma gibi vazifeleri tanımla ve her birine bir sorumlu seç.' : 'Başkanımız vazifeleri tanımladığında takvim burada görünecek.'}
+          action={isBaskan ? <button className="btn" onClick={() => go('/y/vazifeler')}><LuPlus size={16} /> Vazife tanımla</button> : undefined} />
+      </div>
+    );
+  }
+
+  const slots = o.slots.filter((s: any) => !filter || s.duty_id === filter);
+  const byDate: Record<string, any[]> = {};
+  for (const s of slots) (byDate[s.date] ||= []).push(s);
+  const dates = Object.keys(byDate).sort();
+
+  return (
+    <div className="page">
+      <Header title="Vazifeler" sub="Hizmette sıra, gönülde birlik" onBack={() => back('/')}
+        right={isBaskan ? <button className="icon-btn" aria-label="Vazife tanımları" onClick={() => go('/y/vazifeler')}><LuPencil size={18} /></button> : undefined} />
+
+      {o.mine.length > 0 && (
+        <section className="stack-s">
+          <h2 className="h2">Senin vazifelerin</h2>
+          {o.mine.map((s: any) => <MyDuty key={s.id} s={s} today={o.today} onSwap={() => setSheet({ kind: 'swap', slot: s })} done={done} />)}
+        </section>
+      )}
+
+      {managed.length > 0 && (
+        <section className="card stack">
+          <div><h2 className="h2">Sorumlu olduğun vazifeler</h2><span className="muted small">{managed.map((d: any) => d.name).join(' · ')}</span></div>
+          <div className="grid2 duo">
+            <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={16} /> Kişi ata</button>
+            <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={16} /> Sırayla dağıt</button>
+          </div>
+          {o.swaps.length > 0 && (
+            <div className="card-sub stack-s">
+              <b>Değişim istekleri</b>
+              {o.swaps.map((w: any) => <SwapReq key={w.id} w={w} onPick={() => setSheet({ kind: 'decide', swap: w })} done={done} />)}
+            </div>
+          )}
+        </section>
+      )}
+
+      {o.duties.length > 1 && (
+        <div className="chips scroll">
+          <button className={'chip' + (!filter ? ' on' : '')} onClick={() => setFilter('')}>Tümü</button>
+          {o.duties.map((d: any) => <button key={d.id} className={'chip' + (filter === d.id ? ' on' : '')} onClick={() => setFilter(d.id)}>{d.name}</button>)}
+        </div>
+      )}
+
+      <section className="stack-s">
+        <h2 className="h2">Takvim</h2>
+        {dates.length === 0 ? (
+          <Empty title="Önümüzdeki günlerde vazife yok"
+            text={managed.length ? 'Kişi atayarak ya da sırayla dağıtarak takvimi doldur.' : 'Sorumlu kardeşimiz dağıtım yaptığında burada görünür.'} />
+        ) : dates.map((d) => (
+          <DayBlock key={d} date={d} slots={byDate[d]} o={o} dutyById={dutyById} onAdd={(duty) => setSheet({ kind: 'assign', duty, date: d })} done={done} />
+        ))}
+        {days < 112 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={16} /> Sonraki 4 haftayı da göster</button>}
+      </section>
+
+      <div className="infobox"><span>“Bir topluluğun efendisi, onlara hizmet edendir.” <small>(Hadis-i şerif)</small></span></div>
+
+      <Sheet open={sheet?.kind === 'assign'} onClose={() => setSheet(null)} title="Vazife ver">
+        {sheet?.kind === 'assign' && <AssignSheet o={o} preset={sheet} done={done} />}
+      </Sheet>
+      <Sheet open={sheet?.kind === 'rotate'} onClose={() => setSheet(null)} title="Sırayla dağıt">
+        {sheet?.kind === 'rotate' && <RotateSheet o={o} done={done} />}
+      </Sheet>
+      <Sheet open={sheet?.kind === 'swap'} onClose={() => setSheet(null)} title="Değişim iste">
+        {sheet?.kind === 'swap' && <SwapSheet o={o} s={sheet.slot} done={done} />}
+      </Sheet>
+      <Sheet open={sheet?.kind === 'decide'} onClose={() => setSheet(null)} title="Vazifeyi kime verelim?">
+        {sheet?.kind === 'decide' && <DecideSheet o={o} w={sheet.swap} done={done} />}
+      </Sheet>
+    </div>
+  );
+}
+
+function StatusPill({ st }: { st: string }) { return <span className={'st ' + st}>{ST[st] || st}</span>; }
+
+function MyDuty({ s, today, onSwap, done }: { s: any; today: string; onSwap: () => void; done: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const act = async (a: 'kabul' | 'vazgec') => {
+    setBusy(true);
+    try { await db.dutyRespond(s.id, a); toast({ text: a === 'kabul' ? 'Allah razı olsun, hizmetin bereketli olsun.' : 'Değişim isteğin geri alındı.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card stack-s">
+      <div className="row-between">
+        <div><b>{s.duty}</b><div className="muted small">{longDate(s.date)} · {whenText(s.date, today)}</div></div>
+        <StatusPill st={s.status} />
+      </div>
+      {s.status === 'degisim' ? (
+        <div className="row-between">
+          <span className="muted small">İsteğin sorumluya iletildi{s.swap_to_name ? ` · yerine: ${s.swap_to_name}` : ''}</span>
+          <button className="btn btn-ghost sm" disabled={busy} onClick={() => act('vazgec')}>Vazgeç</button>
+        </div>
+      ) : (
+        <div className="row-gap wrap">
+          {s.status !== 'kabul' && <button className="btn sm" disabled={busy} onClick={() => act('kabul')}><LuCheck size={16} /> Kabul ettim</button>}
+          <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={16} /> Değişim iste</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SwapReq({ w, onPick, done }: { w: any; onPick: () => void; done: () => void }) {
+  const toast = useToast();
+  const decide = async (ok: boolean) => {
+    if (ok && !w.swap_to) return onPick();
+    try { await db.dutyDecideSwap(w.id, ok, w.swap_to || null); toast({ text: ok ? 'Vazife devredildi; iki kardeşe de bildirim gitti.' : 'İstek reddedildi; vazife kendisinde kaldı.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); }
+  };
+  return (
+    <div className="swap">
+      <span><b>{w.name}</b> · {w.duty}</span>
+      <span className="muted small">{longDate(w.date)}{w.swap_to_name ? ` · yerine: ${w.swap_to_name}` : ' · yerine kimse önerilmedi'}</span>
+      {w.swap_note && <span className="small">“{w.swap_note}”</span>}
+      <div className="row-gap">
+        <button className="btn sm" onClick={() => decide(true)}><LuCheck size={16} /> {w.swap_to ? 'Onayla' : 'Kişi seç'}</button>
+        <button className="btn btn-ghost sm" onClick={() => decide(false)}>Reddet</button>
+      </div>
+    </div>
+  );
+}
+
+function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slots: any[]; o: any; dutyById: Record<string, any>; onAdd: (duty: string) => void; done: () => void }) {
+  const toast = useToast();
+  const phones: Record<string, string> = useMemo(() => Object.fromEntries((o.members || []).filter((m: any) => m.phone).map((m: any) => [m.id, m.phone])), [o.members]);
+  const ids = o.duties.map((d: any) => d.id).filter((id: string) => slots.some((s) => s.duty_id === id));
+  const remove = async (s: any) => {
+    if (!confirm(`${s.name} bu vazifeden çıkarılsın mı? Kendisine bildirim gider.`)) return;
+    try { await db.dutyUnassign(s.id); toast({ text: 'Çıkarıldı' }); done(); } catch (e: any) { toast({ text: e.message }); }
+  };
+  return (
+    <div className="card day">
+      <div className="day-h"><b>{longDate(date)}</b><span className="muted small">{whenText(date, o.today)}</span></div>
+      {ids.map((id: string) => {
+        const d = dutyById[id]; const list = slots.filter((s) => s.duty_id === id); const missing = d.per_day - list.length;
+        return (
+          <div key={id} className="day-duty">
+            <span className="muted small">{d.name}{missing > 0 ? ` · ${missing} kişi eksik` : ''}</span>
+            {list.map((s) => (
+              <div key={s.id} className={'slot' + (s.mine ? ' mine' : '')}>
+                <span className={'dot ' + s.status} aria-hidden="true" />
+                <span className="slot-n">{s.name}{s.mine ? ' (sen)' : ''}</span>
+                <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : ''}</span>
+                {d.i_manage && phones[s.user_id] && !s.mine && (
+                  <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={16} /></a>
+                )}
+                {d.i_manage && <button className="icon-btn sm" aria-label={`${s.name} kardeşi vazifeden çıkar`} onClick={() => remove(s)}><LuTrash2 size={16} /></button>}
+              </div>
+            ))}
+            {d.i_manage && missing > 0 && <button className="add-slot" onClick={() => onAdd(id)}><LuPlus size={14} /> Kişi ekle</button>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PersonPicker({ members, value, set, multi, disabled, note }: { members: any[]; value: string | string[]; set: (v: any) => void; multi?: boolean; disabled?: Set<string>; note?: string }) {
+  const [q, setQ] = useState('');
+  const list = members.filter((m) => m.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
+  const sel = new Set(multi ? (value as string[]) : [value as string]);
+  const all = multi && members.length > 0 && members.every((m) => sel.has(m.id));
+  return (
+    <div className="stack-s">
+      {members.length > 6 && <div className="search"><LuSearch size={18} /><input aria-label="Kardeş ara" placeholder="İsimle ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+      {multi && (
+        <div className="row-between">
+          <span className="muted small">{(value as string[]).length} kardeş seçili</span>
+          <button className="link" onClick={() => set(all ? [] : members.map((m) => m.id))}>{all ? 'Seçimi temizle' : 'Tümünü seç'}</button>
+        </div>
+      )}
+      <div className={'pick' + (multi ? '' : ' single')} role="group" aria-label="Kardeşler">
+        {list.map((m) => {
+          const on = sel.has(m.id), dis = !!disabled?.has(m.id);
+          return (
+            <button key={m.id} className={'pick-row' + (on ? ' on' : '')} disabled={dis} aria-pressed={on}
+              onClick={() => multi ? set(on ? (value as string[]).filter((x) => x !== m.id) : [...(value as string[]), m.id]) : set(on ? '' : m.id)}>
+              <span className="pick-box">{on && <LuCheck size={14} />}</span>
+              <span className="pick-n">{m.name}</span>
+              {dis ? <span className="muted small">{note || 'o gün var'}</span> : m.minor ? <span className="muted small">18 yaş altı</span> : null}
+            </button>
+          );
+        })}
+        {list.length === 0 && <p className="muted small pad">Bu isimde kardeş yok.</p>}
+      </div>
+    </div>
+  );
+}
+
+function DutySelect({ duties, value, set }: { duties: any[]; value: string; set: (v: string) => void }) {
+  if (duties.length === 1) return <b>{duties[0].name}</b>;
+  return <select className="inp" aria-label="Vazife" value={value} onChange={(e) => set(e.target.value)}>{duties.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>;
+}
+
+function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; date?: string }; done: () => void }) {
+  const toast = useToast();
+  const managed = o.duties.filter((d: any) => d.i_manage);
+  const [duty, setDuty] = useState<string>(preset.duty || managed[0]?.id);
+  const [date, setDate] = useState<string>(preset.date || o.today);
+  const [user, setUser] = useState('');
+  const [busy, setBusy] = useState(false);
+  const taken = new Set<string>(o.slots.filter((s: any) => s.duty_id === duty && s.date === date).map((s: any) => s.user_id));
+  const save = async () => {
+    setBusy(true);
+    try { await db.dutyAssign(duty, date, user); toast({ text: 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="lbl">Vazife</span>
+      <DutySelect duties={managed} value={duty} set={setDuty} />
+      <label className="lbl" htmlFor="vtar">Tarih</label>
+      <input id="vtar" type="date" className="inp" min={o.today} value={date} onChange={(e) => setDate(e.target.value)} />
+      {date && <span className="muted small">{longDate(date)} · {whenText(date, o.today)}</span>}
+      <span className="lbl">Kardeş</span>
+      <PersonPicker members={o.members || []} value={user} set={setUser} disabled={taken} />
+      <button className="btn btn-lg" disabled={!user || !date || !duty || busy} onClick={save}>Vazifeyi ver</button>
+    </div>
+  );
+}
+
+function RotateSheet({ o, done }: { o: any; done: () => void }) {
+  const toast = useToast();
+  const managed = o.duties.filter((d: any) => d.i_manage);
+  const [duty, setDuty] = useState<string>(managed[0]?.id);
+  const d = managed.find((x: any) => x.id === duty);
+  const [from, setFrom] = useState<string>(o.today);
+  const [to, setTo] = useState<string>(addDays(o.today, 27));
+  const [wd, setWd] = useState<number[]>([]);
+  const [per, setPer] = useState<number>(d?.per_day || 1);
+  const [users, setUsers] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setPer(d?.per_day || 1); }, [duty]);
+  const span = from && to ? diffDays(from, to) : -1;
+  const nDates = useMemo(() => { if (span < 0 || span > 92) return 0; let n = 0; for (let i = 0; i <= span; i++) if (wd.includes(isoDow(addDays(from, i)))) n++; return n; }, [from, to, wd, span]);
+  const err = span < 0 ? 'Bitiş tarihi başlangıçtan önce olamaz.' : span > 92 ? 'Tek seferde en fazla 3 aylık dağıtım yapılabilir.' : from < o.today ? 'Başlangıç bugün ya da sonrası olmalı.' : '';
+  const total = nDates * per;
+  const run = async () => {
+    setBusy(true);
+    try {
+      const r = await db.dutyRotate(duty, from, to, [...wd].sort(), users, per);
+      toast({ text: r.created ? `${r.created} vazife dağıtıldı; kardeşlere bildirim gitti.${r.short ? ` ${r.short} yer boş kaldı (yeterli kişi yok).` : ''}` : 'Seçilen günlerin hepsi zaten dolu; yeni vazife eklenmedi.', ms: 5000 });
+      done();
+    } catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="lbl">Vazife</span>
+      <DutySelect duties={managed} value={duty} set={setDuty} />
+      <div className="grid2">
+        <div className="stack-s"><label className="lbl" htmlFor="rfrom">Başlangıç</label><input id="rfrom" type="date" className="inp" min={o.today} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="stack-s"><label className="lbl" htmlFor="rto">Bitiş</label><input id="rto" type="date" className="inp" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></div>
+      </div>
+      <span className="lbl">Hangi günler?</span>
+      <div className="wk-pick" role="group" aria-label="Günler">
+        {WEEK.map(([n, l]) => <button key={n} aria-pressed={wd.includes(n)} className={wd.includes(n) ? 'on' : ''} onClick={() => setWd(wd.includes(n) ? wd.filter((x) => x !== n) : [...wd, n])}>{l}</button>)}
+      </div>
+      <span className="lbl">Her gün kaç kişi?</span>
+      <Stepper value={per} set={setPer} min={1} max={10} unit="kişi" />
+      <span className="lbl">Kimler arasında?</span>
+      <PersonPicker members={o.members || []} value={users} set={setUsers} multi />
+      {err ? <p className="err">{err}</p> : (
+        <div className="okbox small"><div className="stack-s">
+          <b>{wd.length === 0 ? 'Hangi günler olduğunu seç.' : `${nDates} gün × ${per} kişi = en çok ${total} vazife`}{wd.length > 0 && users.length > 0 ? ` · ${users.length} kardeş arasında, kişi başı yaklaşık ${Math.max(1, Math.round(total / users.length))}` : ''}</b>
+          <span>Dolu yerlere dokunulmaz, yalnızca eksikler doldurulur. Son zamanlarda daha az vazife almış olan öne alınır.</span>
+        </div></div>
+      )}
+      <button className="btn btn-lg" disabled={!!err || !wd.length || !users.length || busy} onClick={run}><LuShuffle size={18} /> Dağıt</button>
+    </div>
+  );
+}
+
+function SwapSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
+  const { uid } = useApp();
+  const toast = useToast();
+  const [to, setTo] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const taken = new Set<string>(o.slots.filter((x: any) => x.duty_id === s.duty_id && x.date === s.date).map((x: any) => x.user_id));
+  const send = async () => {
+    setBusy(true);
+    try { await db.dutyRespond(s.id, 'degisim', to || null, note.trim() || null); toast({ text: 'İsteğin sorumluya iletildi.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted">{s.duty} · {longDate(s.date)}</span>
+      <span className="lbl">Yerine kim alabilir? (isteğe bağlı)</span>
+      <span className="muted small">Önce kardeşinle konuşman iyi olur. Seçmezsen sorumlu birini bulur.</span>
+      <PersonPicker members={(o.members || []).filter((m: any) => m.id !== uid)} value={to} set={setTo} disabled={taken} />
+      <label className="lbl" htmlFor="snote">Kısa not</label>
+      <textarea id="snote" className="inp" rows={2} maxLength={200} placeholder="Örnek: O gün şehir dışındayım" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn btn-lg" disabled={busy} onClick={send}><LuArrowLeftRight size={18} /> Değişim iste</button>
+    </div>
+  );
+}
+
+function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
+  const toast = useToast();
+  const [user, setUser] = useState<string>(w.swap_to || '');
+  const taken = new Set<string>(o.slots.filter((x: any) => x.duty_id === w.duty_id && x.date === w.date).map((x: any) => x.user_id));
+  const save = async () => {
+    try { await db.dutyDecideSwap(w.id, true, user); toast({ text: 'Vazife devredildi; iki kardeşe de bildirim gitti.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted">{w.name} · {w.duty} · {longDate(w.date)}</span>
+      {w.swap_note && <span className="small">“{w.swap_note}”</span>}
+      <PersonPicker members={(o.members || []).filter((m: any) => m.id !== w.user_id)} value={user} set={setUser} disabled={taken} />
+      <button className="btn btn-lg" disabled={!user} onClick={save}>Vazifeyi devret</button>
+    </div>
+  );
+}
+
+// ---------- Başkan: vazife tanımları ve sorumlular ----------
+const TEMPLATES: [string, number][] = [['Çay ve ikram', 2], ['Temizlik', 2], ['Ders okutma', 1], ['Nöbet', 1]];
+
+export function VazifeTanim() {
+  const { bump, refresh, reloadMem } = useApp();
+  const q = useAsync(() => db.duties(7), [bump]);
+  const [edit, setEdit] = useState<any>(null);
+  const o = q.data;
+  if (!o) return <Loading error={q.error} retry={q.reload} />;
+  const done = async () => { setEdit(null); q.reload(); await reloadMem(); refresh(); };
+  const blank = (name = '', per = 1) => ({ id: null, name, note: '', per_day: per, managers: [] as string[] });
+  return (
+    <div className="page">
+      <Header title="Vazife tanımları" sub="Vazifeler ve sorumluları" onBack={() => back('/y/ayarlar')}
+        right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={16} /> Yeni</button>} />
+      {o.duties.length === 0 && (
+        <section className="card stack">
+          <b>Hazır başlıklardan başla</b>
+          <div className="chips">{TEMPLATES.map(([n, p]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p))}>{n}</button>)}</div>
+        </section>
+      )}
+      <div className="list">
+        {o.duties.map((d: any) => (
+          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, managers: d.managers.map((m: any) => m.id) })}>
+            <span className="row-ic"><LuCalendarDays size={20} /></span>
+            <span className="row-t">
+              <b>{d.name}</b>
+              <span className="muted small">Günde {d.per_day} kişi · {d.managers.length ? 'Sorumlu: ' + d.managers.map((m: any) => m.name).join(', ') : 'Sorumlu seçilmedi (sen yönetirsin)'}</span>
+              {d.note && <span className="muted small">{d.note}</span>}
+            </span>
+            <LuPencil size={18} />
+          </button>
+        ))}
+      </div>
+      {o.duties.length > 0 && (
+        <button className="card row-card" onClick={() => go('/vazife')}>
+          <span className="row-ic"><LuShuffle size={20} /></span>
+          <span className="row-t"><b>Vazife takvimi</b><span className="muted small">Kişi ata, sırayla dağıt, değişim isteklerine bak</span></span>
+          <LuChevronRight size={20} />
+        </button>
+      )}
+      <div className="infobox">Vazife sorumlusu yalnızca kendi vazifesinin takvimini düzenler ve kardeşlerin adlarını görür. Kimsenin okuma kaydını göremez.</div>
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Vazifeyi düzenle' : 'Yeni vazife'}>
+        {edit && <DutyForm o={o} v={edit} done={done} />}
+      </Sheet>
+    </div>
+  );
+}
+
+function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState<string>(v.name);
+  const [note, setNote] = useState<string>(v.note);
+  const [per, setPer] = useState<number>(v.per_day);
+  const [mgr, setMgr] = useState<string[]>(v.managers);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { await db.dutySave(v.id, name.trim(), note.trim(), per, mgr); toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!confirm(`“${v.name}” vazifesi kaldırılsın mı? İleri tarihli atamalar da silinir.`)) return;
+    try { await db.dutyRemove(v.id); toast({ text: 'Vazife kaldırıldı' }); done(); } catch (e: any) { toast({ text: e.message }); }
+  };
+  return (
+    <div className="stack">
+      <label className="lbl" htmlFor="dname">Vazifenin adı</label>
+      <input id="dname" className="inp" maxLength={60} placeholder="Örnek: Çay ve ikram" value={name} onChange={(e) => setName(e.target.value)} />
+      <label className="lbl" htmlFor="dnote">Açıklama (isteğe bağlı)</label>
+      <textarea id="dnote" className="inp" rows={2} maxLength={300} placeholder="Örnek: Ders bitiminde çay demlenir, bardaklar yıkanır." value={note} onChange={(e) => setNote(e.target.value)} />
+      <span className="lbl">Her gün kaç kişi?</span>
+      <Stepper value={per} set={setPer} min={1} max={10} unit="kişi" />
+      <span className="lbl">Sorumlu(lar)</span>
+      <span className="muted small">Takvimi bu kişiler tanzim eder. Seçmezsen sen yönetirsin.</span>
+      <PersonPicker members={o.members || []} value={mgr} set={setMgr} multi />
+      <button className="btn btn-lg" disabled={!name.trim() || busy} onClick={save}>Kaydet</button>
+      {v.id && <button className="btn btn-ghost" onClick={remove}><LuTrash2 size={16} /> Vazifeyi kaldır</button>}
+    </div>
+  );
+}

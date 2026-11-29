@@ -7,6 +7,7 @@ import { ToastHost, useRoute, go, Sheet, Spinner, useToast } from './ui';
 import { Login, Join, Setup, Pending } from './pages-auth';
 import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target, applyLook } from './pages-talebe';
 import { Panel, Members, MemberDetail, Approvals, Groups, Announce, Settings, CreateMenu } from './pages-admin';
+import { Vazifeler, VazifeTanim } from './pages-vazife';
 
 function Root() {
   const [session, setSession] = useState(getSession());
@@ -78,6 +79,8 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/gelen') page = <Inbox />;
   else if (route === '/profil') page = <Profile />;
   else if (route === '/hedef') page = <Target />;
+  else if (route === '/vazife') page = <Vazifeler />;
+  else if (route === '/y/vazifeler' && isBaskan) page = <VazifeTanim />;
   else if (route === '/y') page = <Panel />;
   else if (route === '/y/talebeler') page = <Members />;
   else if (md) page = <MemberDetail id={md[1]} />;

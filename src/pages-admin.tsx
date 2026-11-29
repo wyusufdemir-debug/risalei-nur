@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle } from 'react-icons/lu';
+import { useSummary } from './pages-talebe';
 import { db, fmtNum, fmtDate, relDay, waLink, shareText } from './lib';
 import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet } from './ui';
@@ -11,10 +12,12 @@ const halText = (name: string) => `Selamün aleyküm ${name.split(' ')[0]} karde
 export function Panel() {
   const { mem, isBaskan, setMode, bump } = useApp();
   const q = useAsync(() => db.overview(null), [bump]);
+  const { sum } = useSummary();
   const toast = useToast();
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const idle = o.members.filter((m: any) => m.idle);
+  const dutyPending = sum?.duty_pending || 0;
   return (
     <div className="page">
       <header className="hello">
@@ -57,6 +60,14 @@ export function Panel() {
           </div>
         ))}
       </section>
+
+      {isBaskan && (
+        <button className="card row-card" onClick={() => go(mem.has_duties ? '/vazife' : '/y/vazifeler')}>
+          <span className="row-ic"><LuHandHeart size={20} /></span>
+          <span className="row-t"><b>Vazifeler</b><span className={dutyPending ? 'warn-t' : 'muted small'}>{!mem.has_duties ? 'Çay-ikram, temizlik gibi vazifeleri tanımla' : dutyPending ? `${dutyPending} değişim isteği bekliyor` : 'Takvim, sırayla dağıtım, sorumlular'}</span></span>
+          <LuChevronRight size={20} />
+        </button>
+      )}
 
       {isBaskan && (
         <section className="card row-between">
@@ -361,6 +372,7 @@ export function Settings() {
       <div className="list">
         <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={20} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">İsteğe bağlı</span></span><LuChevronRight size={20} /></button>
         <button className="card row-card" onClick={() => go('/kulliyat')}><span className="row-ic"><LuBookOpen size={20} /></span><span className="row-t"><b>Külliyat ve fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={20} /></button>
+        <button className="card row-card" onClick={() => go('/y/vazifeler')}><span className="row-ic"><LuHandHeart size={20} /></span><span className="row-t"><b>Vazifeler ve sorumlular</b><span className="muted small">Çay-ikram, temizlik, nöbet…</span></span><LuChevronRight size={20} /></button>
         <button className="card row-card" onClick={() => go('/y/duyuru')}><span className="row-ic"><LuMegaphone size={20} /></span><span className="row-t"><b>Duyuru gönder</b></span><LuChevronRight size={20} /></button>
       </div>
       <section className="card stack">
@@ -405,6 +417,7 @@ export function CreateMenu({ close }: { close: () => void }) {
       {item(<LuMegaphone size={22} />, 'Duyuru gönder', () => go('/y/duyuru'))}
       {item(<LuUserPlus size={22} />, 'Kardeş davet et', async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); })}
       {item(<LuUsers size={22} />, 'Grup oluştur', () => go('/y/gruplar'))}
+      {item(<LuShuffle size={22} />, 'Vazife dağıt', () => go(mem.has_duties ? '/vazife' : '/y/vazifeler'))}
       {item(<LuPlus size={22} />, 'Fihrist / bölüm ekle', () => go('/kulliyat'))}
     </div>
   );

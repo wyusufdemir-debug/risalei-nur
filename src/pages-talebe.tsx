@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays } from 'react-icons/lu';
+import { longDate, whenText } from './pages-vazife';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
@@ -79,6 +80,27 @@ export function Home() {
         <span className="row-t"><span className="muted small">Kaldığın yer</span><b>{sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : 'Külliyattan bir kitap seç'}</b></span>
         <LuChevronRight size={20} />
       </button>
+
+      {mem.duty_manager && sum.duty_pending > 0 && (
+        <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={18} /></button>
+      )}
+      {sum.next_duty ? (
+        <button className="card row-card" onClick={() => go('/vazife')}>
+          <span className="row-ic gold"><LuHandHeart size={20} /></span>
+          <span className="row-t">
+            <span className="muted small">Yaklaşan vazifen · {whenText(sum.next_duty.date, sum.today)}</span>
+            <b>{sum.next_duty.duty} · {longDate(sum.next_duty.date)}</b>
+            {sum.next_duty.status === 'atandi' && <span className="warn-t">Kabul ettiğini bildir</span>}
+          </span>
+          <LuChevronRight size={20} />
+        </button>
+      ) : (mem.has_duties || mem.duty_manager) ? (
+        <button className="card row-card" onClick={() => go('/vazife')}>
+          <span className="row-ic"><LuCalendarDays size={20} /></span>
+          <span className="row-t"><b>Vazife takvimi</b><span className="muted small">{mem.duty_manager ? 'Sorumlu olduğun vazifeleri tanzim et' : 'Çay-ikram, temizlik ve diğer hizmetler'}</span></span>
+          <LuChevronRight size={20} />
+        </button>
+      ) : null}
 
       <button className="band" onClick={() => go('/dershane')}>
         <LuUsers size={18} />
@@ -299,6 +321,7 @@ export function Fihrist({ id }: { id: string }) {
 
 // ---------- Dershanemiz ----------
 export function Dershane() {
+  const { mem } = useApp();
   const { sum, err } = useSummary();
   if (!sum) return <Loading error={err} />;
   const d = sum.dershane, ti = dayIndex(sum.today);
@@ -314,6 +337,13 @@ export function Dershane() {
         <Bars values={d.days} target={d.daily_target} labels={DAYS} todayIdx={ti} height={90} />
       </section>
       <div className="infobox">Şirket-i maneviye sırrıyla her kardeşin okuduğu hepimizin defterine yazılır. Burada kimsenin adı ya da sırası görünmez.</div>
+      {mem.has_duties && (
+        <button className="card row-card" onClick={() => go('/vazife')}>
+          <span className="row-ic"><LuCalendarDays size={20} /></span>
+          <span className="row-t"><b>Vazife takvimi</b><span className="muted small">Çay-ikram, temizlik ve diğer hizmetler kimde</span></span>
+          <LuChevronRight size={20} />
+        </button>
+      )}
     </div>
   );
 }
@@ -331,7 +361,7 @@ export function Inbox() {
         <div className="list">
           {items.map((i) => (
             <div key={i.id} className={'card msg' + (i.read ? '' : ' unread') + (i.kind === 'duyuru_onemli' ? ' imp' : '')}
-              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); } }}>
+              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); } if (i.kind === 'vazife') go('/vazife'); }}>
               <div className="row-between"><b>{i.title}</b><span className="muted small">{fmtDate(i.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
               {i.body && <p>{i.body}</p>}
             </div>
@@ -358,13 +388,17 @@ export function Profile() {
       <section className="card stack">
         <div className="row-between">
           <div><b className="big">{mem.full_name}</b><div className="muted small">{mem.vakif_name}{mem.group_name ? ' · ' + mem.group_name : ''}</div></div>
-          <span className="pill">{isBaskan ? 'Başkan' : isLead ? 'Grup sorumlusu' : 'Talebe'}</span>
+          <div className="row-gap wrap end">
+            <span className="pill">{isBaskan ? 'Başkan' : isLead ? 'Grup sorumlusu' : 'Talebe'}</span>
+            {mem.duty_manager && !isBaskan && <span className="pill gold">Vazife sorumlusu</span>}
+          </div>
         </div>
         {sum && <div className="stats3"><div><b>{fmtNum(sum.total_pages)}</b><span>toplam sayfa</span></div><div><b>{sum.longest}</b><span>en uzun seri</span></div><div><b>{sum.streak}</b><span>şu anki seri</span></div></div>}
       </section>
       <div className="list">
         <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={20} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={20} /></button>
         <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={20} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={20} /></button>
+        {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={20} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={20} /></button>}
         {(isBaskan || isLead) && <button className="card row-card" onClick={() => { setMode('yonetim'); go('/y'); }}><span className="row-ic"><LuShieldCheck size={20} /></span><span className="row-t"><b>Yönetim ekranları</b></span><LuChevronRight size={20} /></button>}
       </div>
       <section className="card stack">
