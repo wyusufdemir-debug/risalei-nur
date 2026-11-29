@@ -129,6 +129,7 @@ await shot('23-vazife-duzenle', memBaskan, '#/y/vazifeler', { mode: 'yonetim', h
 await shot('24-vazife-koyu', memSorumlu, '#/vazife', { dark: true });
 await shot('25-vazife-360', memSorumlu, '#/vazife', { w: 360, h: 760 });
 await shot('26-kabul', memTalebe, '#/vazife', { act: async (p) => { await p.click('button:has-text("Kabul ettim")'); await p.waitForTimeout(400); } });
+await shot('27-takvim', memSorumlu, '#/vazife', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Takvim'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 70); }); await p.waitForTimeout(200); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

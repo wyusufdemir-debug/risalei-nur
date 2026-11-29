@@ -359,7 +359,7 @@ function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
 }
 
 // ---------- Başkan: vazife tanımları ve sorumlular ----------
-const TEMPLATES: [string, number][] = [['Çay ve ikram', 2], ['Temizlik', 2], ['Ders okutma', 1], ['Nöbet', 1]];
+const TEMPLATES: [string, number][] = [['Çay ve ikram', 2], ['Temizlik', 2], ['Ders okutma', 1], ['Nöbet', 1], ['Yemek', 2], ['Kapı karşılama', 1]];
 
 export function VazifeTanim() {
   const { bump, refresh, reloadMem } = useApp();
@@ -369,14 +369,16 @@ export function VazifeTanim() {
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = async () => { setEdit(null); q.reload(); await reloadMem(); refresh(); };
   const blank = (name = '', per = 1) => ({ id: null, name, note: '', per_day: per, managers: [] as string[] });
+  const have = new Set(o.duties.map((d: any) => d.name.toLocaleLowerCase('tr')));
+  const rest = TEMPLATES.filter(([n]) => !have.has(n.toLocaleLowerCase('tr')));
   return (
     <div className="page">
       <Header title="Vazife tanımları" sub="Vazifeler ve sorumluları" onBack={() => back('/y/ayarlar')}
         right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={16} /> Yeni</button>} />
-      {o.duties.length === 0 && (
+      {rest.length > 0 && (
         <section className="card stack">
-          <b>Hazır başlıklardan başla</b>
-          <div className="chips">{TEMPLATES.map(([n, p]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p))}>{n}</button>)}</div>
+          <div><b>{o.duties.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
+          <div className="chips">{rest.map(([n, p]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p))}><LuPlus size={14} /> {n}</button>)}</div>
         </section>
       )}
       <div className="list">
