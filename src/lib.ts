@@ -33,7 +33,10 @@ export class ApiError extends Error { status: number; constructor(m: string, s: 
 function trMessage(raw: string, status: number): string {
   const m = (raw || '').toLowerCase();
   if (m.includes('not authorized') || m.includes('not_authorized')) return 'Bu adrese şimdilik e-posta gönderilemiyor. Google ile giriş yap.';
-  if (m.includes('rate limit')) return 'Çok sık deneme yapıldı. Birkaç dakika sonra tekrar dene.';
+  if (m.includes('email rate limit')) return 'Saatlik e-posta gönderim sınırı doldu. Yaklaşık 1 saat sonra tekrar dene; bu arada tekrar tekrar basma. Gelen son e-postadaki bağlantı hâlâ geçerliyse onu kullan.';
+  const sec = m.match(/after (\d+) seconds?/);
+  if (sec) return `Yeni e-posta için ${sec[1]} saniye bekle.`;
+  if (m.includes('rate limit')) return 'Çok sık deneme yapıldı. Biraz bekleyip tekrar dene.';
   if (m.includes('invalid') && m.includes('otp')) return 'Kod hatalı ya da süresi geçmiş.';
   if (m.includes('expired')) return 'Kodun süresi geçmiş; yeni kod iste.';
   if (m.includes('provider is not enabled')) return 'Google girişi henüz açılmadı; e-postayla gir.';
