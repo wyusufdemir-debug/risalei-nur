@@ -74,6 +74,7 @@ export function Login() {
         )}
         {err && <p className="err" role="alert">{err}</p>}
       </section>
+      <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik</a></p>
     </main>
   );
 }

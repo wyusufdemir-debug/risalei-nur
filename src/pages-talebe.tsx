@@ -430,6 +430,7 @@ export function Profile() {
         <span className="muted small">Geriye dönük okuma en çok {mem.backfill_days} gün önceye girilebilir (vakıf ayarı).</span>
       </section>
       <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={18} /> Çıkış yap</button>
+      <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik ve verilerin</a></p>
     </div>
   );
 }
