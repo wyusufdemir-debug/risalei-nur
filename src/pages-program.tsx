@@ -9,6 +9,7 @@ import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToa
 import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
 import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
+import { useHatims, HatimRow, CUZ } from './pages-hatim';
 
 type Item = { t: string; m: number };
 const GUN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
@@ -61,15 +62,25 @@ export function ThisWeek() {
   const { bump, online } = useApp();
   const [f, setF] = useState<any>(() => store.get('nt_cache_feed'));
   useEffect(() => { if (!online) return; db.programFeed(7).then((x) => { setF(x); store.set('nt_cache_feed', x); }).catch(() => {}); }, [bump, online]);
-  const items = (f?.items || []).filter((i: any) => i.date >= (f?.today || '')).slice(0, 4);
-  if (!f || items.length === 0) return null;
+  const hatims = useHatims();
+  const h = hatims.find((x: any) => x.status === 'acik' && ((x.mine || []).some((c: any) => !c.done) || (x.can_take && x.free > 0)));
+  const hc = h && (h.mine || []).find((c: any) => !c.done);
+  const items = (f?.items || []).filter((i: any) => i.date >= (f?.today || '') && i.kind !== 'hatim').slice(0, h ? 3 : 4);
+  if ((!f || items.length === 0) && !h) return null;
   return (
     <section className="card stack-s">
       <div className="row-between"><h2 className="h2">Senin için bu hafta</h2><button className="link" onClick={() => go('/program')}>Tümü</button></div>
+      {h && (
+        <button className="wk-row" onClick={() => go(`/hatim/${h.id}`)}>
+          <i className="fi-bar" style={{ background: KC.hatim }} aria-hidden="true" />
+          <span className="row-t"><b>{hc ? `Kur'an hatmi · ${hc.n}. cüz` : "Kur'an hatmi açıldı"}</b><span className="muted small">{hc ? `${hc.pages} / ${CUZ} sayfa · ${h.days_left} gün var` : `${h.free} cüz boşta; bir cüz al, birlikte bitirelim`}</span></span>
+          <LuChevronRight size={18} />
+        </button>
+      )}
       {items.map((it: any, i: number) => (
         <button key={i} className={'wk-row' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
           <i className="fi-bar" style={{ background: KC[it.kind] || 'var(--line)' }} aria-hidden="true" />
-          <span className="row-t"><b>{shortWhen(it.date, f.today)}{/^\d/.test(it.time) ? ' ' + it.time : ''} · {it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
+          <span className="row-t"><b>{shortWhen(it.date, f!.today)}{/^\d/.test(it.time) ? ' ' + it.time : ''} · {it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
           {it.tag ? <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span> : <LuChevronRight size={18} />}
         </button>
       ))}
@@ -86,6 +97,7 @@ export function Program() {
   const d = sum?.dershane;
   const pending = f?.counts?.duties_pending || 0;
   const showDuty = mem.has_duties || mem.duty_manager;
+  const hatims = useHatims();
   return (
     <div className="page">
       <Header title="Program" sub={mem.group_name || mem.vakif_name}
@@ -105,6 +117,7 @@ export function Program() {
           </button>
         )}
       </div>
+      {hatims.length > 0 && <div className="card fi-list">{hatims.slice(0, 2).map((h: any) => <HatimRow key={h.id} h={h} />)}</div>}
       <h2 className="h2">Önümüzdeki günler</h2>
       {!f ? <Loading error={q.error} retry={q.reload} /> : f.items.length === 0 ? (
         <Empty title="Önümüzdeki günlerde program yok" text={isBaskan ? 'Medrese dersini ve sohbetleri Program yönetiminden ekleyebilirsin.' : 'Ders ve vazifeler belirlendiğinde burada görünür.'}
@@ -408,6 +421,7 @@ const TPL: Record<string, any> = {
 export function ProgramYonetim({ open }: { open?: string }) {
   const { bump, refresh } = useApp();
   const q = useAsync(() => db.programAdmin(), [bump]);
+  const hatims = useHatims();
   const [sheet, setSheet] = useState<any>(open === 'yeni' ? { kind: 'tpl' } : open === 'istisna' ? { kind: 'exc' } : null);
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
@@ -470,6 +484,12 @@ export function ProgramYonetim({ open }: { open?: string }) {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="stack-s">
+        <div className="row-between"><h2 className="h2">Kur'an hatmi</h2><button className="link" onClick={() => go('/y/hatim/yeni')}>+ Yeni</button></div>
+        {hatims.length === 0 ? <p className="muted small">Bir niyetle hatim aç; kardeşler cüz alır, sen takip edersin.</p>
+          : <div className="card fi-list">{hatims.map((h: any) => <HatimRow key={h.id} h={h} admin />)}</div>}
       </section>
 
       <div className="infobox"><span>Ders saatini şimdilik sabit saat olarak giriyorsun. Kış-yaz saatinde değiştiğinde dersi düzenleyip “Kaydet ve gruplara duyur” demen yeterli.</span></div>

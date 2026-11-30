@@ -1,6 +1,6 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-c8470ffc2b';
-const ASSETS = ["./","index.html","assets/app-134e923ff8.js","assets/styles-7efa8b307e.css","manifest.webmanifest","icon-192.png","icon-512.png"];
+const CACHE = 'nur-takip-47c984e7dd';
+const ASSETS = ["./","index.html","assets/app-a25afe085a.js","assets/styles-aba443bed5.css","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

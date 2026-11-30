@@ -3,3 +3,5 @@
 -- Aşama 3: asama3_program_dersler.sql (dersler, tarihe özel değişiklik, katılım, ders sonu kaydı, program akışı,
 --          vazife "yaptım"/teşekkür, ev dersi: son saat, ev sırası, yapamıyorum, telefon izni).
 --          Sonraki küçük yamalar: asama3_ders_gecmis_tarihler (lesson_event.recent/next), asama3_program_admin_tarihler (upcoming, duty_ids).
+-- Aşama 4: asama4_hatim.sql (Kur'an hatmi: hatims, hatim_cuz, hatim_swaps; hatim_* RPC'leri; günlük hatırlatma cron 'nur-takip-hatim-hatirlat').
+--          asama4_program_hatim: program_feed'e hatmin son günü satırı.

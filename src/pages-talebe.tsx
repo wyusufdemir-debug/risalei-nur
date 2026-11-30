@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse } from 'react-icons/lu';
 import { whenText } from './pages-vazife';
 import { ThisWeek } from './pages-program';
+import { useHatims, activeCuz, CUZ } from './pages-hatim';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
@@ -126,9 +127,22 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
   const [busy, setBusy] = useState(false);
   const secs = useMemo(() => books.find((b) => b.id === book)?.sections || [], [books, book]);
   const maxBack = Math.min(3, mem.backfill_days ?? 3);
+  const { online } = useApp();
+  const cz = activeCuz(useHatims());
+  const toCuz = content === 'kuran' && cz && online && back === 0;
 
   async function save() {
     setBusy(true);
+    if (toCuz) {
+      try {
+        const left = CUZ - cz!.cuz.pages, add = Math.min(pages, left);
+        const r = await db.hatimPages(cz!.hatim.id, cz!.cuz.n, add);
+        if (pages > add) await db.addReading({ id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(0), pages: pages - add, kind: 'okudum', content: 'kuran', book_id: null, section_id: null });
+        refresh(); onClose();
+        toast({ text: r >= CUZ ? `${cz!.cuz.n}. cüzün tamamlandı; Allah kabul etsin.` : `${cz!.cuz.n}. cüz: ${r}/${CUZ} sayfa. Allah kabul etsin.`, ms: 5000 });
+      } catch (e: any) { toast({ text: e.message }); }
+      setBusy(false); return;
+    }
     const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(back), pages, kind: content === 'kuran' ? 'okudum' : kind, content,
       book_id: content === 'risale' && book ? book : null, section_id: content === 'risale' && section ? section : null };
     try {
@@ -165,7 +179,8 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
             </>
           )}
         </>
-      ) : <p className="note">Kur'an okuması günlük Risale hedefine sayılmaz; hatim bölümü açılınca cüzüne yazılacak.</p>}
+      ) : cz ? <div className="okbox small"><span>Hatimdeki <b>{cz.cuz.n}. cüzüne</b> yazılır ({cz.cuz.pages}/{CUZ} sayfa){back > 0 ? '; geçmiş güne girilen okuma cüze yazılmaz' : ''}. Günlük Risale hedefine sayılmaz.</span></div>
+        : <p className="note">Kur'an okuması günlük Risale hedefine sayılmaz.</p>}
       <span className="lbl">Sayfa</span>
       <div className="pages-row">
         <Stepper value={pages} set={setPages} unit="sayfa" max={1000} />

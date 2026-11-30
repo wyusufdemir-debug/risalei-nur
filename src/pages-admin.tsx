@@ -424,12 +424,13 @@ export function CreateMenu({ close }: { close: () => void }) {
   const item = (icon: any, label: string, run: () => void) => <button className="tile-btn" onClick={() => { close(); run(); }}>{icon}<span>{label}</span></button>;
   return (
     <div className="tile-grid">
-      {item(<LuBookOpen size={22} />, 'Kendi okumamı ekle', () => openAdd())}
+      {item(<LuPlus size={22} />, 'Kendi okumamı ekle', () => openAdd())}
       {item(<LuMegaphone size={22} />, 'Duyuru gönder', () => go('/y/duyuru'))}
       {item(<LuUserPlus size={22} />, 'Kardeş davet et', async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); })}
       {item(<LuUsers size={22} />, 'Grup oluştur', () => go('/y/gruplar'))}
       {item(<LuGraduationCap size={22} />, 'Ders ekle', () => go('/y/program/yeni'))}
       {item(<LuCalendarX size={22} />, 'Tarihe özel değişiklik', () => go('/y/program/istisna'))}
+      {item(<LuBookOpen size={22} />, 'Hatim aç', () => go('/y/hatim/yeni'))}
       {item(<LuShuffle size={22} />, 'Vazife dağıt', () => go(mem.has_duties ? '/vazife' : '/y/vazifeler'))}
       {item(<LuPlus size={22} />, 'Fihrist / bölüm ekle', () => go('/kulliyat'))}
     </div>

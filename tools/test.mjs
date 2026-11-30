@@ -113,6 +113,21 @@ const progAdmin = { today, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', na
   exceptions: [{ lesson_id: 'l1', lesson: 'Medrese dersi', date: thu, kind: 'iptal', title: null, note: 'Kandil programı dershanede', start: null, place_address: null, program: null }],
   home: [{ id: 'd4', name: 'Ev dersi', program: evProgram, rsvp_deadline: '17:00', next: { id: 's11', date: fri, host: 'Hasan Kaya' }, hosts: 6 }] };
 
+// Kur'an hatmi
+const HID = 'a1b2c3d4-0000-4000-8000-000000000001';
+const hatimEnd = addD(today, 21);
+const doneSet = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 14, 16, 17, 18, 20], freeSet = [24, 27, 29, 30];
+const hname = ['Hasan Kaya', 'Ömer Taş', 'Bekir Tunç', 'Yunus Arslan', 'Yusuf Demir'];
+const hatimView = (mem) => { const mgr = mem.role === 'baskan'; const cells = Array.from({ length: 30 }, (_, i) => { const n = i + 1; const done = doneSet.includes(n), free = freeSet.includes(n), mine = n === 12;
+    const pages = done ? 20 : mine ? 8 : free ? (n === 27 ? 4 : 0) : [12, 3, 1, 15, 6, 9][n % 6];
+    return { n, pages, done, free, mine, user_id: free ? null : mine ? 'u1' : 'u' + (n % 5 + 2), name: free ? null : mine ? 'Ahmet Demir' : hname[n % 5], done_at: done ? addD(today, -n % 7) : null, behind: !done && !free && !mine && pages <= 1, swap: n === 25 || n === 12 }; });
+  return { id: HID, title: 'Şehitlerimizin ruhuna', start: addD(today, -10), end: hatimEnd, today, days_left: 21, status: 'acik', max_per: 1, swap_ok: true, swap_open: true, show_names: true, remind: true,
+    dua: '21 Aralık, yatsıdan sonra · Merkez Dershane', group_ids: null, groups: [], is_member: true, can_manage: mgr, elapsed: 32, done: 15, free: 4, reading: 11, behind: 2,
+    mine: [{ n: 12, pages: 8, done: false }], cells,
+    offers_in: [{ id: 'w1', from_n: 25, to_n: 12, name: 'Ömer Taş', at: new Date().toISOString() }], offers_out: [],
+    members: mgr ? people.map(([id, name]) => ({ id, name, count: id === 'u1' ? 1 : 0 })) : null }; };
+const hatimList = [{ id: HID, title: 'Şehitlerimizin ruhuna', start: addD(today, -10), end: hatimEnd, days_left: 21, status: 'acik', done: 15, free: 4, behind: 2, mine: [{ n: 12, pages: 8, done: false }], can_take: false }];
+
 let posts = [];
 async function setup(page, mem) {
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
@@ -127,6 +142,10 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/admin_overview')) return json(overview);
     if (p.endsWith('/rpc/duty_overview')) return json(dutyOverview(mem));
     if (p.endsWith('/rpc/duty_event')) return json(evEvent(JSON.parse(route.request().postData()).p_slot, mem));
+    if (p.endsWith('/rpc/hatim_list')) return json(hatimList);
+    if (p.endsWith('/rpc/hatim_view')) return json(hatimView(mem));
+    if (p.endsWith('/rpc/hatim_pages')) return json(13);
+    if (p.includes('/rpc/hatim_')) return json(HID);
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
     if (p.endsWith('/rpc/lesson_event')) { const b = JSON.parse(route.request().postData()); return json(lessonEvent(mem, b.p_lesson, b.p_date)); }
@@ -210,6 +229,13 @@ await shot('45-ev-yapamiyorum', memSorumlu, '#/ev/s12', { h: 900, act: async (p)
 await shot('46-vazifelerim', memTalebe, '#/vazife', { h: 1100 });
 await shot('47-ders-ekle', memBaskan, '#/y/program/yeni', { mode: 'yonetim' });
 await shot('48-program-koyu', memTalebe, '#/program', { dark: true });
+await shot('49-hatim', memTalebe, '#/hatim/' + HID, { full: true });
+await shot('50-hatim-takas', memTalebe, '#/hatim/' + HID, { h: 1100, act: async (p) => { await p.click('text=Takas et veya bırak'); await p.waitForTimeout(300); } });
+await shot('51-hatim-sayfa', memTalebe, '#/hatim/' + HID, { act: async (p) => { await p.click('text=Sayfa gir'); await p.waitForTimeout(300); } });
+await shot('52-hatim-takip', memBaskan, '#/y/hatim/' + HID, { mode: 'yonetim', full: true });
+await shot('53-hatim-ac', memBaskan, '#/y/hatim/yeni', { mode: 'yonetim', full: true });
+await shot('54-okuma-kuran', memTalebe, '#/', { act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.click("text=Kur'an-ı Kerim"); await p.waitForTimeout(200); } });
+await shot('55-program-hatim', memTalebe, '#/program');
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
