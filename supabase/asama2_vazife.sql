@@ -432,3 +432,10 @@ revoke execute on function public.duty_overview(date, int), public.duty_save(uui
 grant execute on function public.duty_overview(date, int), public.duty_save(uuid, text, text, int, uuid[]), public.duty_remove(uuid),
   public.duty_assign(uuid, date, uuid), public.duty_unassign(uuid), public.duty_rotate(uuid, date, date, int[], uuid[], int),
   public.duty_respond(uuid, text, uuid, text), public.duty_decide_swap(uuid, boolean, uuid) to authenticated;
+
+-- Sonraki eklemeler (Supabase migration geçmişinde):
+-- asama2_vazife_okuma_bildirimi: duties.ask_reading; duty_slots.read_book_id/read_section_id/read_note/read_at;
+--   duty_report_reading(slot, book, section, note) — görevli okuyacağı bölümü sorumluya bildirir (bildirmek kabul sayılır);
+--   duty_save'e p_ask_reading; duty_overview'a 'recent' (son 6 okunan) ve slot 'read'; değişim onayında okuma bilgisi temizlenir;
+--   hatırlatmada "bölümü bildirmeyi unutma".
+-- asama2_ozet_okuma_bildirimi: my_summary.next_duty'ye ask_reading ve reported.

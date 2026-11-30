@@ -272,3 +272,11 @@ textarea.inp { resize: vertical; }
 .pick.single .pick-box { border-radius: 11px; }
 .duo > .btn { white-space: nowrap; padding: 0 10px; }
 @media (max-width: 380px) { .duo { grid-template-columns: 1fr; } }
+.read-line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px; padding: 10px 12px; min-height: 48px; }
+.read-line > span { flex: 1; display: flex; flex-direction: column; }
+.read-line svg { color: var(--green); flex-shrink: 0; }
+.slot-r { display: flex; align-items: center; gap: 4px; font-size: .8125rem; font-weight: 600; color: var(--green); }
+.slot-r.none { color: var(--muted); font-weight: 500; }
+.recent { display: flex; gap: 10px; align-items: baseline; }
+.recent > .muted { min-width: 48px; }
+.slot-n { display: flex; flex-direction: column; }

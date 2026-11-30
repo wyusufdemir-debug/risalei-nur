@@ -1,7 +1,7 @@
 // Vazifeler: çay-ikram, temizlik, nöbet, ders okutma ...
 // Takvimi herkes görür. Sorumlu (ve başkan) kişi atar, sırayla dağıtır, değişim isteklerini karara bağlar.
 import { useEffect, useMemo, useState } from 'react';
-import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays } from 'react-icons/lu';
+import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays, LuBookOpen } from 'react-icons/lu';
 import { db, trToday, fmtDate, waLink } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
@@ -20,7 +20,7 @@ const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 const remindText = (name: string, duty: string, date: string) =>
   `Selamün aleyküm ${first(name)} kardeşim. ${longDate(date)} günü ${duty} vazifen var. Allah kolaylık versin, hizmetin kabul olsun.`;
 
-type Sh = null | { kind: 'assign'; duty?: string; date?: string } | { kind: 'rotate' } | { kind: 'swap'; slot: any } | { kind: 'decide'; swap: any };
+type Sh = null | { kind: 'assign'; duty?: string; date?: string } | { kind: 'rotate' } | { kind: 'swap'; slot: any } | { kind: 'decide'; swap: any } | { kind: 'report'; slot: any };
 
 export function Vazifeler() {
   const { bump, refresh, isBaskan } = useApp();
@@ -58,7 +58,7 @@ export function Vazifeler() {
       {o.mine.length > 0 && (
         <section className="stack-s">
           <h2 className="h2">Senin vazifelerin</h2>
-          {o.mine.map((s: any) => <MyDuty key={s.id} s={s} today={o.today} onSwap={() => setSheet({ kind: 'swap', slot: s })} done={done} />)}
+          {o.mine.map((s: any) => <MyDuty key={s.id} s={s} today={o.today} onSwap={() => setSheet({ kind: 'swap', slot: s })} onReport={() => setSheet({ kind: 'report', slot: s })} done={done} />)}
         </section>
       )}
 
@@ -96,6 +96,13 @@ export function Vazifeler() {
         {days < 112 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={16} /> Sonraki 4 haftayı da göster</button>}
       </section>
 
+      {o.duties.filter((d: any) => d.ask_reading && d.recent?.length && (!filter || filter === d.id)).map((d: any) => (
+        <section key={d.id} className="card stack-s">
+          <h2 className="h2">{d.name} · son okunanlar</h2>
+          <Recent list={d.recent} />
+        </section>
+      ))}
+
       <div className="infobox"><span>“Bir topluluğun efendisi, onlara hizmet edendir.” <small>(Hadis-i şerif)</small></span></div>
 
       <Sheet open={sheet?.kind === 'assign'} onClose={() => setSheet(null)} title="Vazife ver">
@@ -107,6 +114,9 @@ export function Vazifeler() {
       <Sheet open={sheet?.kind === 'swap'} onClose={() => setSheet(null)} title="Değişim iste">
         {sheet?.kind === 'swap' && <SwapSheet o={o} s={sheet.slot} done={done} />}
       </Sheet>
+      <Sheet open={sheet?.kind === 'report'} onClose={() => setSheet(null)} title="Okuyacağın bölüm">
+        {sheet?.kind === 'report' && <ReportSheet o={o} s={sheet.slot} done={done} />}
+      </Sheet>
       <Sheet open={sheet?.kind === 'decide'} onClose={() => setSheet(null)} title="Vazifeyi kime verelim?">
         {sheet?.kind === 'decide' && <DecideSheet o={o} w={sheet.swap} done={done} />}
       </Sheet>
@@ -116,7 +126,17 @@ export function Vazifeler() {
 
 function StatusPill({ st }: { st: string }) { return <span className={'st ' + st}>{ST[st] || st}</span>; }
 
-function MyDuty({ s, today, onSwap, done }: { s: any; today: string; onSwap: () => void; done: () => void }) {
+function Recent({ list }: { list: any[] }) {
+  return (
+    <div className="stack-s">
+      {list.map((r: any, i: number) => (
+        <div key={i} className="recent"><span className="muted small">{fmtDate(r.date, { day: 'numeric', month: 'short' })}</span><span><b>{r.text}</b><span className="muted small"> · {r.name}</span></span></div>
+      ))}
+    </div>
+  );
+}
+
+function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; onSwap: () => void; onReport: () => void; done: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = async (a: 'kabul' | 'vazgec') => {
@@ -130,6 +150,11 @@ function MyDuty({ s, today, onSwap, done }: { s: any; today: string; onSwap: () 
         <div><b>{s.duty}</b><div className="muted small">{longDate(s.date)} · {whenText(s.date, today)}</div></div>
         <StatusPill st={s.status} />
       </div>
+      {s.ask_reading && s.status !== 'degisim' && (s.read ? (
+        <button className="read-line" onClick={onReport}><LuBookOpen size={16} /><span><span className="muted small">Okuyacağın</span><b>{s.read}</b></span><LuPencil size={14} /></button>
+      ) : (
+        <button className="btn btn-gold" onClick={onReport}><LuBookOpen size={18} /> Okuyacağın bölümü bildir</button>
+      ))}
       {s.status === 'degisim' ? (
         <div className="row-between">
           <span className="muted small">İsteğin sorumluya iletildi{s.swap_to_name ? ` · yerine: ${s.swap_to_name}` : ''}</span>
@@ -137,7 +162,7 @@ function MyDuty({ s, today, onSwap, done }: { s: any; today: string; onSwap: () 
         </div>
       ) : (
         <div className="row-gap wrap">
-          {s.status !== 'kabul' && <button className="btn sm" disabled={busy} onClick={() => act('kabul')}><LuCheck size={16} /> Kabul ettim</button>}
+          {s.status !== 'kabul' && !s.ask_reading && <button className="btn sm" disabled={busy} onClick={() => act('kabul')}><LuCheck size={16} /> Kabul ettim</button>}
           <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={16} /> Değişim iste</button>
         </div>
       )}
@@ -184,7 +209,9 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
             {list.map((s) => (
               <div key={s.id} className={'slot' + (s.mine ? ' mine' : '')}>
                 <span className={'dot ' + s.status} aria-hidden="true" />
-                <span className="slot-n">{s.name}{s.mine ? ' (sen)' : ''}</span>
+                <span className="slot-n">{s.name}{s.mine ? ' (sen)' : ''}
+                  {d.ask_reading && <span className={'slot-r' + (s.read ? '' : ' none')}>{s.read ? <><LuBookOpen size={13} /> {s.read}</> : 'bölüm henüz bildirilmedi'}</span>}
+                </span>
                 <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : ''}</span>
                 {d.i_manage && phones[s.user_id] && !s.mine && (
                   <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={16} /></a>
@@ -340,6 +367,54 @@ function SwapSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
   );
 }
 
+const norm = (t: string) => t.toLocaleLowerCase('tr').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+
+function ReportSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
+  const toast = useToast();
+  const books = useAsync(() => db.books(), []);
+  const duty = o.duties.find((d: any) => d.id === s.duty_id);
+  const all: any[] = books.data || [];
+  const lah = all.filter((b) => norm(b.name).includes('lahika'));
+  const list = lah.length ? lah : all;
+  const lastBook = duty?.recent?.[0]?.book_id;
+  const [book, setBook] = useState<string>(s.read_book_id || '');
+  const [section, setSection] = useState<string>(s.read_section_id || '');
+  const [note, setNote] = useState<string>(s.read_note || '');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!book && list.length) setBook(lastBook && list.some((b) => b.id === lastBook) ? lastBook : list[0].id); }, [books.data]);
+  const secs: any[] = (all.find((b) => b.id === book)?.sections) || [];
+  const send = async () => {
+    setBusy(true);
+    try { await db.dutyReport(s.id, book || null, section || null, note.trim() || null); toast({ text: 'Sorumluya iletildi. Allah okumanı bereketli kılsın.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted">{s.duty} · {longDate(s.date)}</span>
+      {duty?.recent?.length > 0 && (
+        <div className="okbox"><div className="stack-s"><b className="small">Son okunanlar</b><Recent list={duty.recent.slice(0, 3)} /></div></div>
+      )}
+      <label className="lbl" htmlFor="rbook">Kitap</label>
+      {books.loading && !books.data ? <span className="muted small">Kitaplar yükleniyor…</span> : (
+        <select id="rbook" className="inp" value={book} onChange={(e) => { setBook(e.target.value); setSection(''); }}>
+          <option value="">Kitap seçmeden yaz</option>
+          {list.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+      )}
+      {secs.length > 0 && (<>
+        <label className="lbl" htmlFor="rsec">Bölüm</label>
+        <select id="rsec" className="inp" value={section} onChange={(e) => setSection(e.target.value)}>
+          <option value="">Bölüm seçmeden</option>
+          {secs.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+        </select>
+      </>)}
+      <label className="lbl" htmlFor="rnote">Mektup ya da sayfa</label>
+      <input id="rnote" className="inp" maxLength={120} placeholder="Örnek: 12. Mektup ya da s. 45-48" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn btn-lg" disabled={busy || (!book && !note.trim())} onClick={send}><LuBookOpen size={18} /> {s.read ? 'Güncelle' : 'Bildir'}</button>
+    </div>
+  );
+}
+
 function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
   const toast = useToast();
   const [user, setUser] = useState<string>(w.swap_to || '');
@@ -359,7 +434,7 @@ function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
 }
 
 // ---------- Başkan: vazife tanımları ve sorumlular ----------
-const TEMPLATES: [string, number][] = [['Çay ve ikram', 2], ['Temizlik', 2], ['Ders okutma', 1], ['Nöbet', 1], ['Yemek', 2], ['Kapı karşılama', 1]];
+const TEMPLATES: [string, number, boolean][] = [['Çay ve ikram', 2, false], ['Temizlik', 2, false], ['Ders okutma', 1, false], ['Nöbet', 1, false], ['Lahika nöbeti', 1, true]];
 
 export function VazifeTanim() {
   const { bump, refresh, reloadMem } = useApp();
@@ -368,7 +443,7 @@ export function VazifeTanim() {
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = async () => { setEdit(null); q.reload(); await reloadMem(); refresh(); };
-  const blank = (name = '', per = 1) => ({ id: null, name, note: '', per_day: per, managers: [] as string[] });
+  const blank = (name = '', per = 1, ask = false) => ({ id: null, name, note: '', per_day: per, ask_reading: ask, managers: [] as string[] });
   const have = new Set(o.duties.map((d: any) => d.name.toLocaleLowerCase('tr')));
   const rest = TEMPLATES.filter(([n]) => !have.has(n.toLocaleLowerCase('tr')));
   return (
@@ -377,11 +452,12 @@ export function VazifeTanim() {
         right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={16} /> Yeni</button>} />
       <div className="list">
         {o.duties.map((d: any) => (
-          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, managers: d.managers.map((m: any) => m.id) })}>
+          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, managers: d.managers.map((m: any) => m.id) })}>
             <span className="row-ic"><LuCalendarDays size={20} /></span>
             <span className="row-t">
               <b>{d.name}</b>
               <span className="muted small">Günde {d.per_day} kişi · {d.managers.length ? 'Sorumlu: ' + d.managers.map((m: any) => m.name).join(', ') : 'Sorumlu seçilmedi (sen yönetirsin)'}</span>
+              {d.ask_reading && <span className="small ok-t">Görevli okuyacağı bölümü bildirir</span>}
               {d.note && <span className="muted small">{d.note}</span>}
             </span>
             <LuPencil size={18} />
@@ -391,7 +467,7 @@ export function VazifeTanim() {
       {rest.length > 0 && (
         <section className="card stack">
           <div><b>{o.duties.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
-          <div className="chips">{rest.map(([n, p]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p))}><LuPlus size={14} /> {n}</button>)}</div>
+          <div className="chips">{rest.map(([n, p, a]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p, a))}><LuPlus size={14} /> {n}</button>)}</div>
         </section>
       )}
       {o.duties.length > 0 && (
@@ -415,10 +491,11 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
   const [note, setNote] = useState<string>(v.note);
   const [per, setPer] = useState<number>(v.per_day);
   const [mgr, setMgr] = useState<string[]>(v.managers);
+  const [ask, setAsk] = useState<boolean>(!!v.ask_reading);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    try { await db.dutySave(v.id, name.trim(), note.trim(), per, mgr); toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done(); }
+    try { await db.dutySave(v.id, name.trim(), note.trim(), per, mgr, ask); toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done(); }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
   const remove = async () => {
@@ -433,6 +510,8 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
       <textarea id="dnote" className="inp" rows={2} maxLength={300} placeholder="Örnek: Ders bitiminde çay demlenir, bardaklar yıkanır." value={note} onChange={(e) => setNote(e.target.value)} />
       <span className="lbl">Her gün kaç kişi?</span>
       <Stepper value={per} set={setPer} min={1} max={10} unit="kişi" />
+      <label className="check"><input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} /> Görevli, okuyacağı bölümü sorumluya bildirsin</label>
+      {ask && <span className="muted small">Lahika nöbeti gibi vazifeler için. Görevli kitabı ve mektup/sayfayı yazar, sorumluya bildirim gider; son okunanlar takvimde görünür.</span>}
       <span className="lbl">Sorumlu(lar)</span>
       <span className="muted small">Takvimi bu kişiler tanzim eder. Seçmezsen sen yönetirsin.</span>
       <PersonPicker members={o.members || []} value={mgr} set={setMgr} multi />

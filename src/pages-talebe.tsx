@@ -90,7 +90,8 @@ export function Home() {
           <span className="row-t">
             <span className="muted small">Yaklaşan vazifen · {whenText(sum.next_duty.date, sum.today)}</span>
             <b>{sum.next_duty.duty} · {longDate(sum.next_duty.date)}</b>
-            {sum.next_duty.status === 'atandi' && <span className="warn-t">Kabul ettiğini bildir</span>}
+            {sum.next_duty.ask_reading && !sum.next_duty.reported ? <span className="warn-t">Okuyacağın bölümü bildir</span>
+              : sum.next_duty.status === 'atandi' ? <span className="warn-t">Kabul ettiğini bildir</span> : null}
           </span>
           <LuChevronRight size={20} />
         </button>

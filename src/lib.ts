@@ -233,8 +233,10 @@ export const db = {
 
   // Vazifeler
   duties: (days = 28, from: string | null = null) => rpc('duty_overview', { p_from: from, p_days: days }),
-  dutySave: (id: string | null, name: string, note: string, perDay: number, managers: string[]) =>
-    rpc('duty_save', { p_id: id, p_name: name, p_note: note || null, p_per_day: perDay, p_managers: managers }),
+  dutySave: (id: string | null, name: string, note: string, perDay: number, managers: string[], askReading: boolean) =>
+    rpc('duty_save', { p_id: id, p_name: name, p_note: note || null, p_per_day: perDay, p_managers: managers, p_ask_reading: askReading }),
+  dutyReport: (slot: string, book: string | null, section: string | null, note: string | null) =>
+    rpc('duty_report_reading', { p_slot: slot, p_book: book, p_section: section, p_note: note }),
   dutyRemove: (id: string) => rpc('duty_remove', { p_id: id }),
   dutyAssign: (duty: string, date: string, user: string) => rpc('duty_assign', { p_duty: duty, p_date: date, p_user: user }),
   dutyUnassign: (slot: string) => rpc('duty_unassign', { p_slot: slot }),
