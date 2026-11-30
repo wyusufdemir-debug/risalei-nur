@@ -22,27 +22,42 @@ const memBaskan = { ...memTalebe, role: 'baskan', full_name: 'Yusuf Demir', invi
 const memSorumlu = { ...memTalebe, duty_manager: true };
 const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const nextDow = (dow) => { for (let i = 0; i < 7; i++) { const x = addD(today, i); const g = new Date(x + 'T12:00:00Z').getUTCDay(); if ((g === 0 ? 7 : g) === dow) return x; } };
-const thu = nextDow(4), sat = nextDow(6), tue = nextDow(2);
+const thu = nextDow(4), sat = nextDow(6), tue = nextDow(2), fri = nextDow(5);
 const people = [['u1', 'Ahmet Demir', '05551230001'], ['u2', 'Hasan Kaya', '05551230002'], ['u3', 'Ömer Taş', null], ['u4', 'Bekir Tunç', '05551230004'], ['u5', 'Yunus Arslan', null], ['u0', 'Yusuf Demir', '05551230000']];
 const nm = Object.fromEntries(people.map(([i, n]) => [i, n]));
 const rawSlots = [
   ['s1', 'd1', thu, 'u1', 'atandi'], ['s2', 'd1', thu, 'u2', 'degisim'], ['s3', 'd2', sat, 'u3', 'kabul'],
   ['s4', 'd1', addD(thu, 7), 'u4', 'kabul'], ['s5', 'd1', addD(thu, 7), 'u5', 'atandi'], ['s6', 'd2', addD(sat, 7), 'u1', 'kabul'],
   ['s7', 'd1', addD(thu, 14), 'u3', 'atandi'], ['s8', 'd2', addD(sat, 14), 'u2', 'atandi'],
-  ['s9', 'd3', tue, 'u1', 'atandi'], ['s10', 'd3', addD(tue, 7), 'u4', 'kabul']];
+  ['s9', 'd3', tue, 'u1', 'atandi'], ['s10', 'd3', addD(tue, 7), 'u4', 'kabul'],
+  ['s11', 'd4', fri, 'u2', 'kabul'], ['s12', 'd4', addD(fri, 7), 'u1', 'atandi']];
+const evProgram = { start: '20:30', items: [{ t: 'Ders', m: 40 }, { t: 'İkram', m: 20 }, { t: 'Sohbet ve dua', m: 15 }] };
+function evEvent(id, mem) {
+  const host = id === 's12' ? 'u1' : 'u2'; const mgr = mem.role === 'baskan' || mem.duty_manager;
+  const list = id === 's11' ? [{ name: 'Bekir Tunç', status: 'geliyor', guests: 2 }, { name: 'Ömer Taş', status: 'geliyor', guests: 0 }, { name: 'Yusuf Demir', status: 'geliyor', guests: 1 }, { name: 'Yunus Arslan', status: 'gelmiyor', guests: 0 }] : [{ name: 'Hasan Kaya', status: 'geliyor', guests: 0 }];
+  const coming = list.filter((x) => x.status === 'geliyor');
+  return { id, date: id === 's12' ? addD(fri, 7) : fri, today, duty_id: 'd4', duty: 'Ev dersi', note: null, has_place: true, has_rsvp: true, active: true,
+    host_id: host, host: nm[host], host_phone: mgr ? '05551230002' : null, status: 'kabul', is_host: host === 'u1', can_manage: mgr, can_place: host === 'u1' || mgr,
+    start: id === 's11' ? '20:30' : '21:00', start_override: id === 's12', default_start: '20:30', program: evProgram.items,
+    place: id === 's11' ? { address: 'Yunus Emre Mah. Gül Sk. No: 5, Odunpazarı/Eskişehir', detail: 'Kat 3, Daire 7 · zilde "Kaya" yazıyor', lat: 39.7667, lng: 30.5256 } : null,
+    place_hidden: false, last_place: id === 's12' ? { address: 'Vişnelik Mah. Lale Sk. No: 12, Odunpazarı/Eskişehir', detail: 'Kat 1, Daire 2', lat: null, lng: null } : null,
+    announced_at: id === 's11' ? new Date().toISOString() : null,
+    rsvp: { mine: null, coming: coming.length, guests: coming.reduce((a, x) => a + x.guests, 0), not_coming: list.length - coming.length, silent: 2, list } };
+}
 const reads = { s10: 'Kastamonu Lâhikası · 13. Mektup' };
 function dutyOverview(mem) {
   const mgr = mem.role === 'baskan' || mem.duty_manager;
   const slots = rawSlots.map(([id, duty_id, date, user_id, status]) => ({ id, duty_id, date, user_id, name: nm[user_id], status, swap_to: null, swap_to_name: null, swap_note: status === 'degisim' ? 'O gün şehir dışındayım' : null, mine: user_id === 'u1' }))
-    .map((x) => ({ ...x, read: reads[x.id] || null })).sort((a, b) => a.date.localeCompare(b.date));
+    .map((x) => ({ ...x, read: reads[x.id] || null, start: x.duty_id === 'd4' ? (x.id === 's12' ? '21:00' : '20:30') : null, place: x.id === 's11', heads: x.id === 's11' ? 6 : x.id === 's12' ? 1 : 0 })).sort((a, b) => a.date.localeCompare(b.date));
   return { today, from: today, to: addD(today, 27), is_baskan: mem.role === 'baskan', is_manager: mgr,
     duties: [
       { id: 'd1', name: 'Çay ve ikram', note: 'Ders bitiminde çay demlenir, bardaklar yıkanır.', per_day: 2, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
       { id: 'd2', name: 'Temizlik', note: null, per_day: 1, i_manage: mem.role === 'baskan', managers: [{ id: 'u3', name: 'Ömer Taş' }] },
+      { id: 'd4', name: 'Ev dersi', note: null, per_day: 1, has_place: true, has_rsvp: true, program: evProgram, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
       { id: 'd3', name: 'Lahika nöbeti', note: 'Derse Lahika okunarak başlanır.', per_day: 1, ask_reading: true, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }],
         recent: [{ date: addD(today, -2), name: 'Hasan Kaya', text: 'Kastamonu Lâhikası · 12. Mektup', book_id: 'b11', section_id: null }, { date: addD(today, -9), name: 'Bekir Tunç', text: 'Kastamonu Lâhikası · 11. Mektup', book_id: 'b11', section_id: null }] }],
     slots,
-    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: { d1: 'Çay ve ikram', d2: 'Temizlik', d3: 'Lahika nöbeti' }[x.duty_id], date: x.date, status: x.status, swap_to_name: null, swap_note: null, ask_reading: x.duty_id === 'd3', read: x.read })),
+    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: { d1: 'Çay ve ikram', d2: 'Temizlik', d3: 'Lahika nöbeti', d4: 'Ev dersi' }[x.duty_id], date: x.date, status: x.status, swap_to_name: null, swap_note: null, ask_reading: x.duty_id === 'd3', has_place: x.duty_id === 'd4', has_rsvp: x.duty_id === 'd4', place: x.place, start: x.start, read: x.read })),
     swaps: mgr ? [{ id: 's2', duty_id: 'd1', duty: 'Çay ve ikram', date: thu, user_id: 'u2', name: 'Hasan Kaya', swap_to: null, swap_to_name: null, swap_note: 'O gün şehir dışındayım' }] : [],
     members: people.map(([id, name, phone]) => mgr ? { id, name, phone, minor: id === 'u5' } : { id, name }) };
 }
@@ -51,6 +66,7 @@ const summary = { today, week_start: ws, days_elapsed: 1, daily_target: 25, week
   dershane: { scope: 'vakif', name: 'Merkez Medrese', days: [412, 0, 0, 0, 0, 0, 0], pages: 412, target: 9100, daily_target: 1300, contributors: 17, members: 52 },
   quote: { text: 'Yaratan Rabbinin adıyla oku.', source: 'Alak, 1' }, unread: 2, pending: 3, duty_pending: 1 };
 summary.next_duty = { id: 's1', duty: 'Çay ve ikram', date: thu, status: 'atandi' };
+summary.next_event = { id: 's11', duty: 'Ev dersi', date: fri, start: '20:30', host: 'Hasan Kaya', is_host: false, mine: null, total: 6 };
 const books = [{ id: 'b1', name: 'Sözler', ord: 1, sections: Array.from({ length: 6 }, (_, i) => ({ id: 's' + i, title: ['Birinci Söz', 'İkinci Söz', 'Üçüncü Söz', 'Dördüncü Söz', 'Beşinci Söz', 'Altıncı Söz'][i], ord: i + 1, pages: 8 })) },
   { id: 'b2', name: 'Mektubat', ord: 2, sections: [] }, { id: 'b3', name: "Lem'alar", ord: 3, sections: [] },
   { id: 'b10', name: 'Barla Lâhikası', ord: 10, sections: [] }, { id: 'b11', name: 'Kastamonu Lâhikası', ord: 11, sections: [] }, { id: 'b12', name: 'Emirdağ Lâhikası', ord: 12, sections: [] }];
@@ -78,6 +94,7 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/my_summary')) return json(summary);
     if (p.endsWith('/rpc/admin_overview')) return json(overview);
     if (p.endsWith('/rpc/duty_overview')) return json(dutyOverview(mem));
+    if (p.endsWith('/rpc/duty_event')) return json(evEvent(JSON.parse(route.request().postData()).p_slot, mem));
     if (p.includes('/rpc/duty_')) return json({ created: 6, short: 0, dates: 3, people: 6 });
     if (p.endsWith('/rpc/pending_requests')) return json(pending);
     if (p.endsWith('/rpc/lookup_invite')) return json({ vakif_name: 'Merkez Medrese' });
@@ -104,7 +121,7 @@ async function shot(name, mem, hash, opts = {}) {
   await page.waitForTimeout(700);
   if (opts.act) await opts.act(page);
   const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  if (over) errors.push(name + ': yatay taşma');
+  if (over) { const w = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 4).map((e) => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.textContent || '').slice(0, 30))); errors.push(name + ': yatay taşma ' + JSON.stringify(w)); }
   await page.screenshot({ path: `shots/${name}.png`, fullPage: !!opts.full });
   await ctx.close();
 }
@@ -136,6 +153,12 @@ await shot('25-vazife-360', memSorumlu, '#/vazife', { w: 360, h: 760 });
 await shot('26-kabul', memTalebe, '#/vazife', { act: async (p) => { await p.click('button:has-text("Kabul ettim")'); await p.waitForTimeout(400); } });
 await shot('27-takvim', memSorumlu, '#/vazife', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Takvim'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 70); }); await p.waitForTimeout(200); } });
 await shot('28-lahika-bildir', memTalebe, '#/vazife', { act: async (p) => { await p.click('text=Okuyacağın bölümü bildir'); await p.waitForTimeout(500); await p.fill('#rnote', '13. Mektup'); } });
+await shot('29-ev-dersi', memTalebe, '#/ev/s11', { full: true });
+await shot('30-ev-katilim', memTalebe, '#/ev/s11', { act: async (p) => { await p.click('text=Geliyorum'); await p.click('button[aria-label="Artır"]'); await p.click('button[aria-label="Artır"]'); await p.evaluate(() => document.querySelector('.choice')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
+await shot('31-ev-sahibi', memSorumlu, '#/ev/s12', { full: true });
+await shot('32-adres-ekle', memSorumlu, '#/ev/s12', { h: 1000, act: async (p) => { await p.click('text=Adresini ekle'); await p.waitForTimeout(300); } });
+await shot('33-akis', memSorumlu, '#/ev/s11', { h: 1000, act: async (p) => { await p.click('.card >> text=Düzenle >> nth=1'); await p.waitForTimeout(300); } });
+await shot('34-takvim-ev', memTalebe, '#/vazife', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Takvim'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 70); }); await p.waitForTimeout(200); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

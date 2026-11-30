@@ -5,6 +5,8 @@ import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle
 import { db, trToday, fmtDate, waLink } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
+import { ProgramForm } from './pages-ev';
+import { LuHouse, LuClock, LuUsers, LuMapPin } from 'react-icons/lu';
 
 const WEEK: [number, string][] = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6, 'Cmt'], [7, 'Paz']];
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -20,7 +22,7 @@ const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 const remindText = (name: string, duty: string, date: string) =>
   `Selamün aleyküm ${first(name)} kardeşim. ${longDate(date)} günü ${duty} vazifen var. Allah kolaylık versin, hizmetin kabul olsun.`;
 
-type Sh = null | { kind: 'assign'; duty?: string; date?: string } | { kind: 'rotate' } | { kind: 'swap'; slot: any } | { kind: 'decide'; swap: any } | { kind: 'report'; slot: any };
+type Sh = null | { kind: 'assign'; duty?: string; date?: string } | { kind: 'rotate' } | { kind: 'swap'; slot: any } | { kind: 'decide'; swap: any } | { kind: 'report'; slot: any } | { kind: 'program'; duty: any };
 
 export function Vazifeler() {
   const { bump, refresh, isBaskan } = useApp();
@@ -69,6 +71,9 @@ export function Vazifeler() {
             <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={16} /> Kişi ata</button>
             <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={16} /> Sırayla dağıt</button>
           </div>
+          {managed.filter((d: any) => d.has_rsvp || d.has_place).map((d: any) => (
+            <button key={d.id} className="read-line" onClick={() => setSheet({ kind: 'program', duty: d })}><LuClock size={16} /><span><span className="muted small">{d.name} akışı</span><b>{d.program?.items?.length ? `${d.program.start || ''} · ${d.program.items.map((x: any) => x.t).join(', ')}` : 'Akışı belirle'}</b></span><LuPencil size={14} /></button>
+          ))}
           {o.swaps.length > 0 && (
             <div className="card-sub stack-s">
               <b>Değişim istekleri</b>
@@ -114,6 +119,9 @@ export function Vazifeler() {
       <Sheet open={sheet?.kind === 'swap'} onClose={() => setSheet(null)} title="Değişim iste">
         {sheet?.kind === 'swap' && <SwapSheet o={o} s={sheet.slot} done={done} />}
       </Sheet>
+      <Sheet open={sheet?.kind === 'program'} onClose={() => setSheet(null)} title={sheet?.kind === 'program' ? `${sheet.duty.name} akışı` : 'Akış'}>
+        {sheet?.kind === 'program' && <ProgramForm duty={sheet.duty.id} start={sheet.duty.program?.start || '20:30'} items={sheet.duty.program?.items || []} done={done} />}
+      </Sheet>
       <Sheet open={sheet?.kind === 'report'} onClose={() => setSheet(null)} title="Okuyacağın bölüm">
         {sheet?.kind === 'report' && <ReportSheet o={o} s={sheet.slot} done={done} />}
       </Sheet>
@@ -150,6 +158,11 @@ function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; o
         <div><b>{s.duty}</b><div className="muted small">{longDate(s.date)} · {whenText(s.date, today)}</div></div>
         <StatusPill st={s.status} />
       </div>
+      {s.has_place && s.status !== 'degisim' && (
+        <button className={s.place ? 'read-line' : 'btn btn-gold'} onClick={() => go(`/ev/${s.id}`)}>
+          {s.place ? <><LuHouse size={16} /><span><span className="muted small">Ders senin evinde{s.start ? ' · ' + s.start : ''}</span><b>Ders sayfası, katılım sayısı</b></span><LuChevronRight size={16} /></> : <><LuMapPin size={18} /> Adresini ekle</>}
+        </button>
+      )}
       {s.ask_reading && s.status !== 'degisim' && (s.read ? (
         <button className="read-line" onClick={onReport}><LuBookOpen size={16} /><span><span className="muted small">Okuyacağın</span><b>{s.read}</b></span><LuPencil size={14} /></button>
       ) : (
@@ -209,9 +222,18 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
             {list.map((s) => (
               <div key={s.id} className={'slot' + (s.mine ? ' mine' : '')}>
                 <span className={'dot ' + s.status} aria-hidden="true" />
+                {(d.has_place || d.has_rsvp) ? (
+                  <button className="slot-n slot-link" onClick={() => go(`/ev/${s.id}`)}>
+                    <span>{s.name}{s.mine ? ' (sen)' : ''} <LuChevronRight size={14} /></span>
+                    <span className={'slot-r' + (s.place || !d.has_place ? '' : ' none')}>
+                      {s.start && <><LuClock size={13} /> {s.start} · </>}{d.has_place && (s.place ? <><LuHouse size={13} /> adres var</> : 'adres bekleniyor')}{d.has_rsvp && <> · <LuUsers size={13} /> {s.heads || 0} kişi</>}
+                    </span>
+                  </button>
+                ) : (
                 <span className="slot-n">{s.name}{s.mine ? ' (sen)' : ''}
                   {d.ask_reading && <span className={'slot-r' + (s.read ? '' : ' none')}>{s.read ? <><LuBookOpen size={13} /> {s.read}</> : 'bölüm henüz bildirilmedi'}</span>}
                 </span>
+                )}
                 <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : ''}</span>
                 {d.i_manage && phones[s.user_id] && !s.mine && (
                   <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={16} /></a>
@@ -434,7 +456,12 @@ function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
 }
 
 // ---------- Başkan: vazife tanımları ve sorumlular ----------
-const TEMPLATES: [string, number, boolean][] = [['Çay ve ikram', 2, false], ['Temizlik', 2, false], ['Ders okutma', 1, false], ['Nöbet', 1, false], ['Lahika nöbeti', 1, true]];
+type Tpl = { n: string; per: number; ask?: boolean; place?: boolean; rsvp?: boolean; program?: any };
+const TEMPLATES: Tpl[] = [
+  { n: 'Çay ve ikram', per: 2 }, { n: 'Temizlik', per: 2 }, { n: 'Ders okutma', per: 1 }, { n: 'Nöbet', per: 1 },
+  { n: 'Lahika nöbeti', per: 1, ask: true },
+  { n: 'Ev dersi', per: 1, place: true, rsvp: true, program: { start: '20:30', items: [{ t: 'Ders', m: 40 }, { t: 'İkram', m: 20 }] } },
+];
 
 export function VazifeTanim() {
   const { bump, refresh, reloadMem } = useApp();
@@ -443,21 +470,22 @@ export function VazifeTanim() {
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = async () => { setEdit(null); q.reload(); await reloadMem(); refresh(); };
-  const blank = (name = '', per = 1, ask = false) => ({ id: null, name, note: '', per_day: per, ask_reading: ask, managers: [] as string[] });
+  const blank = (t: Partial<Tpl> = {}) => ({ id: null, name: t.n || '', note: '', per_day: t.per || 1, ask_reading: !!t.ask, has_place: !!t.place, has_rsvp: !!t.rsvp, program: t.program || null, managers: [] as string[] });
   const have = new Set(o.duties.map((d: any) => d.name.toLocaleLowerCase('tr')));
-  const rest = TEMPLATES.filter(([n]) => !have.has(n.toLocaleLowerCase('tr')));
+  const rest = TEMPLATES.filter((t) => !have.has(t.n.toLocaleLowerCase('tr')));
   return (
     <div className="page">
       <Header title="Vazife tanımları" sub="Vazifeler ve sorumluları" onBack={() => back('/y/ayarlar')}
         right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={16} /> Yeni</button>} />
       <div className="list">
         {o.duties.map((d: any) => (
-          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, managers: d.managers.map((m: any) => m.id) })}>
+          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, has_place: !!d.has_place, has_rsvp: !!d.has_rsvp, program: null, managers: d.managers.map((m: any) => m.id) })}>
             <span className="row-ic"><LuCalendarDays size={20} /></span>
             <span className="row-t">
               <b>{d.name}</b>
               <span className="muted small">Günde {d.per_day} kişi · {d.managers.length ? 'Sorumlu: ' + d.managers.map((m: any) => m.name).join(', ') : 'Sorumlu seçilmedi (sen yönetirsin)'}</span>
               {d.ask_reading && <span className="small ok-t">Görevli okuyacağı bölümü bildirir</span>}
+              {(d.has_place || d.has_rsvp) && <span className="small ok-t">{[d.has_place && 'adres ve yol tarifi', d.has_rsvp && 'katılım sayısı', d.program?.items?.length && 'akış'].filter(Boolean).join(' · ')}</span>}
               {d.note && <span className="muted small">{d.note}</span>}
             </span>
             <LuPencil size={18} />
@@ -467,7 +495,7 @@ export function VazifeTanim() {
       {rest.length > 0 && (
         <section className="card stack">
           <div><b>{o.duties.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
-          <div className="chips">{rest.map(([n, p, a]) => <button key={n} className="chip" onClick={() => setEdit(blank(n, p, a))}><LuPlus size={14} /> {n}</button>)}</div>
+          <div className="chips">{rest.map((t) => <button key={t.n} className="chip" onClick={() => setEdit(blank(t))}><LuPlus size={14} /> {t.n}</button>)}</div>
         </section>
       )}
       {o.duties.length > 0 && (
@@ -492,10 +520,12 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
   const [per, setPer] = useState<number>(v.per_day);
   const [mgr, setMgr] = useState<string[]>(v.managers);
   const [ask, setAsk] = useState<boolean>(!!v.ask_reading);
+  const [place, setPlace] = useState<boolean>(!!v.has_place);
+  const [rsvp, setRsvp] = useState<boolean>(!!v.has_rsvp);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    try { await db.dutySave(v.id, name.trim(), note.trim(), per, mgr, ask); toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done(); }
+    try { await db.dutySave(v.id, name.trim(), note.trim(), per, mgr, { ask, place, rsvp, program: v.program }); toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done(); }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
   const remove = async () => {
@@ -512,6 +542,9 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
       <Stepper value={per} set={setPer} min={1} max={10} unit="kişi" />
       <label className="check"><input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} /> Görevli, okuyacağı bölümü sorumluya bildirsin</label>
       {ask && <span className="muted small">Lahika nöbeti gibi vazifeler için. Görevli kitabı ve mektup/sayfayı yazar, sorumluya bildirim gider; son okunanlar takvimde görünür.</span>}
+      <label className="check"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} /> Görevli adresini girsin (yol tarifi)</label>
+      <label className="check"><input type="checkbox" checked={rsvp} onChange={(e) => setRsvp(e.target.checked)} /> Cemaat katılımını ve yanında kaç kişi geleceğini bildirsin</label>
+      {(place || rsvp) && <span className="muted small">Ev dersi gibi vazifeler için. Akışı (saat ve adımlar) sorumlu, Vazifeler ekranından belirler.</span>}
       <span className="lbl">Sorumlu(lar)</span>
       <span className="muted small">Takvimi bu kişiler tanzim eder. Seçmezsen sen yönetirsin.</span>
       <PersonPicker members={o.members || []} value={mgr} set={setMgr} multi />

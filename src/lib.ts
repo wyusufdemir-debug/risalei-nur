@@ -201,7 +201,7 @@ export const db = {
   setCurrent: (uid: string, book: string | null, section: string | null) => upd('profiles', `id=${eq(uid)}`, { current_book_id: book, current_section_id: section }),
   updateProfile: (uid: string, patch: any) => upd('profiles', `id=${eq(uid)}`, patch),
 
-  inbox: () => sel('inbox', 'select=id,kind,title,body,read,created_at&order=created_at.desc&limit=100'),
+  inbox: () => sel('inbox', 'select=id,kind,title,body,link,read,created_at&order=created_at.desc&limit=100'),
   markRead: (uid: string, id?: string) => upd('inbox', id ? `id=${eq(id)}` : `user_id=${eq(uid)}&read=eq.false`, { read: true }),
 
   requestTarget: (t: number, reason: string, weeks: number | null) => rpc('request_target', { p_target: t, p_reason: reason, p_weeks: weeks }),
@@ -233,8 +233,16 @@ export const db = {
 
   // Vazifeler
   duties: (days = 28, from: string | null = null) => rpc('duty_overview', { p_from: from, p_days: days }),
-  dutySave: (id: string | null, name: string, note: string, perDay: number, managers: string[], askReading: boolean) =>
-    rpc('duty_save', { p_id: id, p_name: name, p_note: note || null, p_per_day: perDay, p_managers: managers, p_ask_reading: askReading }),
+  dutySave: (id: string | null, name: string, note: string, perDay: number, managers: string[], o: { ask?: boolean; place?: boolean; rsvp?: boolean; program?: any }) =>
+    rpc('duty_save', { p_id: id, p_name: name, p_note: note || null, p_per_day: perDay, p_managers: managers,
+      p_ask_reading: !!o.ask, p_has_place: !!o.place, p_has_rsvp: !!o.rsvp, p_program: o.program || null }),
+  dutyEvent: (slot: string) => rpc('duty_event', { p_slot: slot }),
+  dutySetPlace: (slot: string, address: string | null, detail: string | null, lat: number | null, lng: number | null) =>
+    rpc('duty_set_place', { p_slot: slot, p_address: address, p_detail: detail, p_lat: lat, p_lng: lng }),
+  dutySetStart: (slot: string, start: string | null) => rpc('duty_set_start', { p_slot: slot, p_start: start }),
+  dutySetProgram: (duty: string, program: any) => rpc('duty_set_program', { p_duty: duty, p_program: program }),
+  dutyRsvp: (slot: string, status: 'geliyor' | 'gelmiyor', guests: number) => rpc('duty_rsvp', { p_slot: slot, p_status: status, p_guests: guests }),
+  dutyAnnounce: (slot: string) => rpc('duty_announce', { p_slot: slot }),
   dutyReport: (slot: string, book: string | null, section: string | null, note: string | null) =>
     rpc('duty_report_reading', { p_slot: slot, p_book: book, p_section: section, p_note: note }),
   dutyRemove: (id: string) => rpc('duty_remove', { p_id: id }),
@@ -263,6 +271,19 @@ export const waLink = (phone: string | null | undefined, text: string) => {
   let p = (phone || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '90' + p.slice(1); if (p.length === 10) p = '90' + p;
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
 };
+// Harita: tek dokunuşla yol tarifi (iPhone'da Apple Haritalar, diğerlerinde Google Haritalar)
+export type Place = { address?: string | null; detail?: string | null; lat?: number | null; lng?: number | null };
+const dest = (p: Place) => (p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : p.address || '');
+export function navLink(p: Place) {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return ios ? `https://maps.apple.com/?daddr=${encodeURIComponent(dest(p))}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest(p))}`;
+}
+export const mapShareLink = (p: Place) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dest(p))}`;
+export function addMin(hhmm: string, m: number) {
+  const [h, mi] = hhmm.split(':').map(Number); const t = (h * 60 + mi + m) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+
 export async function shareText(text: string) {
   try { if ((navigator as any).share) { await (navigator as any).share({ text }); return 'shared'; } } catch { return 'cancel'; }
   try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return 'fail'; }

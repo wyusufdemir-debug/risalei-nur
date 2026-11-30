@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse } from 'react-icons/lu';
 import { longDate, whenText } from './pages-vazife';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
@@ -84,7 +84,20 @@ export function Home() {
       {mem.duty_manager && sum.duty_pending > 0 && (
         <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={18} /></button>
       )}
-      {sum.next_duty ? (
+      {sum.next_event && (
+        <button className="card row-card" onClick={() => go(`/ev/${sum.next_event.id}`)}>
+          <span className="row-ic"><LuHouse size={20} /></span>
+          <span className="row-t">
+            <span className="muted small">{sum.next_event.duty} · {whenText(sum.next_event.date, sum.today)}{sum.next_event.start ? ' ' + sum.next_event.start : ''}</span>
+            <b>{sum.next_event.is_host ? 'Ders senin evinde' : `${sum.next_event.host} kardeşimizin evinde`}</b>
+            {sum.next_event.is_host ? <span className="ok-t">{sum.next_event.total} kişi geliyor</span>
+              : !sum.next_event.mine ? <span className="warn-t">Katılacak mısın? Bildir</span>
+              : <span className="muted small">{sum.next_event.mine === 'geliyor' ? 'Geliyorsun' : 'Gelemeyeceğini bildirdin'} · {sum.next_event.total} kişi geliyor</span>}
+          </span>
+          <LuChevronRight size={20} />
+        </button>
+      )}
+      {sum.next_duty && sum.next_duty.id !== sum.next_event?.id ? (
         <button className="card row-card" onClick={() => go('/vazife')}>
           <span className="row-ic gold"><LuHandHeart size={20} /></span>
           <span className="row-t">
@@ -362,7 +375,7 @@ export function Inbox() {
         <div className="list">
           {items.map((i) => (
             <div key={i.id} className={'card msg' + (i.read ? '' : ' unread') + (i.kind === 'duyuru_onemli' ? ' imp' : '')}
-              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); } if (i.kind === 'vazife') go('/vazife'); }}>
+              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); } if (i.link) go(i.link); else if (i.kind === 'vazife') go('/vazife'); }}>
               <div className="row-between"><b>{i.title}</b><span className="muted small">{fmtDate(i.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
               {i.body && <p>{i.body}</p>}
             </div>

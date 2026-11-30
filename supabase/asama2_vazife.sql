@@ -439,3 +439,8 @@ grant execute on function public.duty_overview(date, int), public.duty_save(uuid
 --   duty_save'e p_ask_reading; duty_overview'a 'recent' (son 6 okunan) ve slot 'read'; değişim onayında okuma bilgisi temizlenir;
 --   hatırlatmada "bölümü bildirmeyi unutma".
 -- asama2_ozet_okuma_bildirimi: my_summary.next_duty'ye ask_reading ve reported.
+-- asama2_ev_dersi: duties.has_place/has_rsvp/program (akış: {start:'20:30', items:[{t,m}]});
+--   duty_slots.place_address/place_detail/place_lat/place_lng/start_time/announced_at (adres sütunları doğrudan okunamaz, yalnızca duty_event);
+--   duty_rsvps (geliyor/gelmiyor + misafir 0-10); inbox.link;
+--   RPC: duty_event, duty_set_place, duty_set_start, duty_set_program, duty_rsvp, duty_announce; duty_save'e p_has_place/p_has_rsvp/p_program;
+--   my_summary.next_event; hatırlatma: ev sahibine son sayı, katılımcılara adres; değişimde adres temizlenir; ders geçince adres gizlenir.

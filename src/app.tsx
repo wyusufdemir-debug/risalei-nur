@@ -8,6 +8,7 @@ import { Login, Join, Setup, Pending } from './pages-auth';
 import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target, applyLook } from './pages-talebe';
 import { Panel, Members, MemberDetail, Approvals, Groups, Announce, Settings, CreateMenu } from './pages-admin';
 import { Vazifeler, VazifeTanim } from './pages-vazife';
+import { EvDersi } from './pages-ev';
 
 function Root() {
   const [session, setSession] = useState(getSession());
@@ -71,7 +72,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   const showAdminNav = mode === 'yonetim' && (isBaskan || isLead);
 
   let page: any;
-  const m = route.match(/^\/kulliyat\/(.+)$/), md = route.match(/^\/y\/talebe\/(.+)$/);
+  const m = route.match(/^\/kulliyat\/(.+)$/), md = route.match(/^\/y\/talebe\/(.+)$/), mev = route.match(/^\/ev\/(.+)$/);
   if (route === '/' || route === '') page = <Home />;
   else if (route === '/kulliyat') page = <Kulliyat />;
   else if (m) page = <Fihrist id={m[1]} />;
@@ -80,6 +81,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/profil') page = <Profile />;
   else if (route === '/hedef') page = <Target />;
   else if (route === '/vazife') page = <Vazifeler />;
+  else if (mev) page = <EvDersi id={mev[1]} />;
   else if (route === '/y/vazifeler' && isBaskan) page = <VazifeTanim />;
   else if (route === '/y') page = <Panel />;
   else if (route === '/y/talebeler') page = <Members />;
