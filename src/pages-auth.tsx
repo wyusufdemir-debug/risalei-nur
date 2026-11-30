@@ -140,7 +140,7 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
             </>
           )}
           <div className="infobox">
-            Okuma kayıtlarını kişi bazında yalnızca sen, grup yöneticisi ve varsa grup sorumlun görür. Diğer kardeşler yalnızca toplamları görür; sıralama yoktur.
+            Okuma kayıtlarını kişi bazında yalnızca sen, grup yöneticisi ve varsa grup rehberin görür. Diğer kardeşler yalnızca toplamları görür; sıralama yoktur.
           </div>
           <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Okudum, kabul ediyorum</label>
           <button className="btn btn-lg" disabled={busy} onClick={submit}>Katılım isteği gönder</button>

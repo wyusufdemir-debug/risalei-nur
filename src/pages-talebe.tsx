@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus } from 'react-icons/lu';
 import { whenText } from './pages-vazife';
 import { ThisWeek } from './pages-program';
 import { useHatims, activeCuz, CUZ } from './pages-hatim';
+import { InstallCard, InstallGuide, useInstall, presetFor, loadPreset } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
@@ -23,8 +24,19 @@ export function useSummary() {
 const firstName = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Kardeşim';
 
 export function Home() {
-  const { mem, openAdd, queued, online } = useApp();
+  const { mem, uid, openAdd, queued, online, refresh } = useApp();
   const { sum, err } = useSummary();
+  const toast = useToast();
+  const quick = async (pages: number) => {
+    const s0 = store.get('nt_cache_sum'); const before = s0?.today_pages ?? 0;
+    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(0), pages, kind: 'okudum', content: 'risale', book_id: s0?.current?.book_id || null, section_id: s0?.current?.section_id || null };
+    try {
+      const how = await db.addReading(row); bumpCache(row); refresh();
+      const reached = before < mem.daily_target && before + pages >= mem.daily_target;
+      toast({ text: `${pages} sayfa eklendi${how === 'queued' ? ' (cihazda bekliyor)' : ''} · ${reached ? cheer('hedef') : cheer('okuma')}`, ms: 5000,
+        action: { label: 'Geri al', run: async () => { await db.undoReading(row.id); unbumpCache(row); refresh(); } } });
+    } catch (e: any) { toast({ text: e.message }); }
+  };
   if (!sum) return <Loading error={err} />;
   const t = sum.daily_target, today = sum.today_pages, left = Math.max(0, t - today);
   const wk = (sum.week as number[]).reduce((a, b) => a + b, 0), wkTarget = t * 7, soFar = t * sum.days_elapsed;
@@ -43,6 +55,7 @@ export function Home() {
         </button>
       </header>
 
+      <InstallCard />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
       {sum.quote && (
@@ -59,6 +72,10 @@ export function Home() {
           <b className="hero-num">{today} <small>/ {t} sayfa</small></b>
           <p>{left === 0 ? cheerOnce('hedef', sum.today) : `Bugün ${left} sayfa kaldı. Beraber yürüyoruz.`}</p>
           <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={18} /> Okuma ekle</button>
+          <div className="quick-add" role="group" aria-label="Kaldığın yerden hızlı ekle">
+            {[5, 10, 20].map((n) => <button key={n} onClick={() => quick(n)} aria-label={`Kaldığın yerden ${n} sayfa ekle`}>+{n}</button>)}
+            <span>hızlı ekle{sum.current?.section ? ` · ${sum.current.section}` : sum.current?.book ? ` · ${sum.current.book}` : ''}</span>
+          </div>
         </div>
         <Ring value={today} max={t} light size={104} label={`%${Math.min(100, Math.round((today / t) * 100))}`} />
       </section>
@@ -280,7 +297,8 @@ export function Fihrist({ id }: { id: string }) {
       <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')} />
       {b.sections.length === 0 ? (
         <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Grup yöneticisi fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}
-          action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={18} /> Bu kitaba okuma ekle</button> : undefined} />
+          action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={18} /> Bu kitaba okuma ekle</button>
+            : presetFor(b.name) ? <button className="btn" onClick={async () => { try { const n = await loadPreset(b, mem.vakif_id); toast({ text: `${n} bölüm yüklendi; sayfa sayılarını bölüme dokunup girebilirsin.` }); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuListPlus size={18} /> Hazır bölüm listesini yükle ({presetFor(b.name)!.count})</button> : undefined} />
       ) : (
         <>
           <div className="legend"><span><i className="lg okundu" /> okundu</span><span><i className="lg okunuyor" /> okunuyor</span><span><i className="lg kalan" /> kalan</span></div>
@@ -380,6 +398,8 @@ export function Profile() {
   const [name, setName] = useState(mem.full_name);
   const [theme, setTheme] = useState<string>(store.get('nt_theme') || 'system');
   const [font, setFont] = useState<string>(String(store.get('nt_font') || '1'));
+  const ins = useInstall();
+  const [guide, setGuide] = useState(false);
   useEffect(() => { store.set('nt_theme', theme); applyLook(); }, [theme]);
   useEffect(() => { store.set('nt_font', Number(font)); applyLook(); }, [font]);
   return (
@@ -389,7 +409,7 @@ export function Profile() {
         <div className="row-between">
           <div><b className="big">{mem.full_name}</b><div className="muted small">{mem.vakif_name}{mem.group_name ? ' · ' + mem.group_name : ''}</div></div>
           <div className="row-gap wrap end">
-            <span className="pill">{isBaskan ? 'Grup yöneticisi' : isLead ? 'Grup sorumlusu' : 'Talebe'}</span>
+            <span className="pill">{isBaskan ? 'Grup yöneticisi' : isLead ? 'Grup rehberi' : 'Talebe'}</span>
             {mem.duty_manager && !isBaskan && <span className="pill gold">Vazife sorumlusu</span>}
           </div>
         </div>
@@ -398,6 +418,7 @@ export function Profile() {
       <div className="list">
         <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={20} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={20} /></button>
         <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={20} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={20} /></button>
+        {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={20} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={20} /></button>}
         {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={20} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={20} /></button>}
         {(isBaskan || isLead) && <button className="card row-card" onClick={() => { setMode('yonetim'); go('/y'); }}><span className="row-ic"><LuShieldCheck size={20} /></span><span className="row-t"><b>Yönetim ekranları</b></span><LuChevronRight size={20} /></button>}
       </div>
@@ -417,6 +438,7 @@ export function Profile() {
       </section>
       <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={18} /> Çıkış yap</button>
       <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik ve verilerin</a></p>
+      <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
     </div>
   );
 }

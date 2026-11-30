@@ -248,6 +248,7 @@ export const db = {
 
   // Program ve dersler
   programFeed: (days = 21) => rpc('program_feed', { p_days: days }),
+  setupStatus: () => rpc('setup_status'),
   programAdmin: () => rpc('program_admin'),
   lessonSave: (id: string | null, p: any) => rpc('lesson_save', { p_id: id, p }),
   lessonRemove: (id: string) => rpc('lesson_remove', { p_id: id }),

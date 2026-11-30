@@ -1,0 +1,144 @@
+// Kolaylaştırıcılar: telefona kurma rehberi, grup yöneticisi için "İlk adımlar", hazır fihrist.
+import { useEffect, useState } from 'react';
+import { LuSmartphone, LuShare, LuSquarePlus, LuEllipsisVertical, LuCheck, LuChevronRight, LuX, LuDownload } from 'react-icons/lu';
+import { db, store, shareText } from './lib';
+import { useApp } from './ctx';
+import { Sheet, useAsync, useToast, go, Progress } from './ui';
+
+// ---------- Telefona kurma ----------
+let bip: any = null;
+const bipListeners = new Set<() => void>();
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e: any) => { e.preventDefault(); bip = e; bipListeners.forEach((f) => f()); });
+  window.addEventListener('appinstalled', () => { bip = null; store.set('nt_install_done', true); bipListeners.forEach((f) => f()); });
+}
+export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobile = () => isIOS() || /Android|Mobi/i.test(navigator.userAgent);
+
+export function useInstall() {
+  const [, setN] = useState(0);
+  useEffect(() => { const f = () => setN((x) => x + 1); bipListeners.add(f); return () => { bipListeners.delete(f); }; }, []);
+  const installed = isStandalone() || !!store.get('nt_install_done');
+  return {
+    installed, mobile: isMobile(), ios: isIOS(), canPrompt: !!bip,
+    prompt: async () => { if (!bip) return false; bip.prompt(); const r = await bip.userChoice.catch(() => null); bip = null; if (r?.outcome === 'accepted') store.set('nt_install_done', true); return r?.outcome === 'accepted'; },
+  };
+}
+
+export function InstallGuide({ done }: { done?: () => void }) {
+  const ins = useInstall();
+  const toast = useToast();
+  return (
+    <div className="stack">
+      <p className="muted">Uygulamayı telefonuna kurarsan simgesine dokunup tek seferde açarsın; adres yazmana gerek kalmaz.{ins.ios ? ' iPhone’da telefona bildirim de ancak böyle gelir.' : ''}</p>
+      {ins.canPrompt && (
+        <button className="btn btn-lg" onClick={async () => { const ok = await ins.prompt(); toast({ text: ok ? 'Kuruldu; ana ekranından açabilirsin.' : 'Kurulum yapılmadı.' }); if (ok) done?.(); }}><LuDownload size={18} /> Şimdi kur</button>
+      )}
+      {ins.ios ? (
+        <ol className="steps-list">
+          <li><span className="step-n">1</span><span>Bu sayfayı <b>Safari</b>’de aç (Chrome’daysan sağ alttaki menüden “Safari’de aç”).</span></li>
+          <li><span className="step-n">2</span><span>Alttaki <b>Paylaş</b> düğmesine dokun <LuShare size={16} className="inl" /> (kare ve yukarı ok).</span></li>
+          <li><span className="step-n">3</span><span>Listeyi aşağı kaydır, <b>Ana Ekrana Ekle</b>’yi seç <LuSquarePlus size={16} className="inl" />.</span></li>
+          <li><span className="step-n">4</span><span>Sağ üstteki <b>Ekle</b>’ye dokun. Nur Takip simgesi ana ekranına gelir.</span></li>
+        </ol>
+      ) : (
+        <ol className="steps-list">
+          {!ins.canPrompt && <li><span className="step-n">1</span><span>Tarayıcının sağ üstündeki <b>üç nokta</b> menüsünü aç <LuEllipsisVertical size={16} className="inl" />.</span></li>}
+          {!ins.canPrompt && <li><span className="step-n">2</span><span><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>’yi seç.</span></li>}
+          <li><span className="step-n">{ins.canPrompt ? 1 : 3}</span><span>Çıkan pencerede <b>Yükle / Ekle</b>’ye dokun. Nur Takip simgesi ana ekranına gelir.</span></li>
+        </ol>
+      )}
+      <span className="muted small">Kurduktan sonra uygulamayı hep o simgeden aç. İlk açılışta bir kez daha giriş yapman gerekebilir.</span>
+      <button className="btn btn-ghost" onClick={() => { store.set('nt_install_done', true); done?.(); }}>Kurdum</button>
+    </div>
+  );
+}
+
+// Ana sayfadaki kapatılabilir kart
+export function InstallCard() {
+  const ins = useInstall();
+  const [hide, setHide] = useState<boolean>(() => !!store.get('nt_install_hide'));
+  const [open, setOpen] = useState(false);
+  if (ins.installed || !ins.mobile || hide) return null;
+  return (
+    <>
+      <section className="card install-card">
+        <span className="row-ic"><LuSmartphone size={20} /></span>
+        <span className="row-t"><b>Uygulamayı telefonuna kur</b><span className="muted small">Simgesine dokunup tek seferde aç{ins.ios ? ', bildirimleri al' : ''}.</span></span>
+        <button className="btn sm" onClick={async () => { if (ins.canPrompt) { await ins.prompt(); } else setOpen(true); }}>{ins.canPrompt ? 'Kur' : 'Nasıl?'}</button>
+        <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_install_hide', true); setHide(true); }}><LuX size={16} /></button>
+      </section>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Telefona kur"><InstallGuide done={() => setOpen(false)} /></Sheet>
+    </>
+  );
+}
+
+// ---------- Hazır fihrist ----------
+const ORD = ['Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu'];
+const TEN = ['', 'On', 'Yirmi', 'Otuz'], TENTH = ['', 'Onuncu', 'Yirminci', 'Otuzuncu'];
+export const ordinal = (n: number) => (n % 10 === 0 ? TENTH[n / 10] : (n > 10 ? TEN[Math.floor(n / 10)] + ' ' : '') + ORD[(n % 10) - 1]);
+const PRESETS: Record<string, { word: string; count: number }> = { 'Sözler': { word: 'Söz', count: 33 }, 'Mektubat': { word: 'Mektup', count: 33 }, "Lem'alar": { word: "Lem'a", count: 33 }, 'Şuâlar': { word: 'Şuâ', count: 15 } };
+const norm = (s: string) => s.normalize('NFC').trim();
+export const presetFor = (bookName: string) => PRESETS[norm(bookName)] || null;
+export async function loadPreset(book: { id: string; name: string }, vakifId: string) {
+  const p = presetFor(book.name); if (!p) return 0;
+  const rows = Array.from({ length: p.count }, (_, i) => ({ vakif_id: vakifId, book_id: book.id, title: `${ordinal(i + 1)} ${p.word}`, ord: i + 1, pages: null }));
+  await db.addSections(rows);
+  return rows.length;
+}
+
+// ---------- İlk adımlar (grup yöneticisi paneli) ----------
+const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${mem.invite_code} · Davet kodu: ${mem.invite_code}`;
+
+export function SetupChecklist() {
+  const { mem, bump, refresh } = useApp();
+  const toast = useToast();
+  const q = useAsync(() => db.setupStatus().catch(() => null), [bump]);
+  const ins = useInstall();
+  const [hidden, setHidden] = useState<boolean>(() => !!store.get('nt_setup_hide'));
+  const [skipGroups, setSkipGroups] = useState<boolean>(() => !!store.get('nt_setup_nogroups'));
+  const [guide, setGuide] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const s = q.data;
+  if (!s || hidden) return null;
+  const presetBooks = s.empty_books.filter((b: any) => presetFor(b.name));
+  const steps = [
+    { key: 'davet', done: s.members > 1 || s.pending > 0, title: 'Davet kodunu kardeşlerle paylaş', sub: s.members > 1 ? `${s.members} kişisiniz` : 'WhatsApp grubuna gönder; katılım isteği Onaylar’a düşer.',
+      act: async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı; WhatsApp’a yapıştırabilirsin.' }); }, label: 'Paylaş' },
+    { key: 'fihrist', done: s.sections > 0, title: 'Kitapların fihristini hazırla', sub: presetBooks.length ? `${presetBooks.map((b: any) => b.name).join(', ')} için hazır liste var.` : 'Bölümleri Külliyat’tan ekle.',
+      act: async () => {
+        if (!presetBooks.length) return go('/kulliyat');
+        setBusy(true);
+        try { let n = 0; for (const b of presetBooks) n += await loadPreset(b, mem.vakif_id); toast({ text: `${n} bölüm yüklendi. Sayfa sayılarını sonra Külliyat’tan girebilirsin.` }); store.set('nt_cache_books', null); refresh(); q.reload(); }
+        catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+      }, label: presetBooks.length ? 'Hazır listeyi yükle' : 'Aç' },
+    { key: 'ders', done: s.lessons > 0, title: 'Medrese dersini ekle', sub: 'Gün, saat, yer ve akış; kardeşler Program’da görür, katılımını bildirir.', act: () => go('/y/program/yeni'), label: 'Ekle' },
+    { key: 'vazife', done: s.duties > 0, title: 'Vazifeleri tanımla', sub: 'Çay-ikram, temizlik, Lahika nöbeti, ev dersi…', act: () => go('/y/vazifeler'), label: 'Tanımla' },
+    { key: 'grup', done: s.groups > 0 || skipGroups, title: 'Grupları aç (isteğe bağlı)', sub: 'Tek dershaneyseniz gerek yok.', act: () => go('/y/gruplar'), label: 'Aç',
+      skip: () => { store.set('nt_setup_nogroups', true); setSkipGroups(true); } },
+    { key: 'kur', done: ins.installed, title: 'Uygulamayı telefonuna kur', sub: 'Simgeden tek dokunuşla aç.', act: () => setGuide(true), label: 'Nasıl?' },
+  ];
+  const n = steps.filter((x) => x.done).length;
+  if (n === steps.length) return null;
+  return (
+    <section className="card stack setup">
+      <div className="row-between"><div><h2 className="h2">İlk adımlar</h2><span className="muted small">{n}/{steps.length} tamam · vakfın hazır olsun</span></div>
+        <button className="link muted" onClick={() => { store.set('nt_setup_hide', true); setHidden(true); }}>Gizle</button></div>
+      <Progress pct={(n / steps.length) * 100} />
+      {steps.map((x) => (
+        <div key={x.key} className={'setup-row' + (x.done ? ' done' : '')}>
+          <span className="setup-ic" aria-hidden="true">{x.done ? <LuCheck size={16} /> : null}</span>
+          <span className="row-t"><b>{x.title}</b>{!x.done && <span className="muted small">{x.sub}</span>}</span>
+          {!x.done && (
+            <span className="row-gap">
+              {'skip' in x && x.skip && <button className="link muted" onClick={x.skip}>Gerek yok</button>}
+              <button className="btn sm" disabled={busy} onClick={x.act}>{x.label}<LuChevronRight size={14} /></button>
+            </span>
+          )}
+        </div>
+      ))}
+      <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
+    </section>
+  );
+}

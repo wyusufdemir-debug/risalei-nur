@@ -402,3 +402,20 @@ input[type="date"].inp, input[type="time"].inp { min-width: 0; -webkit-appearanc
 .mini small { font-size: .75rem; color: var(--muted); font-weight: 600; }
 button.card.mini { border: none; color: var(--text); }
 .grid3 > * { min-width: 0; }
+
+/* Kolaylaştırıcılar */
+.quick-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.quick-add button { min-height: 36px; min-width: 48px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; font-weight: 800; font-size: .875rem; padding: 0 10px; }
+.quick-add button:active { background: rgba(255,255,255,.28); }
+.quick-add span { font-size: .75rem; color: #CFE8DA; }
+.install-card { display: flex; align-items: center; gap: 10px; padding: 12px; }
+.steps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.steps-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9375rem; }
+.step-n { width: 26px; height: 26px; border-radius: 13px; background: var(--green-l); color: var(--green); font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: .8125rem; }
+svg.inl { vertical-align: -3px; color: var(--green); }
+.setup-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--line2); }
+.setup-row.done .row-t b { color: var(--muted); font-weight: 600; text-decoration: line-through; }
+.setup-ic { width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.setup-row.done .setup-ic { background: var(--green); border-color: var(--green); color: #fff; }
+.setup .btn.sm { white-space: nowrap; gap: 2px; }
+.tile-btn.wide { grid-column: 1 / -1; min-height: 72px; }

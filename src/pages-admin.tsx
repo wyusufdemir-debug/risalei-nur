@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
+import { SetupChecklist } from './pages-kolay';
 import { db, fmtNum, fmtDate, relDay, waLink, shareText } from './lib';
 import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet } from './ui';
@@ -42,6 +43,8 @@ export function Panel() {
       {todays.map((it: any, i: number) => (
         <button key={i} className="band" onClick={() => go(it.href)}><LuHouse size={18} /><span>Bugün {it.time} · <b>{it.title}</b>{it.sub ? ` · ${it.sub}` : ''}</span><LuChevronRight size={18} /></button>
       ))}
+
+      {isBaskan && <SetupChecklist />}
 
       <section className="hero col">
         <div className="row-between"><span>Bu hafta hedef tutturma</span><span className="small">geçen hafta %{o.last_pct}</span></div>
@@ -209,7 +212,7 @@ export function MemberDetail({ id }: { id: string }) {
           </div>
         </section>
       )}
-      <p className="note center">Bu sayfayı yalnızca grup yöneticisi ve grup sorumlusu görür.</p>
+      <p className="note center">Bu sayfayı yalnızca grup yöneticisi ve grup rehberi görür.</p>
     </div>
   );
 }
@@ -308,7 +311,7 @@ export function Groups() {
         <div className="list">{q.data.map((g: any) => (
           <button key={g.id} className="card row-card" onClick={() => setEdit({ ...g })}>
             <span className="row-ic"><LuUsers size={20} /></span>
-            <span className="row-t"><b>{g.name}</b><span className="muted small">{members.filter((m: any) => m.group_id === g.id).length} kişi · sorumlu {members.find((m: any) => m.id === g.lead_id)?.name || 'yok'}{g.is_minor_group ? ' · 18 yaş altı' : ''}</span></span>
+            <span className="row-t"><b>{g.name}</b><span className="muted small">{members.filter((m: any) => m.group_id === g.id).length} kişi · rehber {members.find((m: any) => m.id === g.lead_id)?.name || 'yok'}{g.is_minor_group ? ' · 18 yaş altı' : ''}</span></span>
             <LuChevronRight size={20} />
           </button>
         ))}</div>
@@ -318,9 +321,9 @@ export function Groups() {
           <div className="stack">
             <label className="lbl" htmlFor="gad">Grup adı</label>
             <input id="gad" className="inp" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
-            <label className="lbl" htmlFor="gso">Grup sorumlusu</label>
+            <label className="lbl" htmlFor="gso">Grup rehberi</label>
             <select id="gso" className="inp" value={edit.lead_id || ''} onChange={(e) => setEdit({ ...edit, lead_id: e.target.value })}>
-              <option value="">Sorumlu yok</option>{members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              <option value="">Rehber yok</option>{members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <label className="check"><input type="checkbox" checked={!!edit.is_minor_group} onChange={(e) => setEdit({ ...edit, is_minor_group: e.target.checked })} /> 18 yaş altı grup (veli onayı zorunlu)</label>
             <label className="check"><input type="checkbox" checked={!!edit.has_home_lesson} onChange={(e) => setEdit({ ...edit, has_home_lesson: e.target.checked })} /> Bu grupta ev dersi var</label>
@@ -419,22 +422,28 @@ export function Settings() {
 }
 
 export function CreateMenu({ close }: { close: () => void }) {
-  const { mem, openAdd } = useApp();
-  const toast = useToast();
-  const item = (icon: any, label: string, run: () => void) => <button className="tile-btn" onClick={() => { close(); run(); }}>{icon}<span>{label}</span></button>;
+  const { openAdd } = useApp();
+  const [more, setMore] = useState(false);
+  const item = (icon: any, label: string, sub: string, run: () => void) => (
+    <button className="tile-btn" onClick={() => { close(); run(); }}>{icon}<span>{label}<small className="muted tile-sub">{sub}</small></span></button>
+  );
+  if (more) return (
+    <div className="stack">
+      <div className="tile-grid">
+        {item(<LuTent size={22} />, 'Etkinlik', 'kamp, gezi, program', () => go('/y/etkinlik/yeni'))}
+        {item(<LuVote size={22} />, 'Anket', 'tarih ya da fikir sor', () => go('/y/anket/yeni'))}
+        {item(<LuBookOpen size={22} />, 'Hatim', "Kur'an hatmi aç", () => go('/y/hatim/yeni'))}
+      </div>
+      <button className="btn btn-ghost" onClick={() => setMore(false)}>Geri</button>
+    </div>
+  );
   return (
     <div className="tile-grid">
-      {item(<LuPlus size={22} />, 'Kendi okumamı ekle', () => openAdd())}
-      {item(<LuMegaphone size={22} />, 'Duyuru gönder', () => go('/y/duyuru'))}
-      {item(<LuUserPlus size={22} />, 'Kardeş davet et', async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); })}
-      {item(<LuUsers size={22} />, 'Grup oluştur', () => go('/y/gruplar'))}
-      {item(<LuGraduationCap size={22} />, 'Ders ekle', () => go('/y/program/yeni'))}
-      {item(<LuCalendarX size={22} />, 'Tarihe özel değişiklik', () => go('/y/program/istisna'))}
-      {item(<LuBookOpen size={22} />, 'Hatim aç', () => go('/y/hatim/yeni'))}
-      {item(<LuTent size={22} />, 'Etkinlik oluştur', () => go('/y/etkinlik/yeni'))}
-      {item(<LuVote size={22} />, 'Anket aç', () => go('/y/anket/yeni'))}
-      {item(<LuShuffle size={22} />, 'Vazife dağıt', () => go(mem.has_duties ? '/vazife' : '/y/vazifeler'))}
-      {item(<LuPlus size={22} />, 'Fihrist / bölüm ekle', () => go('/kulliyat'))}
+      {item(<LuPlus size={22} />, 'Okumamı ekle', 'kendi okuman', () => openAdd())}
+      {item(<LuMegaphone size={22} />, 'Duyuru', 'gelen kutularına', () => go('/y/duyuru'))}
+      {item(<LuGraduationCap size={22} />, 'Ders', 'ders ya da tarihe özel değişiklik', () => go('/y/program/yeni'))}
+      {item(<LuShuffle size={22} />, 'Vazife', 'kişi ata, sırayla dağıt', () => go('/vazife'))}
+      <button className="tile-btn wide" onClick={() => setMore(true)}><LuTent size={22} /><span>Etkinlik · Anket · Hatim<small className="muted tile-sub">kamp, gezi, anket, Kur'an hatmi</small></span></button>
     </div>
   );
 }
