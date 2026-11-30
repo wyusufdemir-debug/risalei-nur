@@ -176,6 +176,7 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/hatim_view')) return json(hatimView(mem));
     if (p.endsWith('/rpc/hatim_pages')) return json(13);
     if (p.includes('/rpc/hatim_')) return json(HID);
+    if (p.endsWith('/rpc/push_prefs')) return json({ daily: true, quiet: true, devices: 0 });
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
@@ -198,7 +199,7 @@ const session = { access_token: 'x', refresh_token: 'y', expires_at: Math.floor(
 const errors = [];
 const browser = await chromium.launch();
 async function shot(name, mem, hash, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, colorScheme: opts.dark ? 'dark' : 'light', ...(opts.ua ? { userAgent: opts.ua } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, colorScheme: opts.dark ? 'dark' : 'light', ...(opts.ua ? { userAgent: opts.ua } : {}), ...(opts.perm ? { permissions: opts.perm } : {}) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(name + ': ' + e.message));
   page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('ERR_FAILED')) errors.push(name + ' console: ' + msg.text()); });
@@ -288,6 +289,9 @@ await shot('71-olustur-yeni', memBaskan, '#/y', { mode: 'yonetim', act: async (p
 await shot('72-olustur-alt', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.click('text=Etkinlik · Anket · Hatim'); await p.waitForTimeout(200); } });
 await shot('73-fihrist-hazir', memBaskan, '#/kulliyat/b2', { mode: 'yonetim' });
 await shot('74-hizli-ekle', memTalebe, '#/', { act: async (p) => { await p.click('.quick-add button >> nth=1'); await p.waitForTimeout(400); } });
+await shot('75-bildirim-kart', memTalebe, '#/', { perm: ['notifications'] });
+await shot('76-profil-bildirim', memTalebe, '#/profil', { perm: ['notifications'], act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Bildirimler'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
+await shot('77-profil-bildirim-iphone', memTalebe, '#/profil', { ua: IPHONE, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Bildirimler'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

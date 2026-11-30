@@ -249,6 +249,10 @@ export const db = {
   // Program ve dersler
   programFeed: (days = 21) => rpc('program_feed', { p_days: days }),
   setupStatus: () => rpc('setup_status'),
+  pushPublicKey: () => rpc('push_public_key'),
+  pushSubscribe: (endpoint: string, p256dh: string, auth: string) => rpc('push_subscribe', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_ua: navigator.userAgent.slice(0, 300) }),
+  pushUnsubscribe: (endpoint: string) => rpc('push_unsubscribe', { p_endpoint: endpoint }),
+  pushPrefs: (p: { daily?: boolean; quiet?: boolean } = {}) => rpc('push_prefs', { p }),
   programAdmin: () => rpc('program_admin'),
   lessonSave: (id: string | null, p: any) => rpc('lesson_save', { p_id: id, p }),
   lessonRemove: (id: string) => rpc('lesson_remove', { p_id: id }),

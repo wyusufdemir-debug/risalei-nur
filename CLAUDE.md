@@ -11,5 +11,6 @@ Risale-i Nur vakıfları için okuma takip uygulaması. Arayüz Türkçe; kullan
 - Kalıcı adres: https://wyusufdemir-debug.github.io/risalei-nur/ (1 Aralık 2026'dan beri; Supabase Site URL bu). Netlify (https://nur-takip.netlify.app) ücretsiz planda "Powered by Netlify" rozeti gösterdiği için yalnızca yönlendirme yapıyor.
 - Google ile giriş açık: Google Cloud projesi `nur-takip` (Auth Platform, External, üretimde), OAuth istemcisi "Nur Takip Supabase", yönlendirme https://pgkoackeueinxkfyoikd.supabase.co/auth/v1/callback. Gizlilik sayfası `public/gizlilik.html`.
 - Netlify ücretsiz planı sayfalara "Powered by Netlify" rozeti ekliyor ve ayar kilitli (ücretli plan ister); bu yüzden asıl adres GitHub Pages. Google OAuth marka sayfasındaki ana sayfa/gizlilik bağlantıları hâlâ netlify adresinde; yönlendirme sayesinde çalışıyor.
+- Telefona bildirim: Supabase edge function `push` (verify_jwt kapalı; `x-hook` gizli değeriyle yalnızca veritabanından çağrılır, kaynak `supabase/functions/push/index.ts`). Gelen kutusuna (`inbox`) yazılan her mesaj otomatik olarak bildirimi açık kardeşin telefonuna da gider; ayrı bir şey yapma. Gece 22:30–07:00 sessiz (kişi kapatabilir).
 - Görsel deneme: `tools/test.mjs` (Playwright, sahte veriyle) → `shots/`.
 - Tasarım kararları ve yapım durumu claude.ai projesindeki `claude/tasarim-kararlari.md` ve `claude/yapim-durumu.md` belgelerinde.

@@ -3,7 +3,7 @@ import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUser
 import { whenText } from './pages-vazife';
 import { ThisWeek } from './pages-program';
 import { useHatims, activeCuz, CUZ } from './pages-hatim';
-import { InstallCard, InstallGuide, useInstall, presetFor, loadPreset } from './pages-kolay';
+import { InstallCard, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, NotifyCard } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
@@ -56,6 +56,7 @@ export function Home() {
       </header>
 
       <InstallCard />
+      <NotifyCard />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
       {sum.quote && (
@@ -431,6 +432,7 @@ export function Profile() {
         <span className="lbl">Yazı boyutu</span>
         <Seg label="Yazı boyutu" items={[['1', 'Normal'], ['1.12', 'Büyük'], ['1.25', 'Çok büyük']]} value={font} set={setFont} />
       </section>
+      <NotifySettings />
       <section className="card stack">
         <div className="row-between"><span>{queued > 0 ? `${queued} kayıt eşitlenmeyi bekliyor` : 'Bütün kayıtların gönderildi'}</span>
           <button className="btn btn-ghost" disabled={!online || queued === 0} onClick={syncNow}><LuRefreshCw size={16} /> Eşitle</button></div>

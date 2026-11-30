@@ -1,6 +1,6 @@
 // Kolaylaştırıcılar: telefona kurma rehberi, grup yöneticisi için "İlk adımlar", hazır fihrist.
 import { useEffect, useState } from 'react';
-import { LuSmartphone, LuShare, LuSquarePlus, LuEllipsisVertical, LuCheck, LuChevronRight, LuX, LuDownload } from 'react-icons/lu';
+import { LuSmartphone, LuShare, LuSquarePlus, LuEllipsisVertical, LuCheck, LuChevronRight, LuX, LuDownload, LuBellRing } from 'react-icons/lu';
 import { db, store, shareText } from './lib';
 import { useApp } from './ctx';
 import { Sheet, useAsync, useToast, go, Progress } from './ui';
@@ -139,6 +139,98 @@ export function SetupChecklist() {
         </div>
       ))}
       <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
+    </section>
+  );
+}
+
+// ---------- Telefona bildirim ----------
+type PushState = 'loading' | 'unsupported' | 'install' | 'denied' | 'off' | 'on';
+const b64ToBytes = (b64: string) => { const p = '='.repeat((4 - (b64.length % 4)) % 4); const raw = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (ch) => ch.charCodeAt(0)); };
+async function swReg(): Promise<ServiceWorkerRegistration | null> {
+  if (!('serviceWorker' in navigator)) return null;
+  return (await navigator.serviceWorker.getRegistration()) || null;
+}
+let synced = false;
+export function usePush() {
+  const [state, setState] = useState<PushState>('loading');
+  const check = async () => {
+    const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    if (!supported) return setState(isIOS() && !isStandalone() ? 'install' : 'unsupported');
+    if (Notification.permission === 'denied') return setState('denied');
+    const reg = await swReg();
+    const sub = await reg?.pushManager.getSubscription().catch(() => null);
+    if (sub && !synced) { synced = true; const j: any = sub.toJSON(); db.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth).catch(() => {}); }
+    setState(sub ? 'on' : 'off');
+  };
+  useEffect(() => { check(); }, []);
+  const enable = async () => {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { setState(perm === 'denied' ? 'denied' : 'off'); return 'izin'; }
+    const reg = (await swReg()) || (await navigator.serviceWorker.register('sw.js'));
+    const key = await db.pushPublicKey();
+    if (!key) throw new Error('Bildirim sunucusu hazır değil; biraz sonra tekrar dene.');
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+    const j: any = sub.toJSON();
+    await db.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth);
+    setState('on'); return 'ok';
+  };
+  const disable = async () => {
+    const reg = await swReg(); const sub = await reg?.pushManager.getSubscription();
+    if (sub) { await db.pushUnsubscribe(sub.endpoint).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
+    setState('off');
+  };
+  return { state, enable, disable };
+}
+
+export function NotifySettings() {
+  const toast = useToast();
+  const p = usePush();
+  const prefs = useAsync(() => db.pushPrefs({}).catch(() => null), []);
+  const [guide, setGuide] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const setPref = async (k: 'daily' | 'quiet', v: boolean) => { try { await db.pushPrefs({ [k]: v }); prefs.reload(); } catch (e: any) { toast({ text: e.message }); } };
+  return (
+    <section className="card stack">
+      <h2 className="h2">Bildirimler</h2>
+      {p.state === 'on' ? (
+        <div className="row-between"><span className="ok-t">Telefona bildirim açık</span><button className="btn btn-ghost sm" onClick={async () => { await p.disable(); toast({ text: 'Bu cihazda bildirim kapatıldı.' }); }}>Kapat</button></div>
+      ) : p.state === 'off' ? (
+        <>
+          <span className="muted small">Ders, vazife, hatim ve duyurular telefonuna da gelsin; uygulamayı açmasan da haberin olsun.</span>
+          <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Bildirimler açıldı. Allah hayırlı eylesin.' : 'İzin verilmedi.' }); } catch (e: any) { toast({ text: e.message || 'Açılamadı' }); } setBusy(false); }}>Bildirimleri aç</button>
+        </>
+      ) : p.state === 'install' ? (
+        <>
+          <span className="muted small">iPhone’da bildirim için önce uygulamayı telefona kurman, sonra simgesinden açman gerekiyor.</span>
+          <button className="btn btn-ghost" onClick={() => setGuide(true)}>Nasıl kurulur?</button>
+        </>
+      ) : p.state === 'denied' ? (
+        <span className="warn-t">Bildirim izni kapalı. Telefonun Ayarlar › Bildirimler bölümünden Nur Takip’e (ya da tarayıcına) izin ver, sonra buraya dön.</span>
+      ) : p.state === 'unsupported' ? <span className="muted small">Bu tarayıcı telefona bildirimi desteklemiyor; Chrome ya da Safari ile dene.</span> : null}
+      {prefs.data && p.state === 'on' && (
+        <>
+          <label className="check"><input type="checkbox" checked={prefs.data.daily} onChange={(e) => setPref('daily', e.target.checked)} /> <span>Akşam 20:30 okuma hatırlatması<small className="muted block">Yalnızca günlük hedefin dolmadıysa gelir</small></span></label>
+          <label className="check"><input type="checkbox" checked={prefs.data.quiet} onChange={(e) => setPref('quiet', e.target.checked)} /> <span>Gece sessiz<small className="muted block">22:30–07:00 arası telefona bildirim gelmez; gelen kutusunda durur</small></span></label>
+        </>
+      )}
+      <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
+    </section>
+  );
+}
+
+// Ana sayfada bir kez: bildirimleri aç
+export function NotifyCard() {
+  const toast = useToast();
+  const p = usePush();
+  const ins = useInstall();
+  const [hide, setHide] = useState<boolean>(() => !!store.get('nt_push_hide'));
+  if (hide || p.state !== 'off' || (ins.ios && !ins.installed)) return null;
+  return (
+    <section className="card install-card">
+      <span className="row-ic gold"><LuBellRing size={20} /></span>
+      <span className="row-t"><b>Bildirimleri aç</b><span className="muted small">Ders, vazife ve hatim hatırlatmaları telefonuna gelsin.</span></span>
+      <button className="btn sm" onClick={async () => { try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Bildirimler açıldı.' : 'İzin verilmedi; Profil › Bildirimler’den tekrar açabilirsin.' }); } catch (e: any) { toast({ text: e.message }); } }}>Aç</button>
+      <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_push_hide', true); setHide(true); }}><LuX size={16} /></button>
     </section>
   );
 }

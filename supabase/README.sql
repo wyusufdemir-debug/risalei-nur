@@ -7,3 +7,7 @@
 --          asama4_program_hatim: program_feed'e hatmin son günü satırı.
 -- Aşama 5: asama5_etkinlik.sql (events, event_regs, event_feedback, polls, poll_votes; event_* ve poll_* RPC'leri; program_feed'e etkinlikler).
 -- Terim: terim_grup_yoneticisi migration'ı fonksiyon metinlerindeki 'başkan' kelimesini 'grup yöneticisi' yaptı (rol kodu 'baskan' aynı).
+-- Aşama 6: asama6_telefon_bildirimi (pg_net; push_keys [yalnızca service_role], push_subs; push_* RPC'leri; inbox'a eklenen her satır
+--          statement trigger 'inbox_push_t' ile edge function 'push'a gider; akşam 20:30 okuma hatırlatması cron 'nur-takip-aksam-hatirlat').
+--          VAPID anahtarları edge function içinde üretildi (action 'init'), veritabanında duruyor; dışarı çıkmadı.
+--          kurulum_durumu: setup_status() (grup yöneticisi panelindeki İlk adımlar).
