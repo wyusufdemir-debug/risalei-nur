@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LuHouse, LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuClipboardCheck, LuSettings, LuWifiOff } from 'react-icons/lu';
+import { LuHouse, LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
 import { auth, db, getSession, onAuth, queue, store } from './lib';
 import { AppCtx, AddPreset } from './ctx';
 import { ToastHost, useRoute, go, Sheet, Spinner, useToast } from './ui';
@@ -9,6 +9,7 @@ import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target, 
 import { Panel, Members, MemberDetail, Approvals, Groups, Announce, Settings, CreateMenu } from './pages-admin';
 import { Vazifeler, VazifeTanim } from './pages-vazife';
 import { EvDersi } from './pages-ev';
+import { Program, DersSayfasi, ProgramYonetim } from './pages-program';
 
 function Root() {
   const [session, setSession] = useState(getSession());
@@ -73,6 +74,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
 
   let page: any;
   const m = route.match(/^\/kulliyat\/(.+)$/), md = route.match(/^\/y\/talebe\/(.+)$/), mev = route.match(/^\/ev\/(.+)$/);
+  const mders = route.match(/^\/ders\/([^/]+)\/(\d{4}-\d{2}-\d{2})$/), mprog = route.match(/^\/y\/program(?:\/(yeni|istisna))?$/);
   if (route === '/' || route === '') page = <Home />;
   else if (route === '/kulliyat') page = <Kulliyat />;
   else if (m) page = <Fihrist id={m[1]} />;
@@ -81,6 +83,9 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/profil') page = <Profile />;
   else if (route === '/hedef') page = <Target />;
   else if (route === '/vazife') page = <Vazifeler />;
+  else if (route === '/program') page = <Program />;
+  else if (mders) page = <DersSayfasi id={mders[1]} date={mders[2]} />;
+  else if (mprog && isBaskan) page = <ProgramYonetim key={route} open={mprog[1]} />;
   else if (mev) page = <EvDersi id={mev[1]} />;
   else if (route === '/y/vazifeler' && isBaskan) page = <VazifeTanim />;
   else if (route === '/y') page = <Panel />;
@@ -95,8 +100,8 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   const ctx = { mem, uid, reloadMem, openAdd: (p?: AddPreset) => setAdd({ open: true, preset: p || null }), bump, refresh, mode, setMode, online, queued, syncNow, isBaskan, isLead };
   const pending = store.get('nt_cache_sum')?.pending || 0;
 
-  const Tab = ({ to, icon, label, badge, match }: { to: string; icon: any; label: string; badge?: number; match?: string }) => {
-    const active = to === '/' ? route === '/' : to === '/y' ? route === '/y' : route.startsWith(match || to);
+  const Tab = ({ to, icon, label, badge, match }: { to: string; icon: any; label: string; badge?: number; match?: string[] }) => {
+    const active = to === '/' ? route === '/' : to === '/y' ? route === '/y' : (match || [to]).some((x) => route.startsWith(x));
     return <a href={'#' + to} className={'tab' + (active ? ' on' : '')} aria-current={active ? 'page' : undefined}>{icon}<span>{label}</span>{badge ? <i className="tab-badge">{badge}</i> : null}</a>;
   };
 
@@ -107,18 +112,18 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
       <nav className="nav" aria-label={showAdminNav ? 'Yönetici menüsü' : 'Ana menü'}>
         {showAdminNav ? (
           <>
-            <Tab to="/y" icon={<LuChartColumn size={22} />} label="Panel" />
-            <Tab to="/y/talebeler" match="/y/talebe" icon={<LuUsers size={22} />} label="Talebeler" />
+            <Tab to="/y" icon={<LuChartColumn size={22} />} label="Panel" badge={isBaskan ? pending : 0} />
+            <Tab to="/y/talebeler" match={['/y/talebe']} icon={<LuUsers size={22} />} label="Talebeler" />
             <div className="fab-slot"><button className="fab" aria-label={isBaskan ? 'Oluştur' : 'Okuma ekle'} onClick={() => isBaskan ? setCreate(true) : setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
-            {isBaskan ? <Tab to="/y/onaylar" icon={<LuClipboardCheck size={22} />} label="Onaylar" badge={pending} /> : <Tab to="/" icon={<LuHouse size={22} />} label="Sayfam" />}
-            {isBaskan ? <Tab to="/y/ayarlar" icon={<LuSettings size={22} />} label="Ayarlar" /> : <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />}
+            {isBaskan ? <Tab to="/y/program" match={['/y/program', '/ders/', '/program']} icon={<LuCalendarDays size={22} />} label="Program" /> : <Tab to="/" icon={<LuHouse size={22} />} label="Sayfam" />}
+            {isBaskan ? <Tab to="/vazife" match={['/vazife', '/y/vazifeler', '/ev/']} icon={<LuHandHeart size={22} />} label="Vazifeler" /> : <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />}
           </>
         ) : (
           <>
             <Tab to="/" icon={<LuHouse size={22} />} label="Ana sayfa" />
             <Tab to="/kulliyat" icon={<LuBookOpen size={22} />} label="Külliyat" />
             <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
-            <Tab to="/dershane" icon={<LuUsers size={22} />} label="Dershanemiz" />
+            <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane']} icon={<LuCalendarDays size={22} />} label="Program" />
             <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />
           </>
         )}

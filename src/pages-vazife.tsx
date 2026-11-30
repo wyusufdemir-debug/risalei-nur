@@ -6,7 +6,7 @@ import { db, trToday, fmtDate, waLink } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
 import { ProgramForm } from './pages-ev';
-import { LuHouse, LuClock, LuUsers, LuMapPin } from 'react-icons/lu';
+import { LuHouse, LuClock, LuUsers, LuMapPin, LuCircleCheck, LuHeart, LuChevronDown, LuChevronUp } from 'react-icons/lu';
 
 const WEEK: [number, string][] = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6, 'Cmt'], [7, 'Paz']];
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -17,7 +17,7 @@ export const whenText = (iso: string, today = trToday()) => {
   const n = diffDays(today, iso);
   return n <= 0 ? 'bugün' : n === 1 ? 'yarın' : n < 7 ? `${n} gün sonra` : n < 14 ? 'gelecek hafta' : `${Math.floor(n / 7)} hafta sonra`;
 };
-const ST: Record<string, string> = { atandi: 'Yeni', kabul: 'Kabul edildi', degisim: 'Değişim istendi' };
+const ST: Record<string, string> = { atandi: 'Yeni', kabul: 'Kabul edildi', degisim: 'Değişim istendi', tamam: 'Yapıldı' };
 const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 const remindText = (name: string, duty: string, date: string) =>
   `Selamün aleyküm ${first(name)} kardeşim. ${longDate(date)} günü ${duty} vazifen var. Allah kolaylık versin, hizmetin kabul olsun.`;
@@ -30,6 +30,7 @@ export function Vazifeler() {
   const q = useAsync(() => db.duties(days), [bump, days]);
   const [filter, setFilter] = useState('');
   const [sheet, setSheet] = useState<Sh>(null);
+  const [showDone, setShowDone] = useState(false);
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = () => { setSheet(null); q.reload(); refresh(); };
@@ -57,12 +58,25 @@ export function Vazifeler() {
       <Header title="Vazifeler" sub="Hizmette sıra, gönülde birlik" onBack={() => back('/')}
         right={isBaskan ? <button className="icon-btn" aria-label="Vazife tanımları" onClick={() => go('/y/vazifeler')}><LuPencil size={18} /></button> : undefined} />
 
-      {o.mine.length > 0 && (
-        <section className="stack-s">
-          <h2 className="h2">Senin vazifelerin</h2>
-          {o.mine.map((s: any) => <MyDuty key={s.id} s={s} today={o.today} onSwap={() => setSheet({ kind: 'swap', slot: s })} onReport={() => setSheet({ kind: 'report', slot: s })} done={done} />)}
-        </section>
-      )}
+      {o.mine.length > 0 && (() => {
+        const act = o.mine.filter((s: any) => s.status !== 'tamam'), fin = o.mine.filter((s: any) => s.status === 'tamam').reverse();
+        return (
+          <section className="stack-s">
+            <div className="row-between"><h2 className="h2">Senin vazifelerin</h2><span className="muted small">{act.length} vazife{fin.length ? ` · ${fin.length} tamamlandı` : ''}</span></div>
+            {act.length > 0 && <div className="quote ayet"><p>“İyilik ve takva üzerinde yardımlaşın.”</p><small>(Mâide, 2)</small></div>}
+            {act.map((s: any) => <MyDuty key={s.id} s={s} today={o.today} onSwap={() => setSheet({ kind: 'swap', slot: s })} onReport={() => setSheet({ kind: 'report', slot: s })} done={done} />)}
+            {fin.length > 0 && (
+              <button className="link left" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? <LuChevronUp size={16} /> : <LuChevronDown size={16} />} Tamamlananlar ({fin.length})</button>
+            )}
+            {showDone && fin.map((s: any) => (
+              <div key={s.id} className="card row-between done-row">
+                <span><b>{s.duty}</b><span className="muted small"> · {fmtDate(s.date, { day: 'numeric', month: 'long' })}</span></span>
+                <span className="row-gap">{s.thanked && <span className="pill gold"><LuHeart size={12} /> teşekkür aldın</span>}<StatusPill st="tamam" /></span>
+              </div>
+            ))}
+          </section>
+        );
+      })()}
 
       {managed.length > 0 && (
         <section className="card stack">
@@ -152,10 +166,16 @@ function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; o
     try { await db.dutyRespond(s.id, a); toast({ text: a === 'kabul' ? 'Allah razı olsun, hizmetin bereketli olsun.' : 'Değişim isteğin geri alındı.' }); done(); }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
+  const finish = async () => {
+    setBusy(true);
+    try { await db.dutyDone(s.id); toast({ text: 'Hizmetin kabul olsun; Allah razı olsun.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  const past = s.date < today, canDone = s.date <= today && !s.has_place && !s.has_rsvp;
   return (
     <div className="card stack-s">
       <div className="row-between">
-        <div><b>{s.duty}</b><div className="muted small">{longDate(s.date)} · {whenText(s.date, today)}</div></div>
+        <div><b>{s.duty}</b><div className="muted small">{longDate(s.date)} · {past ? 'geçti' : whenText(s.date, today)}</div>{s.note && <div className="muted small">{s.note}</div>}</div>
         <StatusPill st={s.status} />
       </div>
       {s.has_place && s.status !== 'degisim' && (
@@ -175,8 +195,9 @@ function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; o
         </div>
       ) : (
         <div className="row-gap wrap">
-          {s.status !== 'kabul' && !s.ask_reading && <button className="btn sm" disabled={busy} onClick={() => act('kabul')}><LuCheck size={16} /> Kabul ettim</button>}
-          <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={16} /> Değişim iste</button>
+          {canDone && <button className="btn sm" disabled={busy} onClick={finish}><LuCircleCheck size={16} /> Yaptım</button>}
+          {!past && s.status !== 'kabul' && !s.ask_reading && <button className={'btn sm' + (canDone ? ' btn-ghost' : '')} disabled={busy} onClick={() => act('kabul')}><LuCheck size={16} /> Kabul ettim</button>}
+          {!past && <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={16} /> {canDone ? 'Mazeret bildir' : 'Değişim iste'}</button>}
         </div>
       )}
     </div>
@@ -234,7 +255,9 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
                   {d.ask_reading && <span className={'slot-r' + (s.read ? '' : ' none')}>{s.read ? <><LuBookOpen size={13} /> {s.read}</> : 'bölüm henüz bildirilmedi'}</span>}
                 </span>
                 )}
-                <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : ''}</span>
+                <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : s.status === 'tamam' ? 'yapıldı' : ''}</span>
+                {d.i_manage && s.status === 'tamam' && !s.mine && (s.thanked ? <span className="icon-btn sm thanked" aria-label="Teşekkür edildi"><LuHeart size={16} /></span>
+                  : <button className="icon-btn sm" aria-label={`${s.name} kardeşe teşekkür et`} onClick={async () => { try { await db.dutyThank(s.id); toast({ text: 'Teşekkürün iletildi.' }); done(); } catch (e: any) { toast({ text: e.message }); } }}><LuHeart size={16} /></button>)}
                 {d.i_manage && phones[s.user_id] && !s.mine && (
                   <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={16} /></a>
                 )}

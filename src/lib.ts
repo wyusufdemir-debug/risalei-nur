@@ -237,8 +237,25 @@ export const db = {
     rpc('duty_save', { p_id: id, p_name: name, p_note: note || null, p_per_day: perDay, p_managers: managers,
       p_ask_reading: !!o.ask, p_has_place: !!o.place, p_has_rsvp: !!o.rsvp, p_program: o.program || null }),
   dutyEvent: (slot: string) => rpc('duty_event', { p_slot: slot }),
-  dutySetPlace: (slot: string, address: string | null, detail: string | null, lat: number | null, lng: number | null) =>
-    rpc('duty_set_place', { p_slot: slot, p_address: address, p_detail: detail, p_lat: lat, p_lng: lng }),
+  dutySetPlace: (slot: string, address: string | null, detail: string | null, lat: number | null, lng: number | null, showPhone: boolean | null = null) =>
+    rpc('duty_set_place', { p_slot: slot, p_address: address, p_detail: detail, p_lat: lat, p_lng: lng, p_show_phone: showPhone }),
+  dutyHostCancel: (slot: string, reason: string, mode: 'sira' | 'dershane') => rpc('duty_host_cancel', { p_slot: slot, p_reason: reason, p_mode: mode }),
+  dutyRemindRsvp: (slot: string) => rpc('duty_remind_rsvp', { p_slot: slot }),
+  dutyDone: (slot: string) => rpc('duty_done', { p_slot: slot }),
+  dutyThank: (slot: string) => rpc('duty_thank', { p_slot: slot }),
+  dutyLinkLesson: (duty: string, lesson: string | null) => rpc('duty_link_lesson', { p_duty: duty, p_lesson: lesson }),
+  dutySetDeadline: (duty: string, deadline: string | null) => rpc('duty_set_deadline', { p_duty: duty, p_deadline: deadline }),
+
+  // Program ve dersler
+  programFeed: (days = 21) => rpc('program_feed', { p_days: days }),
+  programAdmin: () => rpc('program_admin'),
+  lessonSave: (id: string | null, p: any) => rpc('lesson_save', { p_id: id, p }),
+  lessonRemove: (id: string) => rpc('lesson_remove', { p_id: id }),
+  lessonEvent: (id: string, date: string) => rpc('lesson_event', { p_lesson: id, p_date: date }),
+  lessonRsvp: (id: string, date: string, status: 'geliyor' | 'gelmiyor', guests: number) => rpc('lesson_rsvp', { p_lesson: id, p_date: date, p_status: status, p_guests: guests }),
+  lessonException: (id: string, date: string, p: any) => rpc('lesson_exception_save', { p_lesson: id, p_date: date, p }),
+  lessonExceptionRemove: (id: string, date: string) => rpc('lesson_exception_remove', { p_lesson: id, p_date: date }),
+  lessonLog: (p: any) => rpc('lesson_log_save', { p }),
   dutySetStart: (slot: string, start: string | null) => rpc('duty_set_start', { p_slot: slot, p_start: start }),
   dutySetProgram: (duty: string, program: any) => rpc('duty_set_program', { p_duty: duty, p_program: program }),
   dutyRsvp: (slot: string, status: 'geliyor' | 'gelmiyor', guests: number) => rpc('duty_rsvp', { p_slot: slot, p_status: status, p_guests: guests }),

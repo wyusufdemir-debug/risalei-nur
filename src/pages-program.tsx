@@ -1,0 +1,599 @@
+// Program: dersler (medrese, sohbet), ev dersi ve vazifeler tek akışta.
+// Dersleri başkan tanımlar; ders sorumlusu tarihe özel değişiklik ve ders sonu kaydını girer.
+import { useEffect, useMemo, useState } from 'react';
+import { LuChevronRight, LuUsers, LuHandHeart, LuNavigation, LuCopy, LuMapPin, LuClock, LuBookOpen, LuCheck, LuX, LuPlus, LuPencil, LuTrash2,
+  LuCalendarDays, LuCalendarPlus, LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles } from 'react-icons/lu';
+import { db, store, fmtDate, fmtNum, navLink, mapShareLink, DAYS, Place } from './lib';
+import { useApp } from './ctx';
+import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
+import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
+import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
+import { useSummary, useBooks } from './pages-talebe';
+
+type Item = { t: string; m: number };
+const GUN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const KC: Record<string, string> = { ders: 'var(--green)', vazife: 'var(--blue)', nobet: 'var(--gold)', etkinlik: 'var(--gold-t2)', hatim: '#5FAE87' };
+const KIND_C: Record<string, string> = { medrese: 'var(--green)', sohbet: 'var(--blue)', diger: 'var(--gold-t2)' };
+const FREQ: Record<string, string> = { hafta: 'Her hafta', iki: 'İki haftada bir', ay: 'Ayın ilk haftası' };
+const isoDow = (iso: string) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
+const dayList = (days: number[]) => {
+  const n = [...days].sort().map((d) => GUN[d - 1]);
+  return n.length <= 1 ? n.join('') : n.slice(0, -1).join(', ') + ' ve ' + n[n.length - 1];
+};
+const dayHead = (iso: string, today: string) => {
+  const f = fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+  return iso === today ? 'Bugün · ' + f : iso === addDays(today, 1) ? 'Yarın · ' + f : f;
+};
+const shortWhen = (iso: string, today: string) => (iso === today ? 'Bugün' : iso === addDays(today, 1) ? 'Yarın' : GUN[isoDow(iso) - 1]);
+
+// ---------- Akış satırları ----------
+function FeedRow({ it }: { it: any }) {
+  return (
+    <button className={'fi' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
+      <i className="fi-bar" style={{ background: KC[it.kind] || 'var(--line)' }} aria-hidden="true" />
+      <span className="fi-time">{it.time}</span>
+      <span className="row-t"><b>{it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
+      {it.tag && <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span>}
+    </button>
+  );
+}
+
+function Feed({ items, today }: { items: any[]; today: string }) {
+  const groups = useMemo(() => {
+    const m = new Map<string, any[]>();
+    for (const it of items) { const k = it.date > addDays(today, 13) ? 'ileri' : it.date; if (!m.has(k)) m.set(k, []); m.get(k)!.push(it); }
+    return [...m.entries()];
+  }, [items, today]);
+  return (
+    <div className="stack">
+      {groups.map(([k, list]) => (
+        <section key={k} className="stack-s">
+          <h3 className={'day-g' + (k === today ? ' now' : '')}>{k === 'ileri' ? 'Daha ileride' : dayHead(k, today)}</h3>
+          <div className="card fi-list">{list.map((it, i) => <FeedRow key={i} it={k === 'ileri' ? { ...it, time: fmtDate(it.date, { day: 'numeric', month: 'short' }) } : it} />)}</div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// Ana sayfa: "Senin için bu hafta"
+export function ThisWeek() {
+  const { bump, online } = useApp();
+  const [f, setF] = useState<any>(() => store.get('nt_cache_feed'));
+  useEffect(() => { if (!online) return; db.programFeed(7).then((x) => { setF(x); store.set('nt_cache_feed', x); }).catch(() => {}); }, [bump, online]);
+  const items = (f?.items || []).filter((i: any) => i.date >= (f?.today || '')).slice(0, 4);
+  if (!f || items.length === 0) return null;
+  return (
+    <section className="card stack-s">
+      <div className="row-between"><h2 className="h2">Senin için bu hafta</h2><button className="link" onClick={() => go('/program')}>Tümü</button></div>
+      {items.map((it: any, i: number) => (
+        <button key={i} className={'wk-row' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
+          <i className="fi-bar" style={{ background: KC[it.kind] || 'var(--line)' }} aria-hidden="true" />
+          <span className="row-t"><b>{shortWhen(it.date, f.today)}{/^\d/.test(it.time) ? ' ' + it.time : ''} · {it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
+          {it.tag ? <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span> : <LuChevronRight size={18} />}
+        </button>
+      ))}
+    </section>
+  );
+}
+
+// ---------- Program (talebe) ----------
+export function Program() {
+  const { mem, bump, isBaskan } = useApp();
+  const { sum } = useSummary();
+  const q = useAsync(() => db.programFeed(21), [bump]);
+  const f = q.data;
+  const d = sum?.dershane;
+  const pending = f?.counts?.duties_pending || 0;
+  const showDuty = mem.has_duties || mem.duty_manager;
+  return (
+    <div className="page">
+      <Header title="Program" sub={mem.group_name || mem.vakif_name}
+        right={isBaskan ? <button className="icon-btn" aria-label="Programı yönet" onClick={() => go('/y/program')}><LuSettings2 size={20} /></button> : undefined} />
+      <div className={showDuty ? 'grid2' : 'stack'}>
+        <button className="card hub" onClick={() => go('/dershane')}>
+          <span className="row-ic"><LuUsers size={20} /></span>
+          <b>Dershanemiz</b>
+          <span className="muted small">{d ? `${fmtNum(d.pages)} / ${fmtNum(d.target)} sayfa` : 'Bu hafta birlikte'}</span>
+          {d && <Progress pct={(d.pages / Math.max(1, d.target)) * 100} />}
+        </button>
+        {showDuty && (
+          <button className="card hub" onClick={() => go('/vazife')}>
+            <span className="row-ic gold"><LuHandHeart size={20} /></span>
+            <b>Vazifelerim</b>
+            <span className={pending ? 'warn-t' : 'muted small'}>{pending ? `${pending} bekleyen` : 'Takvim ve sıra'}</span>
+          </button>
+        )}
+      </div>
+      <h2 className="h2">Önümüzdeki günler</h2>
+      {!f ? <Loading error={q.error} retry={q.reload} /> : f.items.length === 0 ? (
+        <Empty title="Önümüzdeki günlerde program yok" text={isBaskan ? 'Medrese dersini ve sohbetleri Program yönetiminden ekleyebilirsin.' : 'Ders ve vazifeler belirlendiğinde burada görünür.'}
+          action={isBaskan ? <button className="btn" onClick={() => go('/y/program/yeni')}><LuPlus size={16} /> Ders ekle</button> : undefined} />
+      ) : <Feed items={f.items} today={f.today} />}
+      <div className="infobox"><span>“Allah’ın rahmeti cemaat ile beraberdir.” <small>(Hadis-i şerif)</small></span></div>
+    </div>
+  );
+}
+
+// ---------- Ortak parçalar ----------
+export function ReadingCard({ label, text, next, bookId }: { label: string; text: string; next?: string | null; bookId?: string | null }) {
+  return (
+    <button className="card row-card" onClick={() => go(bookId ? `/kulliyat/${bookId}` : '/kulliyat')}>
+      <span className="row-ic gold"><LuBookOpen size={20} /></span>
+      <span className="row-t"><span className="muted small">{label}</span><b>{text}</b>{next && <span className="ok-t">Bölüm bitti · sıradaki: {next}</span>}</span>
+      <LuChevronRight size={20} />
+    </button>
+  );
+}
+
+function PlaceCard({ p, title = 'Nerede?' }: { p: Place; title?: string }) {
+  const toast = useToast();
+  return (
+    <section className="card stack">
+      <h2 className="h2"><LuMapPin size={16} /> {title}</h2>
+      {p.address && <p className="addr">{p.address}</p>}
+      {p.detail && <p className="addr-d">{p.detail}</p>}
+      <div className="grid2 duo">
+        <a className="btn" href={navLink(p)} target="_blank" rel="noreferrer"><LuNavigation size={16} /> Yol tarifi</a>
+        <button className="btn btn-ghost" onClick={async () => { const t = [p.address, p.detail].filter(Boolean).join(' · ') || mapShareLink(p); try { await navigator.clipboard.writeText(t); toast({ text: 'Adres kopyalandı' }); } catch { toast({ text: t }); } }}><LuCopy size={16} /> Kopyala</button>
+      </div>
+    </section>
+  );
+}
+
+// Ders sonu kaydı (ders ya da ev dersi)
+export function LogForm({ target, when, members, preset, log, reading, done }: {
+  target: { lesson_id?: string; date?: string; slot_id?: string }; when: string; members: any[]; preset: string[]; log: any; reading: any; done: () => void }) {
+  const toast = useToast();
+  const books = useBooks();
+  const [book, setBook] = useState<string>(log?.book_id || reading?.book_id || '');
+  const [sec, setSec] = useState<string>(log?.section_id || (log ? '' : reading?.section_id) || '');
+  const [fin, setFin] = useState<'bitti' | 'yarim'>(log?.finished ? 'bitti' : 'yarim');
+  const [page, setPage] = useState<string>(log?.page ? String(log.page) : '');
+  const [write, setWrite] = useState<boolean>(log ? !!log.pages : true);
+  const [pages, setPages] = useState<number>(log?.pages || 10);
+  const [att, setAtt] = useState<string[]>(log?.attendees || preset || []);
+  const [guests, setGuests] = useState<number>(log?.guests || 0);
+  const [note, setNote] = useState<string>(log?.note || '');
+  const [busy, setBusy] = useState(false);
+  const secs = books.find((b) => b.id === book)?.sections || [];
+  const secName = secs.find((s: any) => s.id === sec)?.title;
+  const save = async () => {
+    setBusy(true);
+    try {
+      const r = await db.lessonLog({ ...target, book_id: book || null, section_id: sec || null, finished: fin === 'bitti', page: fin === 'yarim' && page ? Number(page) : null,
+        pages: write ? pages : null, attendees: att, guests, note: note.trim() || null });
+      toast({ text: r?.logged ? `Kaydedildi. ${r.logged} kardeşin defterine “Derste” yazıldı; Allah kabul etsin.` : 'Ders kaydı tamam.' }); done();
+    } catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted small">{when}</span>
+      <span className="lbl">Nerede kaldık?</span>
+      <select className="inp" aria-label="Kitap" value={book} onChange={(e) => { setBook(e.target.value); setSec(''); }}>
+        <option value="">Kitap seç</option>{books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+      </select>
+      {secs.length > 0 && (
+        <select className="inp" aria-label="Bölüm" value={sec} onChange={(e) => setSec(e.target.value)}>
+          <option value="">Bölüm seç</option>{secs.map((s: any) => <option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+      )}
+      <Seg label="Bölüm durumu" items={[['bitti', 'Bölüm bitti'], ['yarim', 'Yarım kaldı']]} value={fin} set={setFin} />
+      {fin === 'yarim' && (<>
+        <label className="lbl" htmlFor="lpage">Kaldığımız sayfa (isteğe bağlı)</label>
+        <input id="lpage" className="inp" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+      </>)}
+      <span className="lbl">Kimler geldi?</span>
+      {preset.length > 0 && <span className="muted small">Katılacağım diyenler işaretli geldi; gelmeyeni kaldır, habersiz geleni ekle.</span>}
+      <PersonPicker members={members} value={att} set={setAtt} multi />
+      <span className="lbl">Misafir</span>
+      <Stepper value={guests} set={setGuests} min={0} max={200} unit="kişi" />
+      <label className="check"><input type="checkbox" checked={write} onChange={(e) => setWrite(e.target.checked)} /> Gelenlerin okuma defterine yaz</label>
+      {write && <Stepper value={pages} set={setPages} min={1} max={300} unit="sayfa" />}
+      <label className="lbl" htmlFor="lnote">Not (isteğe bağlı)</label>
+      <input id="lnote" className="inp" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+      {write && att.length > 0 && <div className="okbox small"><span>{att.length} kardeşin kaydına “Derste{secName ? ' · ' + secName : ''}” olarak {pages} sayfa eklenir.</span></div>}
+      <button className="btn btn-lg" disabled={busy} onClick={save}><LuCheck size={18} /> Kaydı tamamla</button>
+    </div>
+  );
+}
+
+function LessonRsvp({ e, done }: { e: any; done: () => void }) {
+  const toast = useToast();
+  const mine = e.rsvp.mine;
+  const [edit, setEdit] = useState(!mine);
+  const [st, setSt] = useState<'geliyor' | 'gelmiyor' | ''>(mine?.status || '');
+  const [g, setG] = useState<number>(mine?.guests || 0);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!st) return;
+    setBusy(true);
+    try { await db.lessonRsvp(e.id, e.date, st, st === 'geliyor' ? g : 0); toast({ text: st === 'geliyor' ? 'Bekleriz inşallah.' : 'Bildirdin; Allah razı olsun.' }); setEdit(false); done(); }
+    catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
+  };
+  if (!edit && mine) {
+    return (
+      <section className="card row-between">
+        <span><b>{mine.status === 'geliyor' ? 'Geliyorsun' : 'Gelemeyeceğini bildirdin'}</b>{mine.status === 'geliyor' && <span className="muted small">{mine.guests ? ` · yanında ${mine.guests} misafir` : ' · tek başına'}</span>}</span>
+        {!e.rsvp_closed && <button className="btn btn-ghost sm" onClick={() => setEdit(true)}>Değiştir</button>}
+      </section>
+    );
+  }
+  if (e.rsvp_closed) return <div className="infobox"><span>Katılım bildirme saati geçti. Gelebileceksen ders sorumlusuna haber ver.</span></div>;
+  return (
+    <section className="card stack">
+      <div><h2 className="h2">Katılımın</h2>{e.rsvp_deadline && <span className="muted small">Ders günü {e.rsvp_deadline} saatine kadar değiştirebilirsin</span>}</div>
+      <div className="grid2">
+        <button className={'choice' + (st === 'geliyor' ? ' on' : '')} aria-pressed={st === 'geliyor'} onClick={() => setSt('geliyor')}><LuCheck size={18} /> Geliyorum</button>
+        <button className={'choice' + (st === 'gelmiyor' ? ' on no' : '')} aria-pressed={st === 'gelmiyor'} onClick={() => setSt('gelmiyor')}><LuX size={18} /> Gelemiyorum</button>
+      </div>
+      {st === 'geliyor' && (<>
+        <span className="lbl">Yanımda misafir</span>
+        <Stepper value={g} set={setG} min={0} max={10} unit="kişi" />
+        <span className="muted small">Nöbetçiler çayı buna göre hazırlar.</span>
+      </>)}
+      <button className="btn btn-lg" disabled={!st || busy} onClick={save}>Bildir</button>
+    </section>
+  );
+}
+
+// ---------- Ders sayfası ----------
+export function DersSayfasi({ id, date }: { id: string; date: string }) {
+  const { bump, refresh } = useApp();
+  const q = useAsync(() => db.lessonEvent(id, date), [id, date, bump]);
+  const [sheet, setSheet] = useState<null | 'log' | 'exc'>(null);
+  const e = q.data;
+  if (q.loading && !e) return <Loading />;
+  if (!e) return <div className="page"><Header title="Ders" onBack={() => back('/program')} /><Empty title="Bu ders bulunamadı" text={q.error || 'Kaldırılmış olabilir.'} /></div>;
+  const done = () => { setSheet(null); q.reload(); refresh(); };
+  const past = e.date < e.today;
+  const x = e.exception;
+  const off = x?.kind === 'iptal' || !e.valid || !e.active;
+  const r = e.rsvp;
+  const total = r.coming + r.guests;
+  const title = x?.kind === 'ozel' && x.title ? x.title : e.name;
+  const sched = `${dayList(e.weekdays)}${e.freq !== 'hafta' ? ' · ' + FREQ[e.freq].toLocaleLowerCase('tr') : ''} · ${e.default_start}`;
+  return (
+    <div className="page">
+      <Header title={title} sub={sched} onBack={() => back('/program')} />
+
+      <section className={'hero col' + (off ? ' muted-hero' : '')}>
+        <div className="row-between"><span className="small">{dayHead(e.date, e.today)}</span><span className="small">{past ? 'geçti' : e.date > addDays(e.today, 1) ? whenText(e.date, e.today) : ''}</span></div>
+        {off ? <b className="hero-num ev-host">Bu tarihte ders yok</b> : <b className="hero-num">{e.start} <small>– {e.end}</small></b>}
+        {off && x?.note && <span className="small">{x.note}</span>}
+        {!off && e.place?.address && <span className="small">{e.place.address}</span>}
+        {!off && e.rsvp_on && <span className="small">{total > 0 ? `${total} kişi geliyor${r.guests ? ` (${r.guests} misafir dahil)` : ''}` : 'Henüz katılım bildiren yok'}</span>}
+      </section>
+
+      {x && x.kind !== 'iptal' && (
+        <div className="warnbox"><b>{x.kind === 'ozel' ? 'Bu tarihe özel program' : 'Bu tarihte değişiklik var'}</b>
+          <span>{x.kind === 'degisiklik' ? [x.start && `Saat ${x.start}`, x.place_address && `Yer: ${x.place_address}`].filter(Boolean).join(' · ') || 'Akış aynı.' : 'Akış bu tarih için değişti.'}{x.note ? ' ' + x.note : ''}</span></div>
+      )}
+
+      {!off && e.place && <PlaceCard p={e.place} title={e.kind === 'medrese' ? 'Medresenin konumu' : 'Nerede?'} />}
+
+      {!off && e.rsvp_on && e.is_member && !past && <LessonRsvp e={e} done={done} />}
+
+      {!off && (
+        <section className="card stack">
+          <h2 className="h2"><LuClock size={16} /> Program akışı</h2>
+          <Timeline start={e.start} items={e.program} />
+        </section>
+      )}
+
+      {e.reading?.text && !off && <ReadingCard label="Derse hazırlık · kaldığımız yer" text={e.reading.text} bookId={e.reading.book_id} />}
+
+      {e.duties?.length > 0 && !off && (
+        <section className="card stack-s">
+          <h2 className="h2"><LuHandHeart size={16} /> Bu dersin vazifeleri</h2>
+          {e.duties.map((d: any, i: number) => <div key={i} className="row-between"><span>{d.duty}</span><span className="muted small">{d.names || 'henüz atanmadı'}</span></div>)}
+        </section>
+      )}
+
+      {e.can_manage && !off && e.rsvp_on && (
+        <section className="card stack">
+          <h2 className="h2"><LuUsers size={16} /> Katılım</h2>
+          <div className="stats3"><div><b>{total}</b><span>toplam kişi</span></div><div><b>{r.coming}</b><span>kardeş</span></div><div><b>{r.guests}</b><span>misafir</span></div></div>
+          <span className="muted small">{r.not_coming} gelemiyor</span>
+          {r.list?.length > 0 && <div className="stack-s">{r.list.map((y: any) => (
+            <div key={y.id} className="att"><span className={'dot ' + (y.status === 'geliyor' ? 'kabul' : 'no')} aria-hidden="true" /><span className="slot-n">{y.name}</span><span className="muted small">{y.status === 'geliyor' ? (y.guests ? `+${y.guests} misafir` : 'geliyor') : 'gelemiyor'}</span></div>
+          ))}</div>}
+        </section>
+      )}
+
+      {e.can_record && !off && (
+        <section className="card stack">
+          <h2 className="h2"><LuListChecks size={16} /> Ders sonu kaydı</h2>
+          {e.log ? (<>
+            <span><b>{e.log.text || 'Okunan yer girilmedi'}</b>{e.log.finished ? ' · bölüm bitti' : ''}</span>
+            <span className="muted small">{e.log.attendees.length} kardeş{e.log.guests ? ` + ${e.log.guests} misafir` : ''} katıldı{e.log.pages ? ` · ${e.log.pages} sayfa “Derste” yazıldı` : ''}</span>
+            <button className="btn btn-ghost" onClick={() => setSheet('log')}><LuPencil size={16} /> Kaydı düzenle</button>
+          </>) : <button className="btn btn-gold" onClick={() => setSheet('log')}><LuListChecks size={18} /> Nerede kaldık, kimler geldi?</button>}
+        </section>
+      )}
+
+      {e.can_manage && (
+        <section className="card stack-s">
+          <h2 className="h2">Ders sorumlusu</h2>
+          {!past && <button className="read-line" onClick={() => setSheet('exc')}><LuCalendarX size={16} /><span><span className="muted small">Asıl program değişmez</span><b>{x ? 'Bu tarihin değişikliğini düzenle' : 'Bu tarihe özel değişiklik'}</b></span><LuChevronRight size={16} /></button>}
+          {e.recent?.filter((y: any) => y.date !== e.date).length > 0 && (<>
+            <span className="muted small">Önceki dersler</span>
+            <div className="chips">{e.recent.filter((y: any) => y.date !== e.date).slice(0, 4).map((y: any) => (
+              <button key={y.date} className="chip" onClick={() => go(`/ders/${e.id}/${y.date}`)}>{fmtDate(y.date, { day: 'numeric', month: 'short' })}{y.logged ? ' ✓' : ' · kayıt yok'}</button>
+            ))}</div>
+          </>)}
+          {e.recorder && <span className="muted small">Ders sonu kaydını {e.recorder} girer.</span>}
+        </section>
+      )}
+
+      <Sheet open={sheet === 'log'} onClose={() => setSheet(null)} title="Ders sonu kaydı">
+        {sheet === 'log' && <LogForm target={{ lesson_id: e.id, date: e.date }} when={`${longDate(e.date)} · ${e.name}`} members={e.members || []}
+          preset={(r.list || []).filter((y: any) => y.status === 'geliyor').map((y: any) => y.id)} log={e.log} reading={e.reading} done={done} />}
+      </Sheet>
+      <Sheet open={sheet === 'exc'} onClose={() => setSheet(null)} title="Tarihe özel değişiklik">
+        {sheet === 'exc' && <IstisnaForm lessons={[{ id: e.id, name: e.name, upcoming: [e.date], start: e.default_start, program: { items: e.program } }]} preset={{ lesson: e.id, date: e.date, x: e.exception ? { ...e.exception, program: e.exception.kind === 'ozel' ? { items: e.program } : null } : null }} done={done} />}
+      </Sheet>
+    </div>
+  );
+}
+
+// ---------- Tarihe özel değişiklik ----------
+function IstisnaForm({ lessons, preset, done }: { lessons: any[]; preset: { lesson?: string; date?: string; x?: any }; done: () => void }) {
+  const toast = useToast();
+  const [lid, setLid] = useState<string>(preset.lesson || lessons[0]?.id || '');
+  const l = lessons.find((y) => y.id === lid);
+  const [date, setDate] = useState<string>(preset.date || l?.upcoming?.[0] || '');
+  const x = preset.x;
+  const [kind, setKind] = useState<'iptal' | 'degisiklik' | 'ozel'>(x?.kind || 'iptal');
+  const [note, setNote] = useState<string>(x?.note || '');
+  const [start, setStart] = useState<string>(x?.start || l?.start || '20:00');
+  const [addr, setAddr] = useState<string>(x?.place_address || '');
+  const [title, setTitle] = useState<string>(x?.title || '');
+  const [list, setList] = useState<Item[]>((x?.program?.items || l?.program?.items || [{ t: 'Program', m: 60 }]).map((y: any) => ({ t: y.t, m: Number(y.m) })));
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!preset.date) setDate(l?.upcoming?.[0] || ''); }, [lid]);
+  if (!l) return <Empty title="Önce bir ders ekle" />;
+  const ok = !!date && (kind !== 'ozel' || (title.trim() && programOk(start, list))) && (kind !== 'degisiklik' || /^\d{1,2}:\d{2}$/.test(start) || addr.trim());
+  const save = async () => {
+    setBusy(true);
+    try {
+      await db.lessonException(lid, date, { kind, note: note.trim() || null, start: kind === 'iptal' ? null : start, place_address: kind === 'degisiklik' ? addr.trim() || null : null,
+        title: kind === 'ozel' ? title.trim() : null, program: kind === 'ozel' ? { items: cleanProgram(list) } : null });
+      toast({ text: 'Kaydedildi; derse gelen kardeşlere bildirildi.' }); done();
+    } catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      {lessons.length > 1 && (<>
+        <label className="lbl" htmlFor="ild">Ders</label>
+        <select id="ild" className="inp" value={lid} onChange={(e) => setLid(e.target.value)}>{lessons.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select>
+      </>)}
+      <label className="lbl" htmlFor="idt">Tarih</label>
+      <select id="idt" className="inp" value={date} onChange={(e) => setDate(e.target.value)}>
+        {(l.upcoming || []).map((d: string) => <option key={d} value={d}>{longDate(d)}</option>)}
+      </select>
+      <div className="stack-s" role="radiogroup" aria-label="Değişiklik türü">
+        <button className={'opt' + (kind === 'iptal' ? ' on' : '')} aria-pressed={kind === 'iptal'} onClick={() => setKind('iptal')}><b>Bu tarihte ders yok</b><span className="muted small">Bayram, tatil… Bağlı nöbet ve sıra ilerlemez.</span></button>
+        <button className={'opt' + (kind === 'degisiklik' ? ' on' : '')} aria-pressed={kind === 'degisiklik'} onClick={() => setKind('degisiklik')}><b>Saat veya yer değişsin</b><span className="muted small">Akış aynı kalır.</span></button>
+        <button className={'opt' + (kind === 'ozel' ? ' on' : '')} aria-pressed={kind === 'ozel'} onClick={() => setKind('ozel')}><b>Özel program</b><span className="muted small">Kandil gecesi gibi; sadece bu tarihin akışı değişir.</span></button>
+      </div>
+      {kind === 'ozel' && (<>
+        <label className="lbl" htmlFor="ittl">Özel programın adı</label>
+        <input id="ittl" className="inp" maxLength={80} placeholder="Örnek: Regaib Kandili programı" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </>)}
+      {kind !== 'iptal' && (<>
+        <label className="lbl" htmlFor="ist">Başlangıç</label>
+        <input id="ist" type="time" className="inp" value={start} onChange={(e) => setStart(e.target.value)} />
+      </>)}
+      {kind === 'degisiklik' && (<>
+        <label className="lbl" htmlFor="iad">Yeni yer (değişmiyorsa boş bırak)</label>
+        <input id="iad" className="inp" maxLength={200} value={addr} onChange={(e) => setAddr(e.target.value)} />
+      </>)}
+      {kind === 'ozel' && <ProgramEditor start={start} list={list} setList={setList} />}
+      <label className="lbl" htmlFor="inote">Açıklama (isteğe bağlı)</label>
+      <input id="inote" className="inp" maxLength={300} placeholder={kind === 'iptal' ? 'Örnek: Bayram tatili' : ''} value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn btn-lg" disabled={!ok || busy} onClick={save}>Kaydet ve gruplara duyur</button>
+      {x && <button className="btn btn-ghost" onClick={async () => { try { await db.lessonExceptionRemove(lid, date); toast({ text: 'Asıl programa dönüldü.' }); done(); } catch (e: any) { toast({ text: e.message }); } }}>Değişikliği kaldır</button>}
+    </div>
+  );
+}
+
+// ---------- Program yönetimi (başkan) ----------
+const TPL: Record<string, any> = {
+  medrese: { name: 'Medrese dersi', kind: 'medrese', start: '20:00', weekdays: [], rsvp: true, items: [{ t: "Kur'an-ı Kerim tilaveti", m: 15 }, { t: 'Risale-i Nur dersi', m: 45 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Müzakere ve soru-cevap', m: 20 }, { t: 'Tesbihat ve dua', m: 10 }] },
+  sohbet: { name: 'Sohbet', kind: 'sohbet', start: '14:00', weekdays: [7], rsvp: true, items: [{ t: 'Sohbet', m: 60 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Dua', m: 5 }] },
+  bos: { name: '', kind: 'diger', start: '20:00', weekdays: [], rsvp: false, items: [{ t: 'Ders', m: 45 }] },
+};
+
+export function ProgramYonetim({ open }: { open?: string }) {
+  const { bump, refresh } = useApp();
+  const q = useAsync(() => db.programAdmin(), [bump]);
+  const [sheet, setSheet] = useState<any>(open === 'yeni' ? { kind: 'tpl' } : open === 'istisna' ? { kind: 'exc' } : null);
+  const o = q.data;
+  if (!o) return <Loading error={q.error} retry={q.reload} />;
+  const done = () => { setSheet(null); q.reload(); refresh(); };
+  const lessonsByDow = (dow: number) => o.lessons.filter((l: any) => l.weekdays.includes(dow));
+  const homeDow = new Set(o.home.filter((h: any) => h.next).map((h: any) => isoDow(h.next.date)));
+  return (
+    <div className="page">
+      <Header title="Program" sub="Dersler, özel tarihler ve ev dersi" onBack={() => back('/y')}
+        right={<button className="btn sm" onClick={() => setSheet({ kind: 'tpl' })}><LuPlus size={16} /> Ders ekle</button>} />
+
+      <div className="wk-strip" aria-label="Haftalık görünüm">
+        {DAYS.map((d, i) => {
+          const ls = lessonsByDow(i + 1); const has = ls.length > 0 || homeDow.has(i + 1);
+          return (
+            <div key={d} className={'wk-d' + (has ? ' on' : '')}>
+              <span>{d}</span>
+              <span className="wk-dots">{ls.map((l: any) => <i key={l.id} style={{ background: KIND_C[l.kind] }} />)}{homeDow.has(i + 1) && <i style={{ background: 'var(--gold)' }} />}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <section className="stack-s">
+        <h2 className="h2">Haftalık dersler</h2>
+        {o.lessons.length === 0 && o.home.length === 0 ? (
+          <Empty title="Henüz ders yok" text="Medrese dersi ya da sohbet ekle; talebeler Program sekmesinde görür, katılımını bildirir." action={<button className="btn" onClick={() => setSheet({ kind: 'tpl' })}><LuPlus size={16} /> Ders ekle</button>} />
+        ) : (
+          <div className="card fi-list">
+            {o.lessons.map((l: any) => (
+              <button key={l.id} className="fi" onClick={() => setSheet({ kind: 'lesson', l })}>
+                <i className="fi-bar" style={{ background: KIND_C[l.kind] }} aria-hidden="true" />
+                <span className="row-t"><b>{l.name}</b><span className="muted small">{dayList(l.weekdays)}{l.freq !== 'hafta' ? ' · ' + FREQ[l.freq].toLocaleLowerCase('tr') : ''} · {l.start}–{l.end}{l.duties.length ? ' · ' + l.duties.join(', ') + ' bağlı' : ''}</span>
+                  <span className="muted small">{(l.group_ids || []).length ? o.groups.filter((g: any) => l.group_ids.includes(g.id)).map((g: any) => g.name).join(', ') : 'Tüm vakıf'}{l.recorder ? ` · kayıt: ${l.recorder}` : ''}</span></span>
+                <LuPencil size={16} />
+              </button>
+            ))}
+            {o.home.map((h: any) => (
+              <button key={h.id} className="fi" onClick={() => go(h.next ? `/ev/${h.next.id}` : '/vazife')}>
+                <i className="fi-bar" style={{ background: 'var(--gold)' }} aria-hidden="true" />
+                <span className="row-t"><b>{h.name}</b><span className="muted small">{h.program?.start ? h.program.start + ' · ' : ''}{h.hosts ? `${h.hosts} ev sırayla` : 'ev sırası belirlenmedi'}{h.next ? ` · sıradaki ${h.next.host} (${fmtDate(h.next.date, { day: 'numeric', month: 'short' })})` : ''}</span></span>
+                <LuChevronRight size={18} />
+              </button>
+            ))}
+          </div>
+        )}
+        {o.home.length > 0 && <span className="muted small">Ev dersi sırası ve ev sahipleri Vazifeler bölümünden yönetilir.</span>}
+      </section>
+
+      <section className="stack-s">
+        <div className="row-between"><h2 className="h2">Özel tarihler</h2>{o.lessons.length > 0 && <button className="link" onClick={() => setSheet({ kind: 'exc' })}>+ Ekle</button>}</div>
+        {o.exceptions.length === 0 ? <p className="muted small">Bayram, kandil, misafir hoca gibi tek seferlik değişiklikler burada görünür.</p> : (
+          <div className="card fi-list">
+            {o.exceptions.map((x: any) => (
+              <button key={x.lesson_id + x.date} className="fi" onClick={() => setSheet({ kind: 'exc', preset: { lesson: x.lesson_id, date: x.date, x } })}>
+                <i className="fi-bar" style={{ background: x.kind === 'iptal' ? 'var(--line)' : 'var(--gold-t2)' }} aria-hidden="true" />
+                <span className="row-t"><b>{longDate(x.date)} · {x.lesson}</b><span className="muted small">{x.kind === 'iptal' ? 'Ders yok' : x.kind === 'ozel' ? 'Özel program · ' + (x.title || '') : [x.start && 'saat ' + x.start, x.place_address].filter(Boolean).join(' · ')}{x.note ? ' · ' + x.note : ''}</span></span>
+                <span className={'tag ' + (x.kind === 'iptal' ? 'none' : 'gold')}>{x.kind === 'iptal' ? 'İptal' : x.kind === 'ozel' ? 'Özel' : 'Değişti'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="infobox"><span>Ders saatini şimdilik sabit saat olarak giriyorsun. Kış-yaz saatinde değiştiğinde dersi düzenleyip “Kaydet ve gruplara duyur” demen yeterli.</span></div>
+
+      <Sheet open={sheet?.kind === 'tpl'} onClose={() => setSheet(null)} title="Ders ekle">
+        <div className="tile-grid">
+          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.medrese } })}><LuGraduationCap size={22} /><span>Medrese dersi<small className="muted tile-sub">haftalık, akışlı</small></span></button>
+          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.sohbet } })}><LuMessageCircle size={22} /><span>Sohbet</span></button>
+          <button className="tile-btn" onClick={() => go(o.home.length ? '/vazife' : '/y/vazifeler')}><LuHouse size={22} /><span>Ev dersi<small className="muted tile-sub">evler sırayla</small></span></button>
+          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.bos } })}><LuPlus size={22} /><span>Boş ders</span></button>
+        </div>
+      </Sheet>
+      <Sheet open={sheet?.kind === 'lesson'} onClose={() => setSheet(null)} title={sheet?.l?.id ? 'Ders düzenle' : 'Yeni ders'}>
+        {sheet?.kind === 'lesson' && <LessonForm o={o} l={sheet.l} done={done} />}
+      </Sheet>
+      <Sheet open={sheet?.kind === 'exc'} onClose={() => setSheet(null)} title="Tarihe özel değişiklik">
+        {sheet?.kind === 'exc' && <IstisnaForm lessons={o.lessons} preset={sheet.preset || {}} done={done} />}
+      </Sheet>
+    </div>
+  );
+}
+
+function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState<string>(l.name || '');
+  const [kind] = useState<string>(l.kind || 'medrese');
+  const [days, setDays] = useState<number[]>(l.weekdays || []);
+  const [freq, setFreq] = useState<'hafta' | 'iki' | 'ay'>(l.freq || 'hafta');
+  const [start, setStart] = useState<string>(l.start || '20:00');
+  const [addr, setAddr] = useState<string>(l.place_address || '');
+  const [det, setDet] = useState<string>(l.place_detail || '');
+  const [lat, setLat] = useState<number | null>(l.place_lat ?? null);
+  const [lng, setLng] = useState<number | null>(l.place_lng ?? null);
+  const [groups, setGroups] = useState<string[]>(l.group_ids || []);
+  const [list, setList] = useState<Item[]>((l.program?.items || l.items || [{ t: 'Ders', m: 45 }]).map((y: any) => ({ t: y.t, m: Number(y.m) })));
+  const [rsvp, setRsvp] = useState<boolean>(l.rsvp ?? true);
+  const [deadline, setDeadline] = useState<string>(l.rsvp_deadline || '');
+  const [rec, setRec] = useState<string>(l.recorder_id || '');
+  const [note, setNote] = useState<string>(l.note || '');
+  const linkedBefore = useMemo(() => o.duties.filter((d: any) => l.id && d.lesson_id === l.id).map((d: any) => d.id), [o, l]);
+  const [duties, setDuties] = useState<string[]>(linkedBefore);
+  const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const ok = name.trim() && days.length > 0 && programOk(start, list);
+  const locate = () => {
+    if (!navigator.geolocation) return toast({ text: 'Bu cihaz konum vermiyor.' });
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setLat(Math.round(pos.coords.latitude * 1e6) / 1e6); setLng(Math.round(pos.coords.longitude * 1e6) / 1e6); setLocating(false); toast({ text: 'Konum eklendi' }); },
+      (err) => { setLocating(false); toast({ text: err.code === 1 ? 'Konum izni verilmedi.' : 'Konum alınamadı; biraz sonra tekrar dene.' }); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+  const save = async (announce: boolean) => {
+    setBusy(true);
+    try {
+      const id = await db.lessonSave(l.id || null, { name: name.trim(), kind, weekdays: days, freq, start, place_address: addr, place_detail: det, place_lat: lat, place_lng: lng,
+        group_ids: groups, program: { items: cleanProgram(list) }, rsvp, rsvp_deadline: rsvp ? deadline : '', recorder_id: rec, note, announce });
+      for (const d of o.duties) {
+        const want = duties.includes(d.id), had = linkedBefore.includes(d.id);
+        if (want !== had) await db.dutyLinkLesson(d.id, want ? id : null);
+      }
+      toast({ text: announce ? 'Kaydedildi ve derse katılacak kardeşlere duyuruldu.' : 'Kaydedildi.' }); done();
+    } catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!confirm(`“${l.name}” programdan kaldırılsın mı? Geçmiş ders kayıtları silinmez.`)) return;
+    try { await db.lessonRemove(l.id); toast({ text: 'Ders kaldırıldı' }); done(); } catch (e: any) { toast({ text: e.message }); }
+  };
+  return (
+    <div className="stack">
+      <label className="lbl" htmlFor="lnm">Dersin adı</label>
+      <input id="lnm" className="inp" maxLength={60} placeholder="Örnek: Medrese dersi" value={name} onChange={(e) => setName(e.target.value)} />
+      <span className="lbl">Hangi günler?</span>
+      <div className="wk-pick">{DAYS.map((d, i) => (
+        <button key={d} className={days.includes(i + 1) ? 'on' : ''} aria-pressed={days.includes(i + 1)} onClick={() => setDays(days.includes(i + 1) ? days.filter((x) => x !== i + 1) : [...days, i + 1])}>{d}</button>
+      ))}</div>
+      <Seg label="Sıklık" items={[['hafta', 'Her hafta'], ['iki', 'İki haftada'], ['ay', 'Ayda bir']]} value={freq} set={setFreq} />
+      {days.length > 0 && <span className="muted small">{FREQ[freq]} {dayList(days)}{freq === 'ay' ? ' (ayın ilk haftası)' : ''}</span>}
+      <label className="lbl" htmlFor="lst">Başlangıç</label>
+      <input id="lst" type="time" className="inp" value={start} onChange={(e) => setStart(e.target.value)} />
+
+      <span className="lbl">Nerede?</span>
+      <input className="inp" aria-label="Adres" maxLength={200} placeholder="Örnek: Merkez Medrese, Yunus Emre Mah. Gül Sk. 5" value={addr} onChange={(e) => setAddr(e.target.value)} />
+      <input className="inp" aria-label="Kat, salon" maxLength={120} placeholder="Kat, salon (isteğe bağlı)" value={det} onChange={(e) => setDet(e.target.value)} />
+      {lat != null ? (
+        <div className="row-between"><span className="ok-t small"><LuLocateFixed size={14} /> Konum kayıtlı</span><button className="link muted" onClick={() => { setLat(null); setLng(null); }}>Kaldır</button></div>
+      ) : <button className="btn btn-ghost" disabled={locating} onClick={locate}><LuLocateFixed size={16} /> {locating ? 'Konum alınıyor…' : 'Şu an buradayım, konumu ekle'}</button>}
+
+      {o.groups.length > 0 && (<>
+        <span className="lbl">Katılan gruplar</span>
+        <div className="chips">
+          <button className={'chip' + (groups.length === 0 ? ' on' : '')} onClick={() => setGroups([])}>Tüm vakıf</button>
+          {o.groups.map((g: any) => <button key={g.id} className={'chip' + (groups.includes(g.id) ? ' on' : '')} aria-pressed={groups.includes(g.id)} onClick={() => setGroups(groups.includes(g.id) ? groups.filter((x) => x !== g.id) : [...groups, g.id])}>{g.name}</button>)}
+        </div>
+      </>)}
+
+      <span className="lbl">Program akışı</span>
+      <ProgramEditor start={start} list={list} setList={setList} />
+
+      {o.duties.length > 0 && (<>
+        <span className="lbl">Bu derse bağlı vazifeler</span>
+        {o.duties.map((d: any) => (
+          <label key={d.id} className="check"><input type="checkbox" checked={duties.includes(d.id)} onChange={(e) => setDuties(e.target.checked ? [...duties, d.id] : duties.filter((x) => x !== d.id))} /> {d.name}{d.lesson_id && d.lesson_id !== l.id ? <span className="muted small"> · başka derse bağlı</span> : null}</label>
+        ))}
+        <span className="muted small">Bağlı vazife talebenin programında dersin saatiyle görünür (örnek: çay nöbeti).</span>
+      </>)}
+
+      <span className="lbl">Ders sonu kaydı · ders sorumlusu</span>
+      <select className="inp" aria-label="Ders sorumlusu" value={rec} onChange={(e) => setRec(e.target.value)}>
+        <option value="">Başkan girer</option>{o.members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </select>
+      <span className="muted small">“Nerede kaldık” ve “kimler geldi”yi girer; gelenlere “Derste” okuması yazılır. Tarihe özel değişiklik de yapabilir.</span>
+
+      <label className="check"><input type="checkbox" checked={rsvp} onChange={(e) => setRsvp(e.target.checked)} /> Katılım bildirimi (misafir sayısıyla)</label>
+      {rsvp && (<>
+        <label className="lbl" htmlFor="ldl">Ders günü son bildirim saati (isteğe bağlı)</label>
+        <input id="ldl" type="time" className="inp" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+      </>)}
+      <label className="lbl" htmlFor="lno">Not (isteğe bağlı)</label>
+      <input id="lno" className="inp" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+
+      <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save(true)}><LuSparkles size={18} /> Kaydet ve gruplara duyur</button>
+      <button className="btn btn-ghost" disabled={!ok || busy} onClick={() => save(false)}>Duyurmadan kaydet</button>
+      {l.id && <button className="btn btn-danger" onClick={remove}><LuTrash2 size={16} /> Dersi kaldır</button>}
+    </div>
+  );
+}

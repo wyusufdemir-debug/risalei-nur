@@ -1,1 +1,5 @@
 -- Şema Supabase'te uygulandı (migrations: asama1_cekirdek, asama1_fonksiyonlar, ic_fonksiyon_yetkileri).
+-- Aşama 2: asama2_vazife*.sql (vazifeler, Lahika nöbeti, ev dersi).
+-- Aşama 3: asama3_program_dersler.sql (dersler, tarihe özel değişiklik, katılım, ders sonu kaydı, program akışı,
+--          vazife "yaptım"/teşekkür, ev dersi: son saat, ev sırası, yapamıyorum, telefon izni).
+--          Sonraki küçük yamalar: asama3_ders_gecmis_tarihler (lesson_event.recent/next), asama3_program_admin_tarihler (upcoming, duty_ids).

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse } from 'react-icons/lu';
-import { longDate, whenText } from './pages-vazife';
+import { whenText } from './pages-vazife';
+import { ThisWeek } from './pages-program';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
@@ -84,37 +85,14 @@ export function Home() {
       {mem.duty_manager && sum.duty_pending > 0 && (
         <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={18} /></button>
       )}
-      {sum.next_event && (
-        <button className="card row-card" onClick={() => go(`/ev/${sum.next_event.id}`)}>
-          <span className="row-ic"><LuHouse size={20} /></span>
-          <span className="row-t">
-            <span className="muted small">{sum.next_event.duty} · {whenText(sum.next_event.date, sum.today)}{sum.next_event.start ? ' ' + sum.next_event.start : ''}</span>
-            <b>{sum.next_event.is_host ? 'Ders senin evinde' : `${sum.next_event.host} kardeşimizin evinde`}</b>
-            {sum.next_event.is_host ? <span className="ok-t">{sum.next_event.total} kişi geliyor</span>
-              : !sum.next_event.mine ? <span className="warn-t">Katılacak mısın? Bildir</span>
-              : <span className="muted small">{sum.next_event.mine === 'geliyor' ? 'Geliyorsun' : 'Gelemeyeceğini bildirdin'} · {sum.next_event.total} kişi geliyor</span>}
-          </span>
+      {sum.next_duty?.ask_reading && !sum.next_duty.reported && (
+        <button className="card row-card" onClick={() => go('/vazife')}>
+          <span className="row-ic gold"><LuBookOpen size={20} /></span>
+          <span className="row-t"><span className="muted small">{sum.next_duty.duty} · {whenText(sum.next_duty.date, sum.today)}</span><b>Okuyacağın bölümü bildir</b></span>
           <LuChevronRight size={20} />
         </button>
       )}
-      {sum.next_duty && sum.next_duty.id !== sum.next_event?.id ? (
-        <button className="card row-card" onClick={() => go('/vazife')}>
-          <span className="row-ic gold"><LuHandHeart size={20} /></span>
-          <span className="row-t">
-            <span className="muted small">Yaklaşan vazifen · {whenText(sum.next_duty.date, sum.today)}</span>
-            <b>{sum.next_duty.duty} · {longDate(sum.next_duty.date)}</b>
-            {sum.next_duty.ask_reading && !sum.next_duty.reported ? <span className="warn-t">Okuyacağın bölümü bildir</span>
-              : sum.next_duty.status === 'atandi' ? <span className="warn-t">Kabul ettiğini bildir</span> : null}
-          </span>
-          <LuChevronRight size={20} />
-        </button>
-      ) : (mem.has_duties || mem.duty_manager) ? (
-        <button className="card row-card" onClick={() => go('/vazife')}>
-          <span className="row-ic"><LuCalendarDays size={20} /></span>
-          <span className="row-t"><b>Vazife takvimi</b><span className="muted small">{mem.duty_manager ? 'Sorumlu olduğun vazifeleri tanzim et' : 'Çay-ikram, temizlik ve diğer hizmetler'}</span></span>
-          <LuChevronRight size={20} />
-        </button>
-      ) : null}
+      <ThisWeek />
 
       <button className="band" onClick={() => go('/dershane')}>
         <LuUsers size={18} />
@@ -341,7 +319,7 @@ export function Dershane() {
   const d = sum.dershane, ti = dayIndex(sum.today);
   return (
     <div className="page">
-      <Header title={d.scope === 'group' ? d.name : 'Dershanemiz'} sub="Bu hafta, birlikte" />
+      <Header title={d.scope === 'group' ? d.name : 'Dershanemiz'} sub="Bu hafta, birlikte" onBack={() => go('/program')} />
       <section className="card center stack">
         <Ring value={d.pages} max={d.target} size={168} stroke={14} label={fmtNum(d.pages)} sub={`/ ${fmtNum(d.target)} sayfa`} />
         <p><b>{d.contributors}</b> kardeşimiz bu hafta katkı verdi{d.members ? ` (${d.members} kişiyiz)` : ''}.</p>
@@ -351,13 +329,6 @@ export function Dershane() {
         <Bars values={d.days} target={d.daily_target} labels={DAYS} todayIdx={ti} height={90} />
       </section>
       <div className="infobox">Şirket-i maneviye sırrıyla her kardeşin okuduğu hepimizin defterine yazılır. Burada kimsenin adı ya da sırası görünmez.</div>
-      {mem.has_duties && (
-        <button className="card row-card" onClick={() => go('/vazife')}>
-          <span className="row-ic"><LuCalendarDays size={20} /></span>
-          <span className="row-t"><b>Vazife takvimi</b><span className="muted small">Çay-ikram, temizlik ve diğer hizmetler kimde</span></span>
-          <LuChevronRight size={20} />
-        </button>
-      )}
     </div>
   );
 }
