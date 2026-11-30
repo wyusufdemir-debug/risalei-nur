@@ -6,3 +6,4 @@
 -- Aşama 4: asama4_hatim.sql (Kur'an hatmi: hatims, hatim_cuz, hatim_swaps; hatim_* RPC'leri; günlük hatırlatma cron 'nur-takip-hatim-hatirlat').
 --          asama4_program_hatim: program_feed'e hatmin son günü satırı.
 -- Aşama 5: asama5_etkinlik.sql (events, event_regs, event_feedback, polls, poll_votes; event_* ve poll_* RPC'leri; program_feed'e etkinlikler).
+-- Terim: terim_grup_yoneticisi migration'ı fonksiyon metinlerindeki 'başkan' kelimesini 'grup yöneticisi' yaptı (rol kodu 'baskan' aynı).

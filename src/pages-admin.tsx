@@ -125,7 +125,7 @@ export function Members() {
             <button key={m.id} className="card member" onClick={() => go(`/y/talebe/${m.id}`)}>
               <span className="row-t">
                 <span className="row-between"><b>{m.name}</b><span className="muted small">bugün {m.today}/{m.daily_target}</span></span>
-                <span className="muted small">{m.group ? m.group + ' · ' : ''}bu hafta {m.week} sayfa · %{m.pct}{m.role === 'baskan' ? ' · başkan' : ''}</span>
+                <span className="muted small">{m.group ? m.group + ' · ' : ''}bu hafta {m.week} sayfa · %{m.pct}{m.role === 'baskan' ? ' · grup yöneticisi' : ''}</span>
                 <Progress pct={m.pct} tone={tone(m.pct)} />
               </span>
               <LuChevronRight size={20} />
@@ -203,13 +203,13 @@ export function MemberDetail({ id }: { id: string }) {
           <div className="row-gap wrap">
             {m.phone && <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={16} /> Hâl-hatır sor</a>}
             {m.role !== 'baskan'
-              ? <button className="btn btn-ghost" onClick={() => confirm(`${m.name} de başkan olsun mu?`) && run(() => db.setMember(id, { role: 'baskan' }), 'Başkan yapıldı')}>Başkan yap</button>
-              : <button className="btn btn-ghost" onClick={() => run(() => db.setMember(id, { role: 'talebe' }), 'Başkanlık kaldırıldı')}>Başkanlığı kaldır</button>}
+              ? <button className="btn btn-ghost" onClick={() => confirm(`${m.name} de grup yöneticisi olsun mu?`) && run(() => db.setMember(id, { role: 'baskan' }), 'Grup yöneticisi yapıldı')}>Grup yöneticisi yap</button>
+              : <button className="btn btn-ghost" onClick={() => run(() => db.setMember(id, { role: 'talebe' }), 'Grup yöneticiliği kaldırıldı')}>Grup yöneticiliğini kaldır</button>}
             {id !== uid && <button className="btn btn-danger" onClick={() => confirm(`${m.name} vakıftan çıkarılsın mı? Okuma kayıtları silinmez.`) && run(async () => { await db.removeMember(id); go('/y/talebeler'); }, 'Vakıftan çıkarıldı')}>Vakıftan çıkar</button>}
           </div>
         </section>
       )}
-      <p className="note center">Bu sayfayı yalnızca başkan ve grup sorumlusu görür.</p>
+      <p className="note center">Bu sayfayı yalnızca grup yöneticisi ve grup sorumlusu görür.</p>
     </div>
   );
 }

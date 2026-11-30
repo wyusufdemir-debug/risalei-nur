@@ -1,5 +1,5 @@
 // Program: dersler (medrese, sohbet), ev dersi ve vazifeler tek akışta.
-// Dersleri başkan tanımlar; ders sorumlusu tarihe özel değişiklik ve ders sonu kaydını girer.
+// Dersleri grup yöneticisi tanımlar; ders sorumlusu tarihe özel değişiklik ve ders sonu kaydını girer.
 import { useEffect, useMemo, useState } from 'react';
 import { LuChevronRight, LuUsers, LuHandHeart, LuNavigation, LuCopy, LuMapPin, LuClock, LuBookOpen, LuCheck, LuX, LuPlus, LuPencil, LuTrash2,
   LuCalendarDays, LuCalendarPlus, LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles } from 'react-icons/lu';
@@ -414,7 +414,7 @@ function IstisnaForm({ lessons, preset, done }: { lessons: any[]; preset: { less
   );
 }
 
-// ---------- Program yönetimi (başkan) ----------
+// ---------- Program yönetimi (grup yöneticisi) ----------
 const TPL: Record<string, any> = {
   medrese: { name: 'Medrese dersi', kind: 'medrese', start: '20:00', weekdays: [], rsvp: true, items: [{ t: "Kur'an-ı Kerim tilaveti", m: 15 }, { t: 'Risale-i Nur dersi', m: 45 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Müzakere ve soru-cevap', m: 20 }, { t: 'Tesbihat ve dua', m: 10 }] },
   sohbet: { name: 'Sohbet', kind: 'sohbet', start: '14:00', weekdays: [7], rsvp: true, items: [{ t: 'Sohbet', m: 60 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Dua', m: 5 }] },
@@ -625,7 +625,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
 
       <span className="lbl">Ders sonu kaydı · ders sorumlusu</span>
       <select className="inp" aria-label="Ders sorumlusu" value={rec} onChange={(e) => setRec(e.target.value)}>
-        <option value="">Başkan girer</option>{o.members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        <option value="">Grup yöneticisi girer</option>{o.members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
       <span className="muted small">“Nerede kaldık” ve “kimler geldi”yi girer; gelenlere “Derste” okuması yazılır. Tarihe özel değişiklik de yapabilir.</span>
 

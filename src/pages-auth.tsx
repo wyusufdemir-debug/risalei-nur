@@ -93,7 +93,7 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
   useEffect(() => { const c = new URLSearchParams(location.search).get('kod') || store.get('nt_kod'); if (c && /^\d{6}$/.test(c)) { setCode(c); check(c); } }, []);
   async function check(c = code) {
     setErr(null); setBusy(true);
-    try { const r = await db.lookupInvite(c.trim()); if (!r) setErr('Bu davet kodu bulunamadı. Başkanına sor.'); else setVakif(r.vakif_name); }
+    try { const r = await db.lookupInvite(c.trim()); if (!r) setErr('Bu davet kodu bulunamadı. Grup yöneticine sor.'); else setVakif(r.vakif_name); }
     catch (x: any) { setErr(x.message); }
     setBusy(false);
   }
@@ -114,7 +114,7 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
       {!vakif ? (
         <section className="card stack">
           <h2 className="h2">Vakfına katıl</h2>
-          <label className="lbl" htmlFor="kod">Başkanından aldığın 6 haneli davet kodu</label>
+          <label className="lbl" htmlFor="kod">Grup yöneticinden aldığın 6 haneli davet kodu</label>
           <input id="kod" className="inp inp-code" inputMode="numeric" maxLength={6} placeholder="______" value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && check()} />
           <button className="btn btn-lg" disabled={busy || code.length !== 6} onClick={() => check()}>Devam</button>
@@ -136,11 +136,11 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
             <>
               <label className="lbl" htmlFor="veli">Velinin telefonu</label>
               <input id="veli" className="inp" type="tel" inputMode="tel" value={parent} onChange={(e) => setParent(e.target.value)} />
-              <p className="note">Başkan velinle konuşup onay aldıktan sonra hesabın açılır.</p>
+              <p className="note">Grup yöneticisi velinle konuşup onay aldıktan sonra hesabın açılır.</p>
             </>
           )}
           <div className="infobox">
-            Okuma kayıtlarını kişi bazında yalnızca sen, başkan ve varsa grup sorumlun görür. Diğer kardeşler yalnızca toplamları görür; sıralama yoktur.
+            Okuma kayıtlarını kişi bazında yalnızca sen, grup yöneticisi ve varsa grup sorumlun görür. Diğer kardeşler yalnızca toplamları görür; sıralama yoktur.
           </div>
           <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> Okudum, kabul ediyorum</label>
           <button className="btn btn-lg" disabled={busy} onClick={submit}>Katılım isteği gönder</button>
@@ -181,7 +181,7 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
       {!done ? (
         <section className="card stack">
           <h2 className="h2">Yeni vakıf kur</h2>
-          <p className="note">Kuran kişi vakfın başkanı olur. Gruplar isteğe bağlıdır; istersen sonra açarsın.</p>
+          <p className="note">Kuran kişi vakfın grup yöneticisi olur. Gruplar isteğe bağlıdır; istersen sonra açarsın.</p>
           <label className="lbl" htmlFor="vk">Vakfın ya da dershanenin adı</label>
           <input id="vk" className="inp" value={name} onChange={(e) => setName(e.target.value)} />
           <label className="lbl" htmlFor="sh">Şehir (namaz vakitleri için)</label>
@@ -215,8 +215,8 @@ export function Pending({ mem, reload }: { mem: any; reload: () => void }) {
       <Brand />
       <section className="card stack center">
         <h2 className="h2">Onay bekleniyor</h2>
-        <p><b>{mem.vakif_name}</b> başkanına katılım isteğin iletildi. Onaylanınca burası kendiliğinden açılır.</p>
-        {mem.is_minor && <p className="note">18 yaş altı olduğun için başkan önce velinle konuşacak.</p>}
+        <p><b>{mem.vakif_name}</b> grup yöneticisine katılım isteğin iletildi. Onaylanınca burası kendiliğinden açılır.</p>
+        {mem.is_minor && <p className="note">18 yaş altı olduğun için grup yöneticisi önce velinle konuşacak.</p>}
         <button className="btn btn-lg" onClick={reload}>Yenile</button>
         <button className="link" onClick={async () => { await db.cancelJoin(); reload(); }}>İsteği geri çek</button>
       </section>

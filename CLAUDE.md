@@ -1,6 +1,7 @@
 # Nur Takip — çalışma notları (Claude için)
 
-Risale-i Nur vakıfları için okuma takip uygulaması. Arayüz Türkçe; kullanıcı vakıf başkanı, teknik değil.
+Risale-i Nur vakıfları için okuma takip uygulaması. Arayüz Türkçe; kullanıcı vakfın yöneticisi, teknik değil.
+- Terim: kodda rol adı `baskan` kalır ama arayüzde ve bildirim metinlerinde **"grup yöneticisi"** yazılır (1 Aralık 2026 kararı; "başkan" kullanma). Grup lideri rolü "grup sorumlusu", vazife rolü "vazife sorumlusu".
 
 - Arayüz: React 19 + TypeScript, `src/`. Supabase istemcisi elle yazıldı (`src/lib.ts`), supabase-js yok.
 - Veritabanı: Supabase projesi `pgkoackeueinxkfyoikd` (RLS + SECURITY DEFINER RPC'ler). Şema değişikliği Supabase bağlayıcısıyla migration olarak yapılır; `supabase/README.sql` özet.

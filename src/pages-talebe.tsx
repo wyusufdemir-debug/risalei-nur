@@ -279,7 +279,7 @@ export function Fihrist({ id }: { id: string }) {
     <div className="page">
       <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')} />
       {b.sections.length === 0 ? (
-        <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Başkan fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}
+        <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Grup yöneticisi fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}
           action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={18} /> Bu kitaba okuma ekle</button> : undefined} />
       ) : (
         <>
@@ -389,7 +389,7 @@ export function Profile() {
         <div className="row-between">
           <div><b className="big">{mem.full_name}</b><div className="muted small">{mem.vakif_name}{mem.group_name ? ' · ' + mem.group_name : ''}</div></div>
           <div className="row-gap wrap end">
-            <span className="pill">{isBaskan ? 'Başkan' : isLead ? 'Grup sorumlusu' : 'Talebe'}</span>
+            <span className="pill">{isBaskan ? 'Grup yöneticisi' : isLead ? 'Grup sorumlusu' : 'Talebe'}</span>
             {mem.duty_manager && !isBaskan && <span className="pill gold">Vazife sorumlusu</span>}
           </div>
         </div>
@@ -443,19 +443,19 @@ export function Target() {
       <section className="card center stack">
         <span className="muted">Günlük hedefin</span>
         <b className="hero-num dark">{mem.daily_target} <small>sayfa</small></b>
-        <span className="muted">Haftada {mem.daily_target * 7} sayfa · başkan belirledi</span>
+        <span className="muted">Haftada {mem.daily_target * 7} sayfa · grup yöneticisi belirledi</span>
       </section>
       {pending ? (
-        <div className="okbox"><LuTarget size={18} /><span>Önerin başkanda: günde {pending.payload.from} → <b>{pending.payload.to}</b> sayfa{pending.payload.weeks ? ` · ${pending.payload.weeks} hafta` : ''}.</span></div>
+        <div className="okbox"><LuTarget size={18} /><span>Önerin grup yöneticisinde: günde {pending.payload.from} → <b>{pending.payload.to}</b> sayfa{pending.payload.weeks ? ` · ${pending.payload.weeks} hafta` : ''}.</span></div>
       ) : (
         <section className="card stack">
-          <h2 className="h2">Başkana değişiklik öner</h2>
+          <h2 className="h2">Grup yöneticisine değişiklik öner</h2>
           <Stepper value={t} set={setT} unit="sayfa/gün" />
           <span className="lbl">Ne kadar süre</span>
           <Seg label="Süre" items={[['1', '1 hafta'], ['2', '2 hafta'], ['4', '4 hafta'], ['0', 'Süresiz']]} value={weeks} set={setWeeks} />
           <label className="lbl" htmlFor="ger">Gerekçe (isteğe bağlı)</label>
           <input id="ger" className="inp" placeholder="Örnek: sınav dönemi" value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button className="btn btn-lg" disabled={t === mem.daily_target} onClick={async () => { try { await db.requestTarget(t, reason, weeks === '0' ? null : Number(weeks)); p.reload(); toast({ text: 'Önerin başkana iletildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Öneriyi gönder</button>
+          <button className="btn btn-lg" disabled={t === mem.daily_target} onClick={async () => { try { await db.requestTarget(t, reason, weeks === '0' ? null : Number(weeks)); p.reload(); toast({ text: 'Önerin grup yöneticisine iletildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Öneriyi gönder</button>
         </section>
       )}
     </div>

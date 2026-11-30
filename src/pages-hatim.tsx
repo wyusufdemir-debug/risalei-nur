@@ -1,4 +1,4 @@
-// Kur'an-ı Kerim hatmi: başkan açar; kardeşler boş cüz alır, sayfa girer, gerekirse takas eder.
+// Kur'an-ı Kerim hatmi: grup yöneticisi açar; kardeşler boş cüz alır, sayfa girer, gerekirse takas eder.
 import { useEffect, useState } from 'react';
 import { LuBookOpen, LuCheck, LuX, LuArrowLeftRight, LuPlus, LuBellRing, LuUserPlus, LuChevronRight, LuSparkles, LuPencil, LuHeart } from 'react-icons/lu';
 import { db, store, fmtDate } from './lib';
@@ -30,7 +30,7 @@ export function HatimHome() {
   return (
     <div className="page">
       <Header title="Kur'an-ı Kerim Hatmi" onBack={() => back('/program')} />
-      <Empty title="Şu an açık hatim yok" text={isBaskan ? 'Bir niyetle hatim aç; kardeşler cüzlerini alsın, birlikte bitirelim.' : 'Başkanımız hatim açtığında burada cüz alabileceksin.'}
+      <Empty title="Şu an açık hatim yok" text={isBaskan ? 'Bir niyetle hatim aç; kardeşler cüzlerini alsın, birlikte bitirelim.' : 'Grup yöneticimiz hatim açtığında burada cüz alabileceksin.'}
         action={isBaskan ? <button className="btn" onClick={() => go('/y/hatim/yeni')}><LuPlus size={16} /> Hatim aç</button> : undefined} />
     </div>
   );
@@ -166,7 +166,7 @@ function SwapForm({ h, n, done }: { h: any; n: number; done: () => void }) {
       <b>{n}. Cüz senin · {c.pages}/{CUZ} sayfa okudun</b>
       {c.pages > 0 && <span className="muted small">Okuduğun {c.pages} sayfa cüzle birlikte kalır; yeni sahibi {c.pages + 1}. sayfadan devam eder. Sayfalar senin okuma geçmişinde de yazılı kalır.</span>}
       {!h.swap_open ? (
-        <div className="infobox"><span>{h.swap_ok ? 'Son 3 günde takas kapanır; değişiklik için başkana haber ver.' : 'Bu hatimde takas kapalı; değişiklik için başkana haber ver.'}</span></div>
+        <div className="infobox"><span>{h.swap_ok ? 'Son 3 günde takas kapanır; değişiklik için grup yöneticisine haber ver.' : 'Bu hatimde takas kapalı; değişiklik için grup yöneticisine haber ver.'}</span></div>
       ) : (<>
         {free.length > 0 && (<>
           <span className="lbl">Boş cüzle hemen değiştir</span>
@@ -186,7 +186,7 @@ function SwapForm({ h, n, done }: { h: any; n: number; done: () => void }) {
               </div>
             );
           })}</div>
-          {!h.show_names && <span className="muted small">İsimler gizli olduğu için teklif ancak başkan aracılığıyla yapılabilir.</span>}
+          {!h.show_names && <span className="muted small">İsimler gizli olduğu için teklif ancak grup yöneticisi aracılığıyla yapılabilir.</span>}
         </>)}
         {out && (
           <div className="card-sub stack-s">
@@ -200,7 +200,7 @@ function SwapForm({ h, n, done }: { h: any; n: number; done: () => void }) {
   );
 }
 
-// ---------- Başkan: hatim takibi ----------
+// ---------- grup yöneticisi: hatim takibi ----------
 export function HatimTakip({ id }: { id: string }) {
   const { bump, refresh } = useApp();
   const q = useAsync(() => db.hatimView(id), [id, bump]);
@@ -262,7 +262,7 @@ export function HatimTakip({ id }: { id: string }) {
   );
 }
 
-// ---------- Başkan: hatim aç / düzenle ----------
+// ---------- grup yöneticisi: hatim aç / düzenle ----------
 export function HatimAc({ id }: { id?: string }) {
   const { refresh } = useApp();
   const toast = useToast();

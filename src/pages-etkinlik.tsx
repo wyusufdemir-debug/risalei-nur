@@ -198,13 +198,13 @@ function RegForm({ e, done }: { e: any; done: () => void }) {
           <input id="rh" className="inp" maxLength={300} value={health} onChange={(x) => setHealth(x.target.value)} />
           <label className="lbl" htmlFor="re">Acil durumda aranacak kişi</label>
           <input id="re" className="inp" maxLength={120} placeholder="Ad ve telefon" value={emg} onChange={(x) => setEmg(x.target.value)} />
-          <span className="muted small">Bu bilgileri yalnızca başkan görür.</span>
+          <span className="muted small">Bu bilgileri yalnızca grup yöneticisi görür.</span>
         </>)}
         {e.fee && (
           <div className="card-sub stack-s">
             <div className="row-between"><span className="lbl">Katılım ücreti</span><span className={m?.paid && m.paid !== 'bekliyor' ? 'ok-t' : 'warn-t'}>{m?.paid && m.paid !== 'bekliyor' ? 'Tamam' : 'Ödenmedi'}</span></div>
             <b>{e.fee}</b>
-            <span className="muted small">{e.pay_info ? e.pay_info + ' ' : ''}Ödeme durumunu yalnızca başkan görür; imkânı olmayan kardeşler başkanla konuşabilir.</span>
+            <span className="muted small">{e.pay_info ? e.pay_info + ' ' : ''}Ödeme durumunu yalnızca grup yöneticisi görür; imkânı olmayan kardeşler grup yöneticisiyle konuşabilir.</span>
           </div>
         )}
         {e.parent_ok && e.is_minor && <div className="infobox"><span>18 yaşından küçük kardeşlerin velisinden bu etkinlik için ayrıca izin alınır.</span></div>}
@@ -266,7 +266,7 @@ export function Anket({ id }: { id: string }) {
       ))}
       {o.is_member && o.allow_text && o.open && <input className="inp" aria-label="Önerin" maxLength={300} placeholder="Önerin varsa yaz (isteğe bağlı)" value={text} onChange={(x) => setText(x.target.value)} />}
       {o.is_member && (o.open ? (<>
-        <span className="muted small">Sonuçları başkan görür. Etkinlik kesinleşince kayıt açılır ve haber verilir.</span>
+        <span className="muted small">Sonuçları grup yöneticisi görür. Etkinlik kesinleşince kayıt açılır ve haber verilir.</span>
         <button className="btn btn-lg" disabled={!ok} onClick={async () => { try { await db.pollVote(o.id, ans, text); toast({ text: 'Oyun alındı; Allah razı olsun.' }); q.reload(); refresh(); } catch (x: any) { toast({ text: x.message }); } }}>{o.mine ? 'Oyumu güncelle' : 'Oyumu gönder'}</button>
       </>) : <div className="infobox"><span>Anket kapandı.</span></div>)}
       {r && (
@@ -344,7 +344,7 @@ export function AnketForm() {
   );
 }
 
-// ---------- Başkan: etkinlik oluştur / düzenle ----------
+// ---------- grup yöneticisi: etkinlik oluştur / düzenle ----------
 export function EtkinlikForm({ id, pollId, copyId }: { id?: string; pollId?: string; copyId?: string }) {
   const toast = useToast();
   const { refresh } = useApp();
@@ -436,7 +436,7 @@ export function EtkinlikForm({ id, pollId, copyId }: { id?: string; pollId?: str
   );
 }
 
-// ---------- Başkan: etkinlik yönetimi ----------
+// ---------- grup yöneticisi: etkinlik yönetimi ----------
 export function EtkinlikYonetim({ id }: { id: string }) {
   const { bump, refresh } = useApp();
   const q = useAsync(() => db.eventView(id), [id, bump]);
@@ -540,7 +540,7 @@ export function EtkinlikYonetim({ id }: { id: string }) {
   );
 }
 
-// ---------- Başkan: araç eşleştirme ----------
+// ---------- grup yöneticisi: araç eşleştirme ----------
 export function AracEslestir({ id }: { id: string }) {
   const { bump } = useApp();
   const q = useAsync(() => db.eventView(id), [id, bump]);
@@ -584,7 +584,7 @@ export function AracEslestir({ id }: { id: string }) {
   );
 }
 
-// ---------- Başkan: ödeme takibi ----------
+// ---------- grup yöneticisi: ödeme takibi ----------
 export function OdemeTakip({ id }: { id: string }) {
   const { bump } = useApp();
   const q = useAsync(() => db.eventView(id), [id, bump]);

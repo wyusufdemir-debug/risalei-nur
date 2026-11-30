@@ -1,5 +1,5 @@
 // Vazifeler: çay-ikram, temizlik, nöbet, ders okutma ...
-// Takvimi herkes görür. Sorumlu (ve başkan) kişi atar, sırayla dağıtır, değişim isteklerini karara bağlar.
+// Takvimi herkes görür. Sorumlu (ve grup yöneticisi) kişi atar, sırayla dağıtır, değişim isteklerini karara bağlar.
 import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays, LuBookOpen } from 'react-icons/lu';
 import { db, trToday, fmtDate, waLink } from './lib';
@@ -42,7 +42,7 @@ export function Vazifeler() {
       <div className="page">
         <Header title="Vazifeler" onBack={() => back('/')} />
         <Empty title="Henüz vazife tanımlanmadı"
-          text={isBaskan ? 'Çay-ikram, temizlik, ders okutma gibi vazifeleri tanımla ve her birine bir sorumlu seç.' : 'Başkanımız vazifeleri tanımladığında takvim burada görünecek.'}
+          text={isBaskan ? 'Çay-ikram, temizlik, ders okutma gibi vazifeleri tanımla ve her birine bir sorumlu seç.' : 'Grup yöneticimiz vazifeleri tanımladığında takvim burada görünecek.'}
           action={isBaskan ? <button className="btn" onClick={() => go('/y/vazifeler')}><LuPlus size={16} /> Vazife tanımla</button> : undefined} />
       </div>
     );
@@ -478,7 +478,7 @@ function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
   );
 }
 
-// ---------- Başkan: vazife tanımları ve sorumlular ----------
+// ---------- grup yöneticisi: vazife tanımları ve sorumlular ----------
 type Tpl = { n: string; per: number; ask?: boolean; place?: boolean; rsvp?: boolean; program?: any };
 const TEMPLATES: Tpl[] = [
   { n: 'Çay ve ikram', per: 2 }, { n: 'Temizlik', per: 2 }, { n: 'Ders okutma', per: 1 }, { n: 'Nöbet', per: 1 },
