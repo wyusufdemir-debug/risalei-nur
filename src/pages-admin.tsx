@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { db, fmtNum, fmtDate, relDay, waLink, shareText } from './lib';
 import { useApp } from './ctx';
@@ -431,6 +431,8 @@ export function CreateMenu({ close }: { close: () => void }) {
       {item(<LuGraduationCap size={22} />, 'Ders ekle', () => go('/y/program/yeni'))}
       {item(<LuCalendarX size={22} />, 'Tarihe özel değişiklik', () => go('/y/program/istisna'))}
       {item(<LuBookOpen size={22} />, 'Hatim aç', () => go('/y/hatim/yeni'))}
+      {item(<LuTent size={22} />, 'Etkinlik oluştur', () => go('/y/etkinlik/yeni'))}
+      {item(<LuVote size={22} />, 'Anket aç', () => go('/y/anket/yeni'))}
       {item(<LuShuffle size={22} />, 'Vazife dağıt', () => go(mem.has_duties ? '/vazife' : '/y/vazifeler'))}
       {item(<LuPlus size={22} />, 'Fihrist / bölüm ekle', () => go('/kulliyat'))}
     </div>

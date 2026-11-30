@@ -380,3 +380,25 @@ small.block { display: block; font-weight: 500; }
 .check > span { display: flex; flex-direction: column; }
 .grid2 > * { min-width: 0; }
 input[type="date"].inp, input[type="time"].inp { min-width: 0; -webkit-appearance: none; appearance: none; }
+
+/* Etkinlik */
+.ev-card { display: flex; flex-direction: column; gap: 4px; text-align: left; border: none; width: 100%; color: var(--text); }
+.row-ic.blue { background: var(--blue-l); color: var(--blue); }
+.hero.live { background: linear-gradient(140deg, #1E6A4E, #0F3B2B); }
+.live-pill { background: var(--gold); color: #3D2A05; }
+.live-box { background: rgba(255,255,255,.12); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.stars { display: inline-flex; gap: 2px; }
+.stars button { width: 38px; height: 38px; border: none; background: none; color: var(--line); display: flex; align-items: center; justify-content: center; padding: 0; }
+.stars button.on { color: var(--gold); }
+.stars button.on svg { fill: var(--gold); }
+.res-row { display: grid; grid-template-columns: 1fr 90px 28px; gap: 8px; align-items: center; font-size: .875rem; }
+.res-bar { height: 10px; border-radius: 5px; background: var(--line2); overflow: hidden; }
+.res-bar span { display: block; height: 100%; background: var(--green-l); border-radius: 5px; }
+.res-bar span.top { background: var(--green); }
+.chips.nowrap { flex-wrap: nowrap; flex-shrink: 0; }
+.chips.nowrap .chip { padding: 0 10px; }
+.cuz-n.sm { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; font-size: .8125rem; margin-right: 6px; }
+.ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: .9375rem; }
+.mini small { font-size: .75rem; color: var(--muted); font-weight: 600; }
+button.card.mini { border: none; color: var(--text); }
+.grid3 > * { min-width: 0; }

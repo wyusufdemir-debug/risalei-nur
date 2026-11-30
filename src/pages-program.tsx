@@ -10,6 +10,7 @@ import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
 import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { useHatims, HatimRow, CUZ } from './pages-hatim';
+import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number };
 const GUN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
@@ -98,11 +99,12 @@ export function Program() {
   const pending = f?.counts?.duties_pending || 0;
   const showDuty = mem.has_duties || mem.duty_manager;
   const hatims = useHatims();
+  const ev = useEvents();
   return (
     <div className="page">
       <Header title="Program" sub={mem.group_name || mem.vakif_name}
         right={isBaskan ? <button className="icon-btn" aria-label="Programı yönet" onClick={() => go('/y/program')}><LuSettings2 size={20} /></button> : undefined} />
-      <div className={showDuty ? 'grid2' : 'stack'}>
+      <div className="grid2">
         <button className="card hub" onClick={() => go('/dershane')}>
           <span className="row-ic"><LuUsers size={20} /></span>
           <b>Dershanemiz</b>
@@ -116,6 +118,7 @@ export function Program() {
             <span className={pending ? 'warn-t' : 'muted small'}>{pending ? `${pending} bekleyen` : 'Takvim ve sıra'}</span>
           </button>
         )}
+        <EventsCard o={ev.data} />
       </div>
       {hatims.length > 0 && <div className="card fi-list">{hatims.slice(0, 2).map((h: any) => <HatimRow key={h.id} h={h} />)}</div>}
       <h2 className="h2">Önümüzdeki günler</h2>
@@ -139,7 +142,7 @@ export function ReadingCard({ label, text, next, bookId }: { label: string; text
   );
 }
 
-function PlaceCard({ p, title = 'Nerede?' }: { p: Place; title?: string }) {
+export function PlaceCard({ p, title = 'Nerede?' }: { p: Place; title?: string }) {
   const toast = useToast();
   return (
     <section className="card stack">
@@ -422,6 +425,7 @@ export function ProgramYonetim({ open }: { open?: string }) {
   const { bump, refresh } = useApp();
   const q = useAsync(() => db.programAdmin(), [bump]);
   const hatims = useHatims();
+  const ev = useEvents();
   const [sheet, setSheet] = useState<any>(open === 'yeni' ? { kind: 'tpl' } : open === 'istisna' ? { kind: 'exc' } : null);
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
@@ -480,6 +484,28 @@ export function ProgramYonetim({ open }: { open?: string }) {
                 <i className="fi-bar" style={{ background: x.kind === 'iptal' ? 'var(--line)' : 'var(--gold-t2)' }} aria-hidden="true" />
                 <span className="row-t"><b>{longDate(x.date)} · {x.lesson}</b><span className="muted small">{x.kind === 'iptal' ? 'Ders yok' : x.kind === 'ozel' ? 'Özel program · ' + (x.title || '') : [x.start && 'saat ' + x.start, x.place_address].filter(Boolean).join(' · ')}{x.note ? ' · ' + x.note : ''}</span></span>
                 <span className={'tag ' + (x.kind === 'iptal' ? 'none' : 'gold')}>{x.kind === 'iptal' ? 'İptal' : x.kind === 'ozel' ? 'Özel' : 'Değişti'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="stack-s">
+        <div className="row-between"><h2 className="h2">Etkinlik ve anketler</h2><span className="row-gap"><button className="link" onClick={() => go('/y/anket/yeni')}>+ Anket</button><button className="link" onClick={() => go('/y/etkinlik/yeni')}>+ Etkinlik</button></span></div>
+        {!ev.data || (ev.data.events.length === 0 && ev.data.polls.length === 0) ? <p className="muted small">Kamp, gezi ya da okuma programı aç; tarih belli değilse önce anketle sor.</p> : (
+          <div className="card fi-list">
+            {ev.data.events.filter((e: any) => e.end >= ev.data.today).map((e: any) => (
+              <button key={e.id} className="fi" onClick={() => go(`/y/etkinlik/${e.id}`)}>
+                <i className="fi-bar" style={{ background: 'var(--blue)' }} aria-hidden="true" />
+                <span className="row-t"><b>{e.title}</b><span className="muted small">{e.when} · {e.heads}{e.capacity ? '/' + e.capacity : ''} kişi{e.yedek ? ` · ${e.yedek} yedek` : ''}{e.paid_wait ? ` · ${e.paid_wait} ödeme bekliyor` : ''}</span></span>
+                <span className={'tag ' + (e.status === 'taslak' ? 'none' : e.open ? 'blue' : 'ok')}>{e.status === 'taslak' ? 'Taslak' : e.open ? 'Kayıt açık' : 'Kayıt kapalı'}</span>
+              </button>
+            ))}
+            {ev.data.polls.map((p: any) => (
+              <button key={p.id} className="fi" onClick={() => go(`/anket/${p.id}`)}>
+                <i className="fi-bar" style={{ background: 'var(--blue)' }} aria-hidden="true" />
+                <span className="row-t"><b>{p.title}</b><span className="muted small">{p.votes}/{p.members} yanıt · {fmtDate(p.deadline, { day: 'numeric', month: 'long' })}{p.status === 'acik' ? "'da kapanır" : ' · kapandı'}</span></span>
+                <span className="tag blue">Anket</span>
               </button>
             ))}
           </div>

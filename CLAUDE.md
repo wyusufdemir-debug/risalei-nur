@@ -6,9 +6,9 @@ Risale-i Nur vakıfları için okuma takip uygulaması. Arayüz Türkçe; kullan
 - Veritabanı: Supabase projesi `pgkoackeueinxkfyoikd` (RLS + SECURITY DEFINER RPC'ler). Şema değişikliği Supabase bağlayıcısıyla migration olarak yapılır; `supabase/README.sql` özet.
 - Derleme: `node build.mjs` → `dist/`. esbuild `/opt/npm-tools/node_modules/esbuild`, React/react-icons `/home/claude/.npm-global/lib/node_modules` (npm çoğu zaman kapalı). Hedef `es2020`.
 - Yollar göreli: site alt klasörde (GitHub Pages `/risalei-nur/`) ve kökte (Netlify) aynı derlemeyle çalışır. Mutlak `/` yol ekleme.
-- Yayın: `bash tools/yayinla.sh "Ne değişti"` → main'e gönderir (Netlify main'deki `dist/`'i otomatik yayınlar), ayrıca `dist/` içeriğini `gh-pages` dalına yazar.
-- Kalıcı adres: https://nur-takip.netlify.app (Supabase Site URL bu). Yedek: https://wyusufdemir-debug.github.io/risalei-nur/ (redirect listesinde duruyor).
+- Yayın: `bash tools/yayinla.sh "Ne değişti"` → `dist/` içeriğini `gh-pages` dalına yazar (asıl adres) ve main'e gönderir (Netlify de yayınlar ama `public/_redirects` ile her isteği GitHub Pages'e 301 yönlendirir).
+- Kalıcı adres: https://wyusufdemir-debug.github.io/risalei-nur/ (1 Aralık 2026'dan beri; Supabase Site URL bu). Netlify (https://nur-takip.netlify.app) ücretsiz planda "Powered by Netlify" rozeti gösterdiği için yalnızca yönlendirme yapıyor.
 - Google ile giriş açık: Google Cloud projesi `nur-takip` (Auth Platform, External, üretimde), OAuth istemcisi "Nur Takip Supabase", yönlendirme https://pgkoackeueinxkfyoikd.supabase.co/auth/v1/callback. Gizlilik sayfası `public/gizlilik.html`.
-- Netlify ücretsiz planı sayfalara "Powered by Netlify" rozeti ekliyor (sağ alt); gizlemek ücretli plan ister.
+- Netlify ücretsiz planı sayfalara "Powered by Netlify" rozeti ekliyor ve ayar kilitli (ücretli plan ister); bu yüzden asıl adres GitHub Pages. Google OAuth marka sayfasındaki ana sayfa/gizlilik bağlantıları hâlâ netlify adresinde; yönlendirme sayesinde çalışıyor.
 - Görsel deneme: `tools/test.mjs` (Playwright, sahte veriyle) → `shots/`.
 - Tasarım kararları ve yapım durumu claude.ai projesindeki `claude/tasarim-kararlari.md` ve `claude/yapim-durumu.md` belgelerinde.

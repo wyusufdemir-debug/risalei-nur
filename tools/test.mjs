@@ -128,6 +128,31 @@ const hatimView = (mem) => { const mgr = mem.role === 'baskan'; const cells = Ar
     members: mgr ? people.map(([id, name]) => ({ id, name, count: id === 'u1' ? 1 : 0 })) : null }; };
 const hatimList = [{ id: HID, title: 'Şehitlerimizin ruhuna', start: addD(today, -10), end: hatimEnd, days_left: 21, status: 'acik', done: 15, free: 4, behind: 2, mine: [{ n: 12, pages: 8, done: false }], can_take: false }];
 
+// Etkinlik ve anket
+const EID = 'b1b2c3d4-0000-4000-8000-000000000002', PID = 'c1b2c3d4-0000-4000-8000-000000000003';
+const evStart = addD(today, 19), evEnd = addD(today, 21);
+const campDays = [{ start: '17:00', items: [{ t: 'Varış ve yerleşme', m: 60 }, { t: 'Akşam yemeği', m: 45 }, { t: 'Yatsı namazı ve tesbihat', m: 30 }, { t: 'Tanışma sohbeti', m: 45 }] },
+  { start: '06:30', items: [{ t: 'Sabah namazı ve tesbihat', m: 45 }, { t: 'Kahvaltı', m: 45 }, { t: 'Risale-i Nur dersi I', m: 120 }, { t: 'Çay ve ikram', m: 20 }, { t: 'Bireysel okuma', m: 90 }] },
+  { start: '06:30', items: [{ t: 'Sabah namazı', m: 30 }, { t: 'Kahvaltı', m: 45 }, { t: 'Müzakere', m: 90 }, { t: 'Dua ve dönüş', m: 30 }] }];
+const regs = [['u2', 'Hasan Kaya', 'kayitli', 1, 'aracim', 3, null, 'odedi'], ['u3', 'Ömer Taş', 'kayitli', 0, 'lazim', 0, 'u2', 'bekliyor'], ['u4', 'Bekir Tunç', 'kayitli', 0, 'lazim', 0, null, 'vakif'],
+  ['u5', 'Yunus Arslan', 'kayitli', 0, 'lazim', 0, null, 'bekliyor'], ['u0', 'Yusuf Demir', 'kayitli', 2, 'aracim', 4, null, 'odedi'], ['u9', 'Kemal Sarı', 'yedek', 0, 'kendim', 0, null, 'bekliyor'], ['u8', 'Musa Er', 'yedek', 0, 'kendim', 0, null, 'bekliyor']]
+  .map(([id, name, status, guests, transport, seats, driver_id, paid]) => ({ id, name, status, guests, transport, seats, driver_id, paid, parent_ok: id === 'u5' ? false : true, minor: id === 'u5', parent_phone: id === 'u5' ? '05559998877' : null, health: id === 'u4' ? 'Fıstık alerjisi var' : null, emergency: id === 'u4' ? 'Babası · 0555 111 22 33' : null }));
+const eventView = (mem, live) => ({ id: EID, kind: 'kamp', title: 'Kış okuma kampı', start: live ? addD(today, -1) : evStart, end: live ? addD(today, 1) : evEnd, today, status: 'acik',
+  when: live ? 'dün – yarın' : '19 Aralık – 21 Aralık', phase: live ? 'simdi' : 'once', place: { address: 'Abant Kamp Tesisleri, Bolu', detail: '2 gece konaklamalı', lat: null, lng: null },
+  groups: ['Merkez', 'Üniversite'], group_ids: [], capacity: 10, deadline: addD(today, 12), open: true, fee: 'Kişi başı 750 TL · yol, yemek, konaklama', pay_info: 'Elden Hasan Kaya’ya ya da vakıf hesabına (TR00 0000 …).',
+  cars: true, depart: 'Merkez Medrese · Cuma 16:00', parent_ok: true, ask_health: true, goal_title: "Haşir Risalesi'ni birlikte bitirmek", goal_pages: 1500, program: { days: campDays }, note: null,
+  is_member: true, is_minor: false, can_manage: mem.role === 'baskan', heads: 10, counts: { kayitli: 5, yedek: 2, belki: 3, gelmiyor: 4, yanitsiz: 12 },
+  mine: { status: 'kayitli', guests: 0, transport: 'lazim', seats: 0, paid: 'bekliyor', driver: 'Hasan Kaya', passengers: null, queue: null },
+  goal_done: live ? 642 : 0, my_pages: live ? 38 : 0, my_duty: live ? 'Akşam yemeği servisi · 2. ekip' : null, feedback: null,
+  admin: mem.role === 'baskan' ? { regs, silent: [{ id: 'x1', name: 'Talha Yıldız' }], feedback: { n: 0, notes: [] }, duties_today: 0, duties_done: 0 } : null });
+const eventList = { today, events: [{ id: EID, kind: 'kamp', title: 'Kış okuma kampı', start: evStart, end: evEnd, when: '19 Aralık – 21 Aralık', status: 'acik', place: 'Abant, Bolu', capacity: 10, heads: 10, deadline: addD(today, 12), open: true, groups: ['Merkez', 'Üniversite'], yedek: 2, mine: 'kayitli', rated: false, paid_wait: 2 },
+  { id: 'd1b2c3d4-0000-4000-8000-000000000004', kind: 'sehir', title: 'Kandil gecesi okuma programı', start: addD(today, 30), end: addD(today, 30), when: '30 Aralık', status: 'acik', place: 'Merkez Medrese', capacity: null, heads: 6, deadline: null, open: true, groups: [], yedek: 0, mine: null, rated: false },
+  { id: 'e1b2c3d4-0000-4000-8000-000000000005', kind: 'kamp', title: 'Yaz okuma kampı', start: addD(today, -100), end: addD(today, -97), when: 'Ağustos', status: 'acik', place: null, capacity: 30, heads: 28, deadline: null, open: false, groups: [], yedek: 0, mine: 'kayitli', my_pages: 64, rated: false }],
+  polls: [{ id: PID, title: 'Bahar gezisi ne zaman olsun?', deadline: addD(today, 8), status: 'acik', event_id: null, voted: false, votes: 31, members: 52 }] };
+const pollView = (mem) => ({ id: PID, title: 'Bahar gezisi ne zaman olsun?', deadline: addD(today, 8), today, status: 'acik', open: true, allow_text: true, event_id: null, is_member: true, can_manage: mem.role === 'baskan', by: 'Yusuf Demir', mine: null,
+  questions: [{ q: 'Hangi tarihler sana uygun?', multi: true, options: ['5–6 Nisan · Cumartesi–Pazar', '12–13 Nisan · Cumartesi–Pazar', '19–20 Nisan · Cumartesi–Pazar'] }, { q: 'Nasıl bir program olsun?', multi: false, options: ['Şehir dışı okuma gezisi', 'Medresede okuma kampı', 'Şehir içi tarihî mekân gezisi'] }],
+  results: mem.role === 'baskan' ? { votes: 31, members: 52, counts: [[12, 9, 24], [17, 8, 6]], texts: ['Yayla olursa güzel olur', 'Tarihî çarşı gezilsin'] } : null });
+
 let posts = [];
 async function setup(page, mem) {
   await page.route('**/fonts.googleapis.com/**', (r) => r.abort());
@@ -142,6 +167,11 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/admin_overview')) return json(overview);
     if (p.endsWith('/rpc/duty_overview')) return json(dutyOverview(mem));
     if (p.endsWith('/rpc/duty_event')) return json(evEvent(JSON.parse(route.request().postData()).p_slot, mem));
+    if (p.endsWith('/rpc/event_list')) return json(eventList);
+    if (p.endsWith('/rpc/event_view')) return json(eventView(mem, globalThis.__live));
+    if (p.endsWith('/rpc/poll_view')) return json(pollView(mem));
+    if (p.endsWith('/rpc/event_register')) return json('yedek');
+    if (p.includes('/rpc/event_') || p.includes('/rpc/poll_')) return json(1);
     if (p.endsWith('/rpc/hatim_list')) return json(hatimList);
     if (p.endsWith('/rpc/hatim_view')) return json(hatimView(mem));
     if (p.endsWith('/rpc/hatim_pages')) return json(13);
@@ -171,6 +201,7 @@ async function shot(name, mem, hash, opts = {}) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(name + ': ' + e.message));
   page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('ERR_FAILED')) errors.push(name + ' console: ' + msg.text()); });
+  globalThis.__live = !!opts.live;
   await setup(page, mem);
   await page.addInitScript(([s, mode]) => { if (s) localStorage.setItem('nt_session', JSON.stringify(s)); if (mode) localStorage.setItem('nt_mode', JSON.stringify(mode)); }, [mem ? session : null, opts.mode || null]);
   await page.goto('http://localhost:4173/' + (hash || ''));
@@ -236,6 +267,18 @@ await shot('52-hatim-takip', memBaskan, '#/y/hatim/' + HID, { mode: 'yonetim', f
 await shot('53-hatim-ac', memBaskan, '#/y/hatim/yeni', { mode: 'yonetim', full: true });
 await shot('54-okuma-kuran', memTalebe, '#/', { act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.click("text=Kur'an-ı Kerim"); await p.waitForTimeout(200); } });
 await shot('55-program-hatim', memTalebe, '#/program');
+await shot('56-etkinlikler', memTalebe, '#/etkinlik', { full: true });
+await shot('57-etkinlik-detay', memTalebe, '#/etkinlik/' + EID, { full: true });
+await shot('58-etkinlik-kayit', memTalebe, '#/etkinlik/' + EID, { h: 1300, act: async (p) => { await p.click('text=Kaydımı düzenle'); await p.waitForTimeout(300); } });
+await shot('59-anket', memTalebe, '#/anket/' + PID, { full: true, act: async (p) => { await p.click('text=19–20 Nisan · Cumartesi–Pazar'); await p.click('text=Şehir dışı okuma gezisi'); } });
+await shot('60-anket-sonuc', memBaskan, '#/anket/' + PID, { mode: 'yonetim', full: true });
+await shot('61-etkinlik-olustur', memBaskan, '#/y/etkinlik/yeni', { mode: 'yonetim', full: true });
+await shot('62-etkinlik-yonetim', memBaskan, '#/y/etkinlik/' + EID, { mode: 'yonetim', full: true });
+await shot('63-arac', memBaskan, '#/y/etkinlik/' + EID + '/arac', { mode: 'yonetim', full: true });
+await shot('64-odeme', memBaskan, '#/y/etkinlik/' + EID + '/odeme', { mode: 'yonetim', full: true });
+await shot('65-anket-ac', memBaskan, '#/y/anket/yeni', { mode: 'yonetim', full: true });
+await shot('66-program-yonetim2', memBaskan, '#/y/program', { mode: 'yonetim', full: true });
+await shot('67-kamp-canli', memTalebe, '#/etkinlik/' + EID, { live: true });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
