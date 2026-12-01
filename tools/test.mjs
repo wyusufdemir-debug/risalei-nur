@@ -180,6 +180,11 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.endsWith('/rpc/bahce')) { const g = globalThis.__bahceG ?? 13, rich = g >= 40;
+      const tr = Array.from({ length: 23 }, (_, i) => [[0, 2, 5, 9, 15, 22, 33, 41, 7, 1, 12, 27][i % 12] + (i > 11 ? 3 : 0), i % 3 === 0, i % 5 === 0 ? 2 : i % 4 === 0 ? 1 : 0]);
+      return json({ target: 25, goal_days_before: g, today_pages: 18, cycles: rich ? ['2026-10-02'] : [], week_pages: 18, weeks_met: 3, cuz_done: rich ? 3 : 1,
+        books: rich ? [{ name: 'Sözler', done_on: '2026-09-14' }, { name: 'Lem\'alar', done_on: '2026-11-20' }] : [], growing: { name: 'Mektubat', frac: 0.42 },
+        vakif: { trees: tr, month_pages: 9184, cuz_done: 46 } }); }
     if (p.endsWith('/rpc/vakit_bildirim_get')) return json({ prefs: { imsak: { on: true, before: 15 }, cuma: { on: true, before: 45 } } });
     if (p.endsWith('/rpc/vakit_bildirim_save')) { const b = JSON.parse(route.request().postData()); return json({ prefs: b.p_prefs }); }
     if (p.endsWith('/rpc/lugat_list')) return json(mem.role === 'baskan' ? { hikmet: 'gaye ve fayda gözetme; her şeyin bir maksatla yaratılması' } : {});
@@ -371,6 +376,18 @@ await shot('127-kible', memTalebe, '#/vakit/kible', { store: { nt_vakit: { mode:
 await shot('128-ana-serit', memTalebe, '#/', { store: { nt_vakit_open: false } });
 await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vk-next').click(); await p.waitForTimeout(600); } });
 await shot('130-ana-kisayol', memTalebe, '#/', { store: { nt_vakit_open: true }, act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(900); console.log('rota', await p.evaluate(() => location.hash)); } });
+await shot('132-ana-bahce', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
+summary.today_pages = 28; summary.week[0] = 28;
+await shot('133-ana-bahce-buyudu', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
+await shot('133b-bahce-buyudu', memTalebe, '#/bahce');
+summary.today_pages = 18; summary.week[0] = 18;
+await shot('134-bahce', memTalebe, '#/bahce', { full: true });
+await shot('135-bahce-vakif', memTalebe, '#/bahce', { full: true, act: async (p) => { await p.getByText('Vakfın bahçesi').click(); await p.waitForTimeout(400); } });
+await shot('136-bahce-koyu', memTalebe, '#/bahce', { dark: true, full: true });
+await shot('137-bahce-360', memTalebe, '#/bahce', { w: 360, h: 760, full: true });
+for (const g of [0, 3, 7, 14, 21, 30, 39]) { globalThis.__bahceG = g; await shot('138-evre-' + g, memTalebe, '#/bahce'); }
+globalThis.__bahceG = 52; await shot('139-bahce-dolu', memTalebe, '#/bahce', { full: true });
+globalThis.__bahceG = undefined;
 await shot('112-lugat-kelime', memTalebe, '#/oku/1/10', { act: tapWord(/kâinatın/) });
 await shot('113-lugat-ekli', memTalebe, '#/oku/1/10', { act: tapWord(/hikmetiyle|hikmeti/) });
 await shot('114-meal-blok', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); const el = p.locator('.rd-ar[data-i="3"]'); await el.scrollIntoViewIfNeeded(); await el.click(); await p.waitForTimeout(700); } });

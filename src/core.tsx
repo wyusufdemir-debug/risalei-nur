@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { LuChevronRight, LuMoonStar, LuChevronDown, LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunDim, LuSunset } from 'react-icons/lu';
 import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText } from './vakit';
+import { HayatAgaci, stageOf, lowerTr, STAGE_NAMES } from './agac';
 import { db, store, fmtDate, trToday } from './lib';
 import { useApp } from './ctx';
-import { go } from './ui';
+import { go, useLook } from './ui';
 
 // ---------- Tarih ----------
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -157,4 +158,37 @@ export function VakitStrip() {
   if (!y.home) return null;
   const toPanel = (p: VPanel) => { if (p) sessionStorage.setItem('nt_vakit_panel', p); go('/vakit'); };
   return <VakitCard y={y} now={now} onPanel={toPanel} collapsible />;
+}
+
+// ---------- Nur Bahçesi: ana sayfa kartı ----------
+export function useBahce() {
+  const [d, setD] = useState<any>(() => store.get('nt_cache_bahce'));
+  const load = () => db.bahce().then((x: any) => { if (x) { store.set('nt_cache_bahce', x); setD(x); } }).catch(() => {});
+  useEffect(() => { load(); }, []);
+  return { d, load };
+}
+// Bugünkü okumayla birlikte ağacın hâli (sunucu verisi + ana sayfadaki canlı sayfa sayısı)
+export function bahceNow(d: any, todayPages: number, target: number, weekPages: number) {
+  const met = todayPages >= Math.max(1, target);
+  const before = d?.goal_days_before || 0, g = before + (met ? 1 : 0);
+  const a = stageOf(before), b = stageOf(g);
+  return { met, g, st: b, grew: met && (b.stage > a.stage || (a.stage === 7 && b.stage !== 7)), fruit: weekPages >= Math.max(1, target) * 7, flowers: Math.min(6, d?.cuz_done || 0) };
+}
+export function BahceCard({ todayPages, target, weekPages }: { todayPages: number; target: number; weekPages: number }) {
+  const { d } = useBahce();
+  const { dark } = useLook();
+  if (!d) return null;
+  const n = bahceNow(d, todayPages, target, weekPages), s = n.st.stage, name = STAGE_NAMES[s - 1];
+  const nextName = s < 7 ? lowerTr(STAGE_NAMES[s]) : '';
+  const title = n.met ? (s === 7 && n.grew ? 'Hayat ağacın tamamlandı' : n.grew ? 'Ağacın bugün büyüdü' : 'Bugünkü adımın atıldı') : name;
+  const text = n.met
+    ? (s === 7 ? 'Kırk gün tamam; ağacın bahçene dikildi. Yarın yeni bir filiz başlıyor.' : n.grew ? `Artık ${lowerTr(name)}. Elhamdülillah; yarın da devam.` : `${nextName} olmasına ${n.st.next} gün kaldı.`)
+    : (n.st.next === 1 ? `Bugün hedefini tutarsan ${nextName} olacak.` : `Hedefini tuttuğun her gün büyür · ${nextName} olmasına ${n.st.next} gün.`);
+  return (
+    <button className={'bahce-card' + (n.met ? ' met' : '')} onClick={() => go('/bahce')} aria-label={`Bahçem: ${title}. ${text}`}>
+      <HayatAgaci stage={s} fruit={n.fruit} flowers={n.flowers} tone={n.met || dark ? 'dark' : 'light'} size={84} />
+      <span className="bahce-card-t"><span className="bahce-k">Bahçem</span><b>{title}</b><span>{text}</span></span>
+      <LuChevronRight size={18} />
+    </button>
+  );
 }

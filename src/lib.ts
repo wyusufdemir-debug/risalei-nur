@@ -258,6 +258,7 @@ export const db = {
   myExport: () => rpc('my_data_export'),
   deleteAccount: (confirm: string) => rpc('delete_my_account', { p_confirm: confirm }),
   lugatList: () => rpc('lugat_list'),
+  bahce: () => rpc('bahce'),
   vakitBildirim: () => rpc('vakit_bildirim_get'),
   vakitBildirimSave: (prefs: any, lat: number, lng: number, label: string) => rpc('vakit_bildirim_save', { p_prefs: prefs, p_lat: lat, p_lng: lng, p_label: label }),
   lugatSave: (kelime: string, anlam: string) => rpc('lugat_save', { p_kelime: kelime, p_anlam: anlam }),
