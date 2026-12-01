@@ -704,3 +704,24 @@ mark.hit.cur { background: var(--gold); color: #2B1D00; box-shadow: 0 0 0 2px va
 .ims-h .center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ims-hm { padding: 6px 10px; font-size: .75rem; font-weight: 700; color: var(--gold-t2); background: var(--line2); }
 [data-theme="dark"] .ims-hm { color: var(--gold); }
+
+/* Açılır vakit kartı (ana sayfa) */
+.vk-body { display: grid; grid-template-rows: 1fr; }
+.vk-body-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+.vk-hero.fold { gap: 0; padding: 12px 14px; transition: padding .28s ease, border-radius .28s ease; }
+.vk-hero.fold .vk-body { grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1); }
+.vk-hero.fold.open { padding: 16px 16px 16px; }
+.vk-hero.fold.open .vk-body { grid-template-rows: 1fr; }
+.vk-hero.fold .vk-body-in { opacity: 0; transition: opacity .2s ease; }
+.vk-hero.fold.open .vk-body-in { opacity: 1; transition: opacity .28s ease .06s; padding-top: 12px; }
+button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vk-hero.fold:not(.open) .vk-ic-big { width: 40px; height: 40px; border-radius: 12px; }
+.vk-hero.fold:not(.open) .vk-next-t b { font-size: 1.2rem; }
+.vk-hero.fold:not(.open) .vk-left b { font-size: 1.45rem; }
+.vk-hero.fold:not(.open)::after { display: none; }
+.vk-chev { color: #CFE8DA; flex-shrink: 0; transition: transform .28s ease; }
+.vk-hero.fold.open .vk-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .vk-hero.fold, .vk-hero.fold .vk-body, .vk-hero.fold .vk-body-in, .vk-chev { transition: none !important; } }
+.vk-next-t b { white-space: nowrap; }
+.vk-hero.fold .vk-next-t b { font-size: 1.35rem; }
+.vk-hero.fold .vk-left b { font-size: 1.6rem; }

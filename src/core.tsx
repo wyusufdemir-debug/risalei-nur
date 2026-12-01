@@ -1,8 +1,8 @@
 // Çekirdek ortak parçalar: ana sayfa ilk açılışta yalnızca bunlara ihtiyaç duyar.
 // Ağır ekranlar (program, vazife, hatim, etkinlik, yönetim) ihtiyaç anında ayrı dosyadan yüklenir.
 import { useEffect, useState } from 'react';
-import { LuChevronRight, LuMoonStar } from 'react-icons/lu';
-import { getYer, nextPrayer, left, hm, KNAME, Yer } from './vakit';
+import { LuChevronRight, LuMoonStar, LuChevronDown, LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunDim, LuSunset } from 'react-icons/lu';
+import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText } from './vakit';
 import { db, store, fmtDate, trToday } from './lib';
 import { useApp } from './ctx';
 import { go } from './ui';
@@ -108,16 +108,53 @@ export function useYer(): Yer {
   useEffect(() => { const f = () => setY(getYer(mem.city)); window.addEventListener('nt-vakit', f); return () => window.removeEventListener('nt-vakit', f); }, [mem.city]);
   return y;
 }
+export type VPanel = null | 'ozel' | 'imsakiye' | 'dini' | 'ayar';
+const VICON: Record<Kind, any> = { imsak: LuCloudMoon, gunes: LuSunrise, ogle: LuSun, ikindi: LuSunDim, aksam: LuSunset, yatsi: LuMoonStar };
+// Vakit kartı: sıradaki vakit başlığı; altında konum, tarih, altı vakit ve kısayollar.
+// collapsible: başlığa dokununca açılıp kapanır (ana sayfada; durum telefonda hatırlanır).
+export function VakitCard({ y, now, onPanel, collapsible }: { y: Yer; now: Date; onPanel: (p: VPanel) => void; collapsible?: boolean }) {
+  const [open, setOpen] = useState(() => !collapsible || store.get('nt_vakit_open') === true);
+  const toggle = () => { const v = !open; setOpen(v); store.set('nt_vakit_open', v); };
+  const today = dayOf(now), n = nextPrayer(y.lat, y.lng, now), l = left(n.at.getTime() - now.getTime()), t = n.today;
+  const head = (<>
+    <span className="vk-ic-big" aria-hidden="true"><LuMoonStar size={collapsible && !open ? 22 : 30} /></span>
+    <span className="vk-next-t"><span className="vk-cap">Sıradaki vakit</span><b>{KNAME[n.kind]} <span>{hm(n.at)}</span></b></span>
+    <span className="vk-left" aria-label={`${l.text} kaldı`}>{l.h > 0 && <><b>{l.h}</b><small>sa</small></>}<b>{l.m}</b><small>dk</small></span>
+    {collapsible && <LuChevronDown size={22} className="vk-chev" aria-hidden="true" />}
+  </>);
+  return (
+    <section className={'vk-hero' + (collapsible ? ' fold' : '') + (open ? ' open' : '')}>
+      {collapsible ? <button className="vk-next" onClick={toggle} aria-expanded={open} aria-controls="vk-body" aria-label={`Sıradaki vakit ${KNAME[n.kind]} ${hm(n.at)}, ${l.text} kaldı. ${open ? 'Daralt' : 'Vakitleri göster'}`}>{head}</button>
+        : <div className="vk-next">{head}</div>}
+      <div className="vk-body" id="vk-body" aria-hidden={!open}>
+        <div className="vk-body-in">
+          <div className="vk-line" />
+          <div className="vk-loc">
+            <button className="vk-place" tabIndex={open ? 0 : -1} onClick={() => onPanel('ayar')}><LuMapPin size={18} /> <b>{y.label}</b>{y.mode === 'gps' && <small>konumun</small>}</button>
+            <button className="vk-gear" tabIndex={open ? 0 : -1} aria-label="Vakit ayarları" onClick={() => onPanel('ayar')}><LuSlidersHorizontal size={20} /></button>
+          </div>
+          <div className="vk-date"><span><LuCalendarDays size={15} /> {dText(today)}</span><span className="gold"><LuMoon size={14} /> {hijriText(today)}</span></div>
+          <div className="vk-times" role="list">
+            {KINDS.map((k) => { const I = VICON[k]; const on = k === n.cur; return (
+              <div key={k} role="listitem" className={'vk-cell' + (on ? ' on' : '') + (t[k] < now && !on ? ' past' : '')} aria-current={on ? 'true' : undefined}>
+                <I size={24} /><span>{KNAME[k]}</span><b>{hm(t[k])}</b>
+              </div>); })}
+          </div>
+          <div className="vk-acts">
+            <button tabIndex={open ? 0 : -1} onClick={() => go('/vakit/kible')}><LuCompass size={20} /> Kıble bul</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('ozel')}><LuSparkle size={20} /> Özel vakitler</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('imsakiye')}><LuCalendarDays size={20} /> İmsakiye</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('dini')}><LuMoon size={20} /> Dinî günler</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+// Ana sayfa: açılır vakit kartı (kısayollar Namaz vakitleri sayfasında ilgili pencereyi açar)
 export function VakitStrip() {
   const y = useYer(), now = useNow();
   if (!y.home) return null;
-  const n = nextPrayer(y.lat, y.lng, now), l = left(n.at.getTime() - now.getTime());
-  return (
-    <button className="vk-strip" onClick={() => go('/vakit')} aria-label={`Sıradaki vakit ${KNAME[n.kind]} ${hm(n.at)}, ${l.text} kaldı. Namaz vakitlerini aç`}>
-      <LuMoonStar size={16} className="vk-strip-ic" />
-      <span className="vk-strip-t"><b>{KNAME[n.kind]} {hm(n.at)}</b><span>{y.label}</span></span>
-      <span className="vk-strip-l">{l.h > 0 && <><b>{l.h}</b> sa </>}<b>{l.m}</b> dk</span>
-      <LuChevronRight size={16} />
-    </button>
-  );
+  const toPanel = (p: VPanel) => { if (p) sessionStorage.setItem('nt_vakit_panel', p); go('/vakit'); };
+  return <VakitCard y={y} now={now} onPanel={toPanel} collapsible />;
 }

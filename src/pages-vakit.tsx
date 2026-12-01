@@ -5,23 +5,18 @@ import { LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSpa
   LuChevronLeft, LuChevronRight, LuLocateFixed, LuBellRing, LuInfo, LuSunDim } from 'react-icons/lu';
 import { db } from './lib';
 import { Header, Sheet, Seg, useToast, go, back } from './ui';
-import { useNow, useYer } from './core';
+import { useNow, useYer, VakitCard, VPanel } from './core';
 import { usePush } from './pages-kolay';
 import { KINDS, KNAME, Kind, times, hm, nextPrayer, left, dayOf, addDay, dayKey, Day, special, hijriText, HAY, hijri, diniGunler, qibla, yon, sunInQibla,
-  CITY, setYer, getYer, nearestCity, Yer, AYET_NAMAZ } from './vakit';
+  CITY, setYer, getYer, nearestCity, Yer, AYET_NAMAZ, AYLAR, GUN_UZUN, dow, dText } from './vakit';
 
-const ICON: Record<Kind, any> = { imsak: LuCloudMoon, gunes: LuSunrise, ogle: LuSun, ikindi: LuSunDim, aksam: LuSunset, yatsi: LuMoonStar };
-const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
-const GUN_UZUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-const dow = (d: Day) => new Date(Date.UTC(d.y, d.m, d.d)).getUTCDay();
-const dText = (d: Day, wd = false) => `${d.d} ${AYLAR[d.m]} ${d.y}${wd ? ' ' + GUN_UZUN[dow(d)] : ''}`;
 const diffDays = (a: Day, b: Day) => Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5);
-type Panel = null | 'ozel' | 'imsakiye' | 'dini' | 'ayar';
+type Panel = VPanel;
 
 export function Vakit() {
   const y = useYer(), now = useNow(10000);
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(() => { const p = sessionStorage.getItem('nt_vakit_panel') as Panel; sessionStorage.removeItem('nt_vakit_panel'); return p || null; });
   const today = dayOf(now);
   const n = nextPrayer(y.lat, y.lng, now), l = left(n.at.getTime() - now.getTime());
   const t = n.today;
@@ -34,31 +29,7 @@ export function Vakit() {
   return (
     <div className="page">
       <Header title="Namaz vakitleri" onBack={() => back('/')} />
-      <section className="vk-hero">
-        <div className="vk-next">
-          <span className="vk-ic-big" aria-hidden="true"><LuMoonStar size={30} /></span>
-          <div className="vk-next-t"><span className="vk-cap">Sıradaki vakit</span><b>{KNAME[n.kind]} <span>{hm(n.at)}</span></b></div>
-          <div className="vk-left" aria-label={`${l.text} kaldı`}>{l.h > 0 && <><b>{l.h}</b><small>sa</small></>}<b>{l.m}</b><small>dk</small></div>
-        </div>
-        <div className="vk-line" />
-        <div className="vk-loc">
-          <button className="vk-place" onClick={() => setPanel('ayar')}><LuMapPin size={18} /> <b>{y.label}</b>{y.mode === 'gps' && <small>konumun</small>}</button>
-          <button className="vk-gear" aria-label="Vakit ayarları" onClick={() => setPanel('ayar')}><LuSlidersHorizontal size={20} /></button>
-        </div>
-        <div className="vk-date"><span><LuCalendarDays size={15} /> {dText(today)}</span><span className="gold"><LuMoon size={14} /> {hijriText(today)}</span></div>
-        <div className="vk-times" role="list">
-          {KINDS.map((k) => { const I = ICON[k]; const on = k === n.cur; return (
-            <div key={k} role="listitem" className={'vk-cell' + (on ? ' on' : '') + (t[k] < now && !on ? ' past' : '')} aria-current={on ? 'true' : undefined}>
-              <I size={24} /><span>{KNAME[k]}</span><b>{hm(t[k])}</b>
-            </div>); })}
-        </div>
-        <div className="vk-acts">
-          <button onClick={() => go('/vakit/kible')}><LuCompass size={20} /> Kıble bul</button>
-          <button onClick={() => setPanel('ozel')}><LuSparkle size={20} /> Özel vakitler</button>
-          <button onClick={() => setPanel('imsakiye')}><LuCalendarDays size={20} /> İmsakiye</button>
-          <button onClick={() => setPanel('dini')}><LuMoon size={20} /> Dinî günler</button>
-        </div>
-      </section>
+      <VakitCard y={y} now={now} onPanel={setPanel} />
 
       <section className="vk-ayet"><p>“{ayet[0]}”</p><small>{ayet[1]} · Diyanet meali</small></section>
 

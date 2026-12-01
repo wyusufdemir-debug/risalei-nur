@@ -1,6 +1,6 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-ba72347318';
-const ASSETS = ["./","index.html","assets/app-P5LHN7OY.js","assets/p-5KHO4L3O.js","assets/p-BM2GFWRQ.js","assets/p-DIGXNM6Z.js","assets/p-F4TKA3ZR.js","assets/p-OX7CEWQH.js","assets/p-A3B3RWDJ.js","assets/p-G5K2VGOV.js","assets/p-A3AYOAHG.js","assets/p-TT4AK2NG.js","assets/p-KZXABAAC.js","assets/p-V2ZQ24PL.js","assets/p-ANLEKQYW.js","assets/p-P74RSWYV.js","assets/p-XNIHNU5L.js","assets/p-W5DVZWP4.js","assets/styles-8770b61279.css","manifest.webmanifest","icon-192.png","icon-512.png"];
+const CACHE = 'nur-takip-b809f9a301';
+const ASSETS = ["./","index.html","assets/app-AE2BIXE2.js","assets/p-P6ARF2OD.js","assets/p-6Y7PSJM2.js","assets/p-DIGXNM6Z.js","assets/p-JCQAUGWB.js","assets/p-FZAR5LNJ.js","assets/p-GB2ZVXPZ.js","assets/p-AJCUAZMT.js","assets/p-IS6XTTA4.js","assets/p-SF2Q7R2U.js","assets/p-KEB7OKEW.js","assets/p-7MKO2IXI.js","assets/p-FGNODSKX.js","assets/p-RZ5K57U6.js","assets/p-U33FKZW4.js","assets/p-W5DVZWP4.js","assets/styles-f4c00e8b20.css","manifest.webmanifest","icon-192.png","icon-512.png"];
 const KCACHE = 'nur-takip-kulliyat-4'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

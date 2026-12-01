@@ -202,3 +202,8 @@ export const AYET_NAMAZ: [string, string][] = [
   ['Bana kulluk et; Beni anmak için namaz kıl', 'Tâhâ, 14'],
   ["Muhakkak ki namaz hayasızlıktan ve fenalıktan alıkor; Allah'ı anmak en büyük şeydir!", 'Ankebût, 45'],
 ];
+
+export const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+export const GUN_UZUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+export const dow = (d: Day) => new Date(Date.UTC(d.y, d.m, d.d)).getUTCDay();
+export const dText = (d: Day, wd = false) => `${d.d} ${AYLAR[d.m]} ${d.y}${wd ? ' ' + GUN_UZUN[dow(d)] : ''}`;

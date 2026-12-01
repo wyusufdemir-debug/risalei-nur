@@ -367,7 +367,9 @@ await shot('124-imsakiye', memTalebe, '#/vakit', { act: async (p) => { await p.g
 await shot('125-dini', memTalebe, '#/vakit', { act: async (p) => { await p.getByText('Dinî günler').click(); await p.waitForTimeout(600); } });
 await shot('126-ayar', memTalebe, '#/vakit', { act: async (p) => { await p.locator('.vk-gear').click(); await p.waitForTimeout(600); } });
 await shot('127-kible', memTalebe, '#/vakit/kible', { store: { nt_vakit: { mode: 'gps', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir yakını', acc: 13, home: true } }, act: async (p) => { await p.waitForTimeout(3000); } });
-await shot('128-ana-serit', memTalebe, '#/', {});
+await shot('128-ana-serit', memTalebe, '#/', { store: { nt_vakit_open: false } });
+await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vk-next').click(); await p.waitForTimeout(600); } });
+await shot('130-ana-kisayol', memTalebe, '#/', { store: { nt_vakit_open: true }, act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(900); console.log('rota', await p.evaluate(() => location.hash)); } });
 await shot('112-lugat-kelime', memTalebe, '#/oku/1/10', { act: tapWord(/kâinatın/) });
 await shot('113-lugat-ekli', memTalebe, '#/oku/1/10', { act: tapWord(/hikmetiyle|hikmeti/) });
 await shot('114-meal-blok', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); const el = p.locator('.rd-ar[data-i="3"]'); await el.scrollIntoViewIfNeeded(); await el.click(); await p.waitForTimeout(700); } });
