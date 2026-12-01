@@ -1283,3 +1283,57 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .vkm-link { display: flex; margin-left: auto; }
 .vkm-link button { min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--green); font-weight: 800; font-size: .8125rem; display: inline-flex; align-items: center; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .vkm-chev { transition: none; } }
+
+/* Kütüphane: raflar (1 Aralık gece) — Risâle-i Nûr açık yeşil kemerli kart, diğerleri "çok yakında" açık kartlar */
+.kapak { position: relative; display: flex; flex-shrink: 0; width: 82px; aspect-ratio: 3 / 4.2; padding: 4px; border-radius: 40px 40px 6px 6px; border: 1.5px solid #C99A3A;
+  background: var(--girih), #1E6A4E; color: #fff; box-shadow: 0 6px 14px rgba(10, 20, 15, .26); }
+.kapak-in { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 12px 3px 6px; text-align: center;
+  border: 1px solid rgba(227, 176, 75, .5); border-radius: 36px 36px 3px 3px; }
+.kapak-in b { font-family: var(--serif); font-weight: 600; font-size: .625rem; line-height: 1.15; hyphens: manual; overflow-wrap: anywhere; }
+.kapak.lahika, .kapak.hadis { background: var(--girih), #5E1F2A; }
+.kapak.kucuk, .kapak.siyer { background: var(--girih), #6E5420; }
+.kapak.kuran { background: var(--girih), #1F3A57; }
+.kapak.sm { width: 46px; border-radius: 24px 24px 5px 5px; padding: 3px; box-shadow: 0 3px 8px rgba(10, 20, 15, .18); }
+.kapak.sm .kapak-in { border-radius: 21px 21px 3px 3px; padding: 6px 2px 2px; }
+
+.kt-raf { position: relative; display: flex; align-items: stretch; gap: 8px; width: 100%; min-height: 164px; padding: 22px 12px 16px 18px; border: 0; text-align: left; overflow: hidden;
+  border-radius: 64px 64px 24px 24px; background: var(--girih), #1E6A4E; color: #fff; box-shadow: var(--shadow); }
+[data-theme="dark"] .kt-raf { background: var(--girih), #17523D; }
+.kt-raf:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.kt-metin { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 0 4px; }
+.kt-ad { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; line-height: 1.15; }
+.kt-ayet { font-family: var(--serif); font-style: italic; font-size: .9375rem; line-height: 1.35; color: #E4F2EA; }
+.kt-ayet small, .kt-sh-ayet small { font-style: normal; font-size: .75rem; opacity: .8; white-space: nowrap; }
+.kt-pill { align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid rgba(227, 176, 75, .6); background: rgba(0, 0, 0, .14); color: #F3DFA8; font-weight: 700; font-size: .8125rem; }
+.kt-yigin { position: relative; flex: 0 0 116px; align-self: center; height: 128px; }
+.kt-yigin .kapak { position: absolute; top: 4px; right: 0; }
+.kt-yigin.n3 .kapak:nth-child(1) { right: 34px; top: 12px; transform: rotate(-11deg); }
+.kt-yigin.n3 .kapak:nth-child(2), .kt-yigin.n2 .kapak:nth-child(1) { right: 17px; top: 7px; transform: rotate(-5deg); }
+.kt-yigin.n1 { flex-basis: 96px; }
+
+/* Çok yakında rafları: açık kart, kapak renginde hafif ton */
+.kt-raf.yakinda { --ton: #1F3A57; min-height: 150px; color: var(--text); box-shadow: none;
+  background: color-mix(in srgb, var(--ton) 6%, var(--card)); border: 1px solid color-mix(in srgb, var(--ton) 16%, var(--card)); }
+.kt-raf.hadis { --ton: #5E1F2A; }
+.kt-raf.siyer { --ton: #6E5420; }
+[data-theme="dark"] .kt-raf.yakinda { background: color-mix(in srgb, var(--ton) 22%, var(--card)); border-color: color-mix(in srgb, var(--ton) 40%, var(--card)); }
+.kt-raf.yakinda .kt-ad { font-size: 1.3rem; }
+.kt-raf.yakinda .kt-ayet { color: var(--muted); font-size: .875rem; }
+.kt-raf.yakinda .kt-pill { border: 0; background: var(--gold-l); color: var(--gold-t2); }
+.kt-raf.yakinda .kapak { box-shadow: 0 4px 10px rgba(10, 20, 15, .16); }
+
+/* Raf penceresi */
+.kt-sh-ayet { margin: -2px 0 6px; font-family: var(--serif); font-style: italic; color: var(--muted); font-size: .9375rem; }
+.kt-grup { margin: 10px 2px 6px; font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-t2); }
+.kt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kt-kitap { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 7px 8px; border: 0; border-radius: 22px 22px 14px 14px; background: var(--bg); color: var(--text); text-align: left; }
+.kt-kitap .row-t { gap: 2px; }
+.kt-kitap .row-t b { font-family: var(--serif); font-weight: 600; font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.kt-kitap:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.kt-yk { display: inline-flex; align-items: center; gap: 4px; font-size: .6875rem; font-weight: 800; color: var(--gold-t2); }
+.kt-hazir { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; padding: 10px 12px; border-radius: 18px; background: #FBF6EA; border: 1px solid #EADBB8; font-size: .875rem; }
+[data-theme="dark"] .kt-hazir { background: var(--gold-l); border-color: #4A3C1B; }
+.kt-hazir svg { flex-shrink: 0; margin-top: 3px; }
+.kt-kaynak { margin-top: 12px; }
+@media (max-width: 370px) { .kt-yigin { flex-basis: 100px; } .kt-yigin .kapak { width: 72px; } .kt-yigin.n3 .kapak:nth-child(1) { right: 28px; } .kt-yigin.n3 .kapak:nth-child(2), .kt-yigin.n2 .kapak:nth-child(1) { right: 14px; } .kt-ad { font-size: 1.35rem; } }

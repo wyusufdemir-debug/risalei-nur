@@ -1,8 +1,8 @@
-// Risale-i Nur Külliyatı'nı uygulama içinde okuma: kitaplık, bölümler, okuma ekranı, arama, işaretler.
+// Kütüphane ve Risale-i Nur Külliyatı'nı uygulama içinde okuma: raflar, bölümler, okuma ekranı, arama, işaretler.
 // Metin: Diyanet İşleri Başkanlığı asıl nüsha metni · Hizmet Vakfı (izinle, değiştirilmeden).
 import { useEffect, useMemo, useRef, useState, Fragment, ReactNode } from 'react';
 import { LuChevronRight, LuChevronLeft, LuBookOpen, LuCheck, LuMinus, LuPlus, LuListTree, LuSearch, LuBookmarkPlus, LuBookmark, LuALargeSmall,
-  LuChevronsDown, LuSendHorizontal, LuShare2, LuCopy, LuChevronUp, LuChevronDown, LuX, LuPause, LuTrash2 } from 'react-icons/lu';
+  LuChevronsDown, LuSendHorizontal, LuShare2, LuCopy, LuChevronUp, LuChevronDown, LuX, LuPause, LuTrash2, LuHourglass, LuLibraryBig } from 'react-icons/lu';
 import { db, store, uuid, trToday, cheer, shareText, ReadingRow } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Loading, Empty, Progress, useToast, go, back, Star } from './ui';
@@ -75,29 +75,61 @@ function Hit({ t, q }: { t: string; q: string }) {
 
 // ---------- Kapaklar ----------
 const GROUPS: [string, number[]][] = [['Külliyat', [1, 2, 3, 4, 6, 7, 8, 13, 15]], ['Lâhikalar', [9, 10, 11, 12]], ['Tarihçe ve küçük kitaplar', [5, 14]]];
-function Cover({ book, onClick, f }: { book: any; onClick: () => void; f?: number }) {
-  const tone = book.n >= 9 && book.n <= 12 ? ' lahika' : book.n === 5 || book.n === 14 ? ' kucuk' : '';
+const tonOf = (n: number) => (n >= 9 && n <= 12 ? 'lahika' : n === 5 || n === 14 ? 'kucuk' : '');
+// Kemerli küçük kapak; sm: listede, yalnız yıldız
+function Kapak({ ad, ton = '', sm, yazisiz }: { ad: string; ton?: string; sm?: boolean; yazisiz?: boolean }) {
   return (
-    <button className={'cover' + tone} onClick={onClick} aria-label={book.name}>
-      <span className="cover-in"><span className="cover-orn" aria-hidden="true"><Star size={20} fill="none" stroke="var(--gold)" sw={9} /></span><b>{book.name}</b></span>
-      {f != null && f > 0.005 && <span className="cover-prog"><span style={{ width: `${Math.max(4, Math.round(f * 100))}%` }} /></span>}
-    </button>
+    <span className={'kapak' + (ton ? ' ' + ton : '') + (sm ? ' sm' : '')} aria-hidden="true">
+      <span className="kapak-in"><Star size={sm ? 12 : 13} fill="none" stroke="var(--gold)" sw={10} />{!sm && !yazisiz && <b>{ad}</b>}</span>
+    </span>
   );
 }
 const bookProgress = (book: any) => { const p = readPos(); const done = book.sections.reduce((a: number, s: any) => a + (p[`${book.n}/${s.n}`] || 0) * s.est, 0); const all = book.sections.reduce((a: number, s: any) => a + s.est, 0); return all ? done / all : 0; };
 
-// ---------- Kitaplık ----------
-export function OkuKitaplar() {
+// ---------- Kütüphane ----------
+// Risâle-i Nûr açık; diğer raflar "çok yakında" (metinleri ve izinleri hazır olunca açılır).
+type RafKitap = { ad: string; yazar?: string };
+type Raf = { id: string; ad: string; ayet: string; kaynak: string; kitaplar: RafKitap[] };
+const RISALE = { ad: 'Risâle-i Nûr', ayet: 'Göklerin ve yerin yaratılışını düşünürler.', kaynak: 'Âl-i İmrân, 191' };
+const YAKINDA: Raf[] = [
+  { id: 'kuran', ad: 'Kur’ân-ı Kerîm', ayet: 'Doğrusu bu Kur’an en doğru yola götürür.', kaynak: 'İsrâ, 9', kitaplar: [
+    { ad: 'Kur’ân-ı Kerîm', yazar: 'Arapça metin · 114 sûre' }, { ad: 'Kur’ân-ı Kerîm Meâli', yazar: 'Diyanet İşleri Başkanlığı' }] },
+  { id: 'hadis', ad: 'Hadis Kitapları', ayet: 'Resulullah sizin için en güzel örnektir.', kaynak: 'Ahzâb, 21', kitaplar: [
+    { ad: 'Hadislerle İslâm', yazar: 'Diyanet Yayınları' }, { ad: 'Riyâzü’s-Sâlihîn', yazar: 'İmam Nevevî' }] },
+  { id: 'siyer', ad: 'Siyer Kitapları', ayet: 'Biz seni ancak âlemlere rahmet olarak gönderdik.', kaynak: 'Enbiyâ, 107', kitaplar: [
+    { ad: 'Peygamberi\u00ADmizin Hayatı', yazar: 'Salih Suruç' }] },
+];
+// Kapak yığını: öndeki ilk kitap
+const Yigin = ({ list }: { list: { ad: string; ton?: string }[] }) => (
+  <span className={'kt-yigin n' + Math.min(3, list.length)} aria-hidden="true">{list.slice(0, 3).reverse().map((k, i, a) => <Kapak key={k.ad} ad={k.ad} ton={k.ton} yazisiz={i < a.length - 1} />)}</span>
+);
+function RafKart({ ad, ayet, kaynak, ton, alt, yakinda, yigin, onClick }: { ad: string; ayet: string; kaynak: string; ton: string; alt: string; yakinda?: boolean; yigin: { ad: string; ton?: string }[]; onClick: () => void }) {
+  return (
+    <button className={'kt-raf ' + ton + (yakinda ? ' yakinda' : '')} onClick={onClick} aria-label={`${ad}, ${alt}`}>
+      <span className="kt-metin">
+        <b className="kt-ad">{ad}</b>
+        <span className="kt-ayet">“{ayet}” <small>({kaynak})</small></span>
+        <span className="kt-pill">{yakinda ? <LuHourglass size={14} /> : <LuLibraryBig size={14} />}{alt}</span>
+      </span>
+      <Yigin list={yigin} />
+    </button>
+  );
+}
+
+export function Kutuphane() {
   const idx = useKulliyat();
+  const toast = useToast();
+  const [acik, setAcik] = useState<string | null>(null);
   const l = lastRead();
   const nMarks = marks().length;
-  if (!idx) return <div className="page"><Header title="Kitaplık" onBack={() => back('/kulliyat')} /><Loading /></div>;
-  const rec = recent().map((n) => idx.books[n - 1]).filter(Boolean);
+  if (!idx) return <div className="page"><Header title="Kütüphane" /><Loading /></div>;
   const lb = l ? idx.books[l.b - 1] : null, ls = lb?.sections[l!.s - 1];
   const lf = l ? readPos()[`${l.b}/${l.s}`] || 0 : 0;
+  const raf = YAKINDA.find((r) => r.id === acik);
+  const ac = (b: number) => { setAcik(null); go(`/oku/${b}`); };
   return (
     <div className="page">
-      <Header title="Kitaplık" sub="Risale-i Nur Külliyatı" onBack={() => back('/kulliyat')} />
+      <Header title="Kütüphane" sub="“Yaratan Rabbinin adıyla oku.” (Alak, 1)" />
       {ls && (
         <button className="card row-card" onClick={() => go(`/oku/${l!.b}/${l!.s}`)}>
           <span className="row-ic gold"><LuBookOpen size={18} /></span>
@@ -105,6 +137,8 @@ export function OkuKitaplar() {
           <LuChevronRight size={18} />
         </button>
       )}
+      <RafKart ad={RISALE.ad} ayet={RISALE.ayet} kaynak={RISALE.kaynak} ton="risale" alt={`${idx.books.length} kitap`}
+        yigin={[1, 2, 3].map((n) => ({ ad: idx.books[n - 1]?.name || '', ton: tonOf(n) }))} onClick={() => setAcik('risale')} />
       {nMarks > 0 && (
         <button className="card row-card" onClick={() => go('/oku/isaretler')}>
           <span className="row-ic"><LuBookmark size={18} /></span>
@@ -112,17 +146,53 @@ export function OkuKitaplar() {
           <LuChevronRight size={18} />
         </button>
       )}
-      {rec.length > 0 && (<>
-        <h2 className="shelf-h">Son okunanlar</h2>
-        <div className="shelf">{rec.map((b: any) => <Cover key={b.n} book={b} f={bookProgress(b)} onClick={() => go(`/oku/${b.n}`)} />)}</div>
-      </>)}
-      {GROUPS.map(([g, ns]) => (
-        <Fragment key={g}>
-          <h2 className="shelf-h">{g}</h2>
-          <div className="covers">{ns.map((n) => idx.books[n - 1]).filter(Boolean).map((b: any) => <Cover key={b.n} book={b} f={bookProgress(b)} onClick={() => go(`/oku/${b.n}`)} />)}</div>
-        </Fragment>
+      <h2 className="h2">Yakında kütüphanede</h2>
+      {YAKINDA.map((r) => (
+        <RafKart key={r.id} ad={r.ad} ayet={r.ayet} kaynak={r.kaynak} ton={r.id} yakinda alt="Çok yakında"
+          yigin={r.kitaplar.map((k) => ({ ad: k.ad, ton: r.id }))} onClick={() => setAcik(r.id)} />
       ))}
+      <button className="card row-card" onClick={() => go('/fihrist')}>
+        <span className="row-ic"><LuListTree size={18} /></span>
+        <span className="row-t"><b>Fihrist ve okuma kayıtların</b><span className="muted small">Hangi bölümde ne kadar okuduğun, vakfın kitap listesi</span></span>
+        <LuChevronRight size={18} />
+      </button>
       <p className="note center">{SOURCE}</p>
+
+      <Sheet open={acik === 'risale'} onClose={() => setAcik(null)} title={RISALE.ad}>
+        <p className="kt-sh-ayet">“{RISALE.ayet}” <small>({RISALE.kaynak})</small></p>
+        {GROUPS.map(([g, ns]) => (
+          <Fragment key={g}>
+            <h3 className="kt-grup">{g}</h3>
+            <div className="kt-grid">
+              {ns.map((n) => idx.books[n - 1]).filter(Boolean).map((b: any) => {
+                const f = bookProgress(b);
+                return (
+                  <button key={b.n} className="kt-kitap" onClick={() => ac(b.n)}>
+                    <Kapak ad={b.name} ton={tonOf(b.n)} sm />
+                    <span className="row-t"><b>{b.name}</b><span className="muted small">{f > 0.005 ? `%${Math.max(1, Math.round(f * 100))} okundu` : `${b.sections.length} bölüm`}</span></span>
+                  </button>
+                );
+              })}
+            </div>
+          </Fragment>
+        ))}
+        <p className="note center kt-kaynak">{SOURCE}</p>
+      </Sheet>
+
+      <Sheet open={!!raf} onClose={() => setAcik(null)} title={raf?.ad || ''}>
+        {raf && (<>
+          <p className="kt-sh-ayet">“{raf.ayet}” <small>({raf.kaynak})</small></p>
+          <div className="kt-hazir"><Star size={14} /><span><b>Bu raf hazırlanıyor.</b> Kitaplar eklenince burada okuyabileceksin. Şimdilik Risâle-i Nûr rafı açık.</span></div>
+          <div className="kt-grid">
+            {raf.kitaplar.map((k) => (
+              <button key={k.ad} className="kt-kitap yakinda" onClick={() => toast({ text: `${k.ad.replace(/\u00AD/g, '')} çok yakında kütüphanede.` })}>
+                <Kapak ad={k.ad} ton={raf.id} sm />
+                <span className="row-t"><b>{k.ad}</b>{k.yazar && <span className="muted small">{k.yazar}</span>}<span className="kt-yk"><LuHourglass size={12} /> Yakında</span></span>
+              </button>
+            ))}
+          </div>
+        </>)}
+      </Sheet>
     </div>
   );
 }
@@ -164,7 +234,7 @@ export function OkuKitap({ b }: { b: number }) {
   const [q, setQ] = useState('');
   const [find, setFind] = useState(false);
   if (!idx) return <Loading />;
-  if (!book) return <div className="page"><Header title="Kitaplık" onBack={() => go('/oku')} /><Empty title="Kitap bulunamadı" /></div>;
+  if (!book) return <div className="page"><Header title="Kütüphane" onBack={() => go('/oku')} /><Empty title="Kitap bulunamadı" /></div>;
   const fq = fold(q.trim());
   const list = book.sections.filter((s: any) => !fq || fold(s.title).includes(fq));
   return (
@@ -439,7 +509,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const saveMark = () => {
     const i = markAt.current ?? visibleBlock(); markAt.current = null; const blk = sec?.b[i];
     const m: Mark = { id: uuid(), b, s, i, name: mName.trim() || secMeta!.title, at: Date.now(), ex: blk && blk[0] !== 'ar' ? plain(blk[1]).slice(0, 90) : '' };
-    setMarks([m, ...marks()]); setPanel(null); toast({ text: 'İşaretlendi · Kitaplık › İşaretlerim' });
+    setMarks([m, ...marks()]); setPanel(null); toast({ text: 'İşaretlendi · Kütüphane › İşaretlerim' });
   };
   const share = async () => {
     const sel = (window.getSelection()?.toString() || '').trim();
@@ -462,7 +532,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const setP = (p: Partial<Prefs>) => setPf((x) => ({ ...x, ...p }));
 
   if (!idx) return <Loading />;
-  if (!book || !secMeta) return <div className="page"><Header title="Kitaplık" onBack={() => go('/oku')} /><Empty title="Bölüm bulunamadı" /></div>;
+  if (!book || !secMeta) return <div className="page"><Header title="Kütüphane" onBack={() => go('/oku')} /><Empty title="Bölüm bulunamadı" /></div>;
   const prev = s > 1 ? book.sections[s - 2] : null, next = s < book.sections.length ? book.sections[s] : null;
   const pct = Math.round(frac * 100);
   const here = marks().filter((m) => m.b === b && m.s === s);
@@ -596,7 +666,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
         <div className="stack">
           <label className="lbl" htmlFor="isn">İşaretin adı</label>
           <input id="isn" className="inp" maxLength={80} value={mName} onChange={(e) => setMName(e.target.value)} />
-          <span className="muted small">Ekranda gördüğün yer işaretlenir. İşaretlerin Kitaplık › İşaretlerim'de durur (bu telefonda).</span>
+          <span className="muted small">Ekranda gördüğün yer işaretlenir. İşaretlerin Kütüphane › İşaretlerim'de durur (bu telefonda).</span>
           <button className="btn btn-lg" onClick={saveMark}><LuBookmarkPlus size={16} /> İşaretle</button>
         </div>
       </Sheet>

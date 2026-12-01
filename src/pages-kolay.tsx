@@ -106,11 +106,11 @@ export function SetupChecklist() {
   const steps = [
     { key: 'davet', done: s.members > 1 || s.pending > 0, title: 'Davet kodunu kardeşlerle paylaş', sub: s.members > 1 ? `${s.members} kişisiniz` : 'WhatsApp grubuna gönder; katılım isteği Onaylar’a düşer.',
       act: async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı; WhatsApp’a yapıştırabilirsin.' }); }, label: 'Paylaş' },
-    { key: 'fihrist', done: s.sections > 0, title: 'Kitapların fihristini hazırla', sub: presetBooks.length ? `${presetBooks.map((b: any) => b.name).join(', ')} için hazır liste var.` : 'Bölümleri Külliyat’tan ekle.',
+    { key: 'fihrist', done: s.sections > 0, title: 'Kitapların fihristini hazırla', sub: presetBooks.length ? `${presetBooks.map((b: any) => b.name).join(', ')} için hazır liste var.` : 'Bölümleri Ayarlar › Fihrist’ten ekle.',
       act: async () => {
-        if (!presetBooks.length) return go('/kulliyat');
+        if (!presetBooks.length) return go('/fihrist');
         setBusy(true);
-        try { let n = 0; for (const b of presetBooks) n += await loadPreset(b, mem.vakif_id); toast({ text: `${n} bölüm yüklendi. Sayfa sayılarını sonra Külliyat’tan girebilirsin.` }); store.set('nt_cache_books', null); refresh(); q.reload(); }
+        try { let n = 0; for (const b of presetBooks) n += await loadPreset(b, mem.vakif_id); toast({ text: `${n} bölüm yüklendi. Sayfa sayılarını sonra Ayarlar › Fihrist’ten girebilirsin.` }); store.set('nt_cache_books', null); refresh(); q.reload(); }
         catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
       }, label: presetBooks.length ? 'Hazır listeyi yükle' : 'Aç' },
     { key: 'ders', done: s.lessons > 0, title: 'Medrese dersini ekle', sub: 'Gün, saat, yer ve akış; kardeşler Program’da görür, katılımını bildirir.', act: () => go('/y/program/yeni'), label: 'Ekle' },

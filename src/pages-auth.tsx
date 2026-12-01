@@ -204,7 +204,7 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
           <div className="bigcode">{done.invite_code}</div>
           <button className="btn btn-lg" onClick={async () => { const r = await shareText(shareMsg(done.invite_code)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={16} /> Daveti paylaş</button>
           <button className="btn btn-lg btn-ghost" onClick={() => { location.hash = '/y'; reload(); }}>Başla</button>
-          <p className="note">Kitap listesi hazır geldi. Bölümleri (fihristi) Külliyat ekranından ekleyebilirsin.</p>
+          <p className="note">Kitap listesi hazır geldi. Bölümleri (fihristi) Ayarlar › Fihrist’ten ekleyebilirsin.</p>
         </section>
       )}
       {!done && <div className="auth-foot"><a className="link" href="#/">Davet kodum var</a><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>}

@@ -4,7 +4,7 @@ import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, la
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useApp, AddPreset } from './ctx';
-import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS, Orn, Star } from './ui';
+import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, back, LookBtn, useLook, setLook, FONTS, Orn, Star } from './ui';
 
 // ---------- Ortak: özet ----------
 export function useSummary() {
@@ -88,7 +88,7 @@ export function Home() {
           <button className="hd-ekle" type="submit" disabled={busy || !adet}><LuPlus size={16} /> Ekle</button>
         </form>
         <button className="hero-link" onClick={() => go(readHref || (sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/oku'))}>
-          <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Külliyatı aç, okumaya başla'}</span><LuChevronRight size={14} />
+          <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Kütüphaneyi aç, okumaya başla'}</span><LuChevronRight size={14} />
         </button>
       </section>
 
@@ -229,20 +229,8 @@ export function bumpCache(r: ReadingRow, sign = 1) {
 const unbumpCache = (r: ReadingRow) => bumpCache(r, -1);
 
 // ---------- Külliyat ----------
-function ReadCard() {
-  const idx = useKulliyat();
-  const l = lastRead();
-  const book = l && idx ? idx.books[l.b - 1] : null, sec = book?.sections[l!.s - 1];
-  return (
-    <button className="card row-card read-card" onClick={() => go(sec ? `/oku/${l!.b}/${l!.s}` : '/oku')}>
-      <span className="row-ic gold"><LuBookOpen size={18} /></span>
-      <span className="row-t"><b>{sec ? 'Okumaya devam et' : 'Külliyatı uygulamada oku'}</b><span className="muted small">{sec ? `${book.name} · ${sec.title}` : 'Bütün kitaplar bölüm bölüm; kaldığın yeri hatırlar, okuduğunu tek dokunuşla kaydedersin.'}</span></span>
-      <LuChevronRight size={18} />
-    </button>
-  );
-}
-
-export function Kulliyat() {
+// Vakfın kitap ve bölüm listesi (fihrist): okuma kayıtlarına göre ilerleme; grup yöneticisi yönetim kipinde kitap ekler
+export function FihristListe() {
   const { uid, isBaskan, mem, refresh, mode } = useApp();
   const books = useBooks();
   const mine = useAsync(() => db.mySectionPages(uid), [uid]);
@@ -253,8 +241,7 @@ export function Kulliyat() {
   const cur = store.get('nt_cache_sum')?.current?.book_id;
   return (
     <div className="page">
-      <Header title="Külliyat" sub="Risale-i Nur Külliyatı" />
-      <ReadCard />
+      <Header title="Fihrist" sub="Okuma kayıtlarına göre kitap kitap" onBack={() => back('/kulliyat')} />
       <div className="list">
         {books.map((b) => {
           const n = b.sections.length, t = b.sections.filter((s: any) => touched.has(s.id)).length;
@@ -315,7 +302,7 @@ export function Fihrist({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')}
+      <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => back('/fihrist')}
         right={kb ? <button className="btn sm" onClick={() => go(`/oku/${kb.b}`)}><LuBookOpen size={15} /> Oku</button> : undefined} />
       {b.sections.length === 0 ? (
         <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Grup yöneticisi fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}

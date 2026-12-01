@@ -12,7 +12,7 @@ const TUR: Record<Tur, { ad: string; I: any; ipucu: string }> = {
   tesekkur: { ad: 'Teşekkür', I: LuHeart, ipucu: 'Hoşuna giden ne oldu? Kısa bir cümle bile yeter.' },
 };
 const DURUM: Record<string, string> = { yeni: 'Yeni', okundu: 'Okundu', planlandi: 'Planlandı', yapildi: 'Yapıldı', olmayacak: 'Şimdilik yok' };
-const ALANLAR = ['Genel', 'Ana sayfa ve okuma kaydı', 'Külliyat ve okuma ekranı', 'Program ve dersler', 'Ev dersi', 'Vazifeler', 'Hatim', 'Etkinlik ve anket', 'Sohbet ve mesajlar', 'Namaz vakitleri', 'Nur Bahçesi', 'Görünüm ve yazı'];
+const ALANLAR = ['Genel', 'Ana sayfa ve okuma kaydı', 'Kütüphane ve okuma ekranı', 'Program ve dersler', 'Ev dersi', 'Vazifeler', 'Hatim', 'Etkinlik ve anket', 'Sohbet ve mesajlar', 'Namaz vakitleri', 'Nur Bahçesi', 'Görünüm ve yazı'];
 const zaman = (iso: string) => fmtDate(iso.slice(0, 10), { day: 'numeric', month: 'short' });
 
 function TurPill({ t }: { t: Tur }) { const { ad, I } = TUR[t] || TUR.oneri; return <span className={'pill on-' + t}><I size={12} /> {ad}</span>; }

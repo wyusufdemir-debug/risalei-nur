@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
+import { LuLibraryBig, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
 import { auth, db, getSession, onAuth, queue, store, profilEksik } from './lib';
 import { AppCtx, AddPreset } from './ctx';
 import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook, MihrabIcon } from './ui';
-import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
+import { Home, AddReading, FihristListe, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
 
 // Ağır ekranlar ihtiyaç anında yüklenir; yeni sürüm yayınlanınca eski parça bulunamazsa sayfa bir kez yenilenir.
 function later(load: () => Promise<any>, name: string) {
@@ -32,7 +32,7 @@ const EtkinlikForm = later(etkinlik, 'EtkinlikForm'), EtkinlikYonetim = later(et
 const Vakit = later(vakit_, 'Vakit'), Kible = later(vakit_, 'Kible');
 const Bahce = later(bahce_, 'Bahce'), Rapor = later(rapor_, 'Rapor');
 const Sohbetler = later(sohbet_, 'Sohbetler'), SohbetOda = later(sohbet_, 'SohbetOda'), SohbetAyar = later(sohbet_, 'SohbetAyar');
-const Isaretler = later(oku, 'Isaretler'), OkuKitaplar = later(oku, 'OkuKitaplar'), OkuKitap = later(oku, 'OkuKitap'), Oku = later(oku, 'Oku');
+const Isaretler = later(oku, 'Isaretler'), Kutuphane = later(oku, 'Kutuphane'), OkuKitap = later(oku, 'OkuKitap'), Oku = later(oku, 'Oku');
 const Wait = () => <div className="center-pad"><Spinner /></div>;
 
 function Root() {
@@ -116,8 +116,8 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   const msoh = route.match(/^\/sohbet\/([0-9a-f-]{36})$/);
   const mders = route.match(/^\/ders\/([^/]+)\/(\d{4}-\d{2}-\d{2})$/), mprog = route.match(/^\/y\/program(?:\/(yeni|istisna))?$/);
   if (route === '/' || route === '') page = <Home />;
-  else if (route === '/kulliyat') page = <Kulliyat />;
-  else if (route === '/oku') page = <OkuKitaplar />;
+  else if (route === '/kulliyat' || route === '/oku') page = <Kutuphane />;
+  else if (route === '/fihrist') page = <FihristListe />;
   else if (route === '/vakit') page = <Vakit />;
   else if (route === '/bahce') page = <Bahce />;
   else if (route === '/vakit/kible') page = <Kible />;
@@ -185,7 +185,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
         ) : (
           <>
             <Tab to="/" icon={<MihrabIcon />} label="Ana sayfa" />
-            <Tab to="/kulliyat" match={['/kulliyat', '/oku']} icon={<LuBookOpen size={20} />} label="Külliyat" />
+            <Tab to="/kulliyat" match={['/kulliyat', '/oku', '/fihrist']} icon={<LuLibraryBig size={20} />} label="Kütüphane" />
             <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={24} /></button></div>
             <Tab to="/program" match={['/program', '/ders/', '/ev/', '/evsira/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={20} />} label="Program" />
             <Tab to="/profil" icon={<LuUser size={20} />} label="Profil" />
