@@ -5,7 +5,7 @@ import { LuChevronRight, LuChevronLeft, LuBookOpen, LuCheck, LuMinus, LuPlus, Lu
   LuChevronsDown, LuShare2, LuCopy, LuChevronUp, LuChevronDown, LuX, LuPause, LuTrash2 } from 'react-icons/lu';
 import { db, store, uuid, trToday, cheer, shareText, ReadingRow } from './lib';
 import { useApp } from './ctx';
-import { Header, Sheet, Stepper, Seg, Loading, Empty, Progress, useToast, go, back } from './ui';
+import { Header, Sheet, Stepper, Seg, Loading, Empty, Progress, useToast, go, back, Star } from './ui';
 import { useKulliyat, textFor, readPos, lastRead } from './core';
 import { useBooks, bumpCache } from './pages-talebe';
 import { loadLugat, refreshFixes, saveFix, lookupWord, wordAt, lfold, ayetler, Word, Ayet, MEAL_SOURCE } from './lugat';
@@ -78,7 +78,7 @@ function Cover({ book, onClick, f }: { book: any; onClick: () => void; f?: numbe
   const tone = book.n >= 9 && book.n <= 12 ? ' lahika' : book.n === 5 || book.n === 14 ? ' kucuk' : '';
   return (
     <button className={'cover' + tone} onClick={onClick} aria-label={book.name}>
-      <span className="cover-in"><span className="cover-orn" aria-hidden="true">۞</span><b>{book.name}</b></span>
+      <span className="cover-in"><span className="cover-orn" aria-hidden="true"><Star size={20} fill="none" stroke="var(--gold)" sw={9} /></span><b>{book.name}</b></span>
       {f != null && f > 0.005 && <span className="cover-prog"><span style={{ width: `${Math.max(4, Math.round(f * 100))}%` }} /></span>}
     </button>
   );

@@ -271,6 +271,7 @@ await shot('46-vazifelerim', memTalebe, '#/vazife', { h: 1100 });
 await shot('47-ders-ekle', memBaskan, '#/y/program/yeni', { mode: 'yonetim' });
 await shot('48-program-koyu', memTalebe, '#/program', { dark: true });
 await shot('49-hatim', memTalebe, '#/hatim/' + HID, { full: true });
+await shot('131-hatim-harita', memTalebe, '#/hatim/' + HID, { act: async (p) => { await p.waitForTimeout(600); await p.locator('.cuz-grid').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); } });
 await shot('50-hatim-takas', memTalebe, '#/hatim/' + HID, { h: 1100, act: async (p) => { await p.click('text=Takas et veya bırak'); await p.waitForTimeout(300); } });
 await shot('51-hatim-sayfa', memTalebe, '#/hatim/' + HID, { act: async (p) => { await p.click('text=Sayfa gir'); await p.waitForTimeout(300); } });
 await shot('52-hatim-takip', memBaskan, '#/y/hatim/' + HID, { mode: 'yonetim', full: true });

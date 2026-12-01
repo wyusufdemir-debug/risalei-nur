@@ -1,6 +1,6 @@
 @font-face { font-family: 'Scheherazade New'; src: url('../fonts/ScheherazadeNew-Regular.woff') format('woff'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+25CC; }
 :root {
-  --bg: #F3F5F1; --card: #FFFFFF; --text: #14231C; --muted: #55635B; --line: #E3E8E2; --line2: #EEF1EC;
+  --bg: #F4F4EE; --card: #FFFFFF; --text: #14231C; --muted: #55635B; --line: #E3E8E2; --line2: #EEF1EC;
   --green: #1E6A4E; --green-d: #164E3A; --green-l: #DCEEE3; --btn: #1E6A4E;
   --gold: #E3B04B; --gold-l: #F7EBCF; --gold-t: #3D2A05; --gold-t2: #7A5410;
   --blue: #2F5F8A; --blue-l: #E2ECF5; --blue-t: #1C3349;
@@ -725,3 +725,137 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .vk-next-t b { white-space: nowrap; }
 .vk-hero.fold .vk-next-t b { font-size: 1.35rem; }
 .vk-hero.fold .vk-left b { font-size: 1.6rem; }
+
+/* ===================== Mihrab ve geometri (tasarım dili, 1 Aralık 2026) =====================
+   Kemer: ana kartların üstü mihrap gibi; sekiz köşeli yıldız: ilerleme, süs, + düğmesi, cüz haritası;
+   girih: yalnızca koyu yeşil blokların içinde, çok silik; başlık ve büyük rakamlar Noto Serif. */
+@font-face { font-family: 'Noto Serif'; src: url('../fonts/NotoSerif-400.woff') format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Noto Serif'; src: url('../fonts/NotoSerif-600.woff') format('woff'); font-weight: 500 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Noto Serif'; src: url('../fonts/NotoSerif-Italic.woff') format('woff'); font-weight: 400; font-style: italic; font-display: swap; }
+:root {
+  --serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --girih: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpolygon points='14,5 16.6,7.6 20.4,7.6 20.4,11.4 23,14 20.4,16.6 20.4,20.4 16.6,20.4 14,23 11.4,20.4 7.6,20.4 7.6,16.6 5,14 7.6,11.4 7.6,7.6 11.4,7.6' fill='none' stroke='white' stroke-opacity='.09'/%3E%3C/svg%3E");
+  --star-clip: polygon(50% 0%, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0% 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%);
+}
+
+/* Yazı: başlıklar ve büyük rakamlar */
+.hdr-t h1, .hello h1, .sheet-h h2, .brand h1, .h2:not(.rd-h), .shelf-h, .oz h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.005em; }
+.hdr-t h1 { font-size: 1.35rem; }
+.hello h1 { font-size: 1.25rem; }
+.sheet-h h2 { font-size: 1.3rem; }
+.hero-num, .tile-num, .ring-in b, .stats3 b, .mini b, .big-n, .vk-left b, .vk-next-t b, .kb-big, .kb-2 b, .kb-sun b, .dg-t b, .quote p, .bigcode, .stepper b { font-family: var(--serif); font-weight: 600; }
+.quote p { font-style: italic; font-weight: 400; }
+
+/* Bölüm başlığı: yıldızlı */
+.h2:not(.rd-h) { display: flex; align-items: center; gap: 8px; font-size: 1.0625rem; }
+.h2:not(.rd-h)::before { content: ''; width: 12px; height: 12px; flex-shrink: 0; background: var(--gold); clip-path: var(--star-clip); }
+.orn { display: flex; align-items: center; gap: 8px; width: 100%; }
+.orn i { flex: 1; height: 1px; background: color-mix(in srgb, var(--gold) 55%, transparent); }
+.orn span { font-size: .6875rem; letter-spacing: .16em; font-weight: 800; color: var(--gold-t2); text-transform: uppercase; }
+
+/* Kemerli kartlar ve düğmeler */
+.hero { position: relative; overflow: hidden; background: var(--girih), #1E6A4E; border-radius: 64px 64px 24px 24px; padding-top: 22px; }
+[data-theme="dark"] .hero { background: var(--girih), #17523D; }
+.hero.mihrab { border-radius: 180px 180px 28px 28px; flex-direction: column; align-items: center; text-align: center; padding: 28px 18px 16px; gap: 10px; }
+.card.tile { border-radius: 22px 22px 14px 14px; }
+.row-ic { border-radius: 20px 20px 8px 8px; }
+.btn-lg, .btn-gold { border-radius: 26px 26px 14px 14px; }
+.sheet { border-radius: 40px 40px 0 0; padding-top: 10px; }
+.sheet::before { content: ''; display: block; width: 12px; height: 12px; margin: 0 auto 6px; background: var(--gold); clip-path: var(--star-clip); box-shadow: none; }
+.quote { background: #FBF6EA; border: 1px solid #EADBB8; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 18px 14px; }
+[data-theme="dark"] .quote { background: var(--gold-l); border-color: #4A3C1B; }
+.quote p { font-size: 1.125rem; margin: 4px 0 0; }
+.band.gold { border-radius: 26px 26px 14px 14px; }
+
+/* + düğmesi: sekiz köşeli yıldız */
+.fab { background: none; border: 0; box-shadow: none; width: 66px; height: 66px; margin-top: -32px; color: var(--gold); position: relative; border-radius: 0; filter: drop-shadow(0 6px 10px rgba(30,106,78,.28)); }
+.fab::before { content: ''; position: absolute; inset: 0; background: var(--card); clip-path: var(--star-clip); }
+.fab::after { content: ''; position: absolute; inset: 4px; background: var(--btn); clip-path: var(--star-clip); }
+.fab svg { position: relative; z-index: 1; stroke-width: 2.6; }
+.fab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Halka yerine yıldız */
+.ring-in b { font-size: 1.35rem; }
+.hero .ring-in b { color: #fff; }
+.hero.mihrab .hero-k { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--gold); }
+.hero.mihrab .ring-in b { font-size: 2.6rem; line-height: 1; }
+.hero.mihrab .ring-in small { font-size: .8125rem; }
+.hero-msg { margin: 0; font-size: .9375rem; color: #E4F2EA; }
+.hero-acts { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.hero-acts .btn-gold { min-height: 46px; padding: 0 18px; }
+.hero-acts .quick-add { margin: 0; }
+.hero-acts .quick-add button { min-height: 46px; min-width: 46px; border-radius: 12px; }
+.hero.mihrab .hero-link { border-top: 1px solid rgba(255,255,255,.16); padding-top: 8px; align-self: stretch; justify-content: center; }
+.flame { color: var(--gold); }
+
+/* Kitaplık: kemerli kapaklar */
+.cover { border-radius: 48px 48px 8px 8px; padding: 6px; border: 2px solid #C99A3A; background: var(--girih), #1E6A4E; color: #F3DFA8; }
+.cover.lahika { background: var(--girih), #5E1F2A; }
+.cover.kucuk { background: var(--girih), #6E5420; }
+.cover-in { border-radius: 42px 42px 4px 4px; border: 1px solid rgba(227,176,75,.55); padding: 12px 4px 10px; }
+.cover-in b { font-family: var(--serif); font-weight: 600; font-size: .8125rem; color: #fff; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.cover-prog { left: 12px; right: 12px; bottom: 8px; }
+.book-ic, .cuz-n { border-radius: 20px 20px 8px 8px; }
+
+/* Okuma ekranı: kitap yazısı, süslü başlık ve ayraç */
+.rd { font-family: var(--serif); }
+.rd-h.h1, .rd-h.h2 { text-align: center; }
+.rd-h.h1::after, .rd-h.h2::after { content: ''; display: block; width: 10px; height: 10px; margin: .45em auto 0; background: var(--gold); clip-path: var(--star-clip); }
+.rd-sep { border: 0; height: 12px; width: 62%; margin: 1.4em auto; position: relative; overflow: visible;
+  background: linear-gradient(var(--gold), var(--gold)) left center / 42% 1px no-repeat, linear-gradient(var(--gold), var(--gold)) right center / 42% 1px no-repeat; opacity: .8; }
+.rd-sep::after { content: ''; position: absolute; left: 50%; top: 0; width: 12px; height: 12px; margin-left: -6px; background: var(--gold); clip-path: var(--star-clip); }
+.fn-box { border-radius: 34px 34px 18px 18px; }
+.rd-tools .save { border-radius: 24px 24px 12px 12px; }
+
+/* Namaz vakitleri: büyük kemer, girih, kemerli hücreler */
+.vk-hero { background: var(--girih), radial-gradient(120% 80% at 100% 0%, rgba(227,176,75,.14), transparent 55%), linear-gradient(150deg, #1E6A4E 0%, #164E3A 55%, #0F3B2B 100%); }
+.vk-hero::after { display: none; }
+.vk-hero:not(.fold) { border-radius: 180px 180px 28px 28px; padding-top: 30px; }
+.vk-hero:not(.fold) .vk-next { flex-direction: column; text-align: center; gap: 2px; }
+.vk-hero:not(.fold) .vk-ic-big { display: none; }
+.vk-hero:not(.fold) .vk-next-t { align-items: center; }
+.vk-hero:not(.fold) .vk-next-t b { font-size: 1.9rem; }
+.vk-hero:not(.fold) .vk-left b { font-size: 2.1rem; }
+.vk-hero.fold { border-radius: 30px 30px 18px 18px; }
+.vk-hero.fold.open { border-radius: 44px 44px 24px 24px; }
+.vk-cell { border-radius: 24px 24px 10px 10px; }
+.vk-acts button { border-radius: 24px 24px 12px 12px; }
+.vk-ic-big { border-radius: 26px 26px 12px 12px; }
+
+/* Kıble: kadran kemerli yeşil zeminde */
+.kible .kb-dial { background: var(--girih), #164E3A; border-radius: 180px 180px 30px 30px; padding: 44px 16px 20px; width: min(92vw, 380px); }
+.kb-rim { fill: #FBF6EA; stroke: var(--gold); stroke-width: 2; }
+[data-theme="dark"] .kb-rim { fill: #1C2A23; }
+.kb-face { fill: #FFFCF5; }
+[data-theme="dark"] .kb-face { fill: #16231D; }
+.kb-rose { fill: none; stroke: #D9C493; stroke-width: 1.2; }
+.kb-dial.ok .kb-face { fill: #DCEEE3; }
+.kb-info { border-radius: 26px 26px 18px 18px; }
+
+/* Hatim: cüz haritası sekiz köşeli yıldız */
+.cuz { border: 0; border-radius: 0; clip-path: var(--star-clip); background: var(--line); box-shadow: none !important; }
+.cuz::before { content: ''; position: absolute; inset: 2px; clip-path: var(--star-clip); background: var(--card); }
+.cuz > * { position: relative; z-index: 1; }
+.cuz.done { background: var(--green); } .cuz.done::before { background: var(--green); }
+.cuz.reading { background: #9CC7B2; } .cuz.reading::before { background: var(--green-l); }
+.cuz.mine { background: #C99A3A; } .cuz.mine::before { background: var(--gold); }
+.cuz.free { background: #A9B3AC; }
+.cuz-swap { top: 18%; right: 18%; z-index: 2; }
+
+/* Profil ve küçük kutular */
+.stats3 div, .mini { border-radius: 20px 20px 10px 10px; }
+.tile-btn { border-radius: 26px 26px 14px 14px; }
+.pill { border-radius: 999px; }
+/* Akış satırı: tür rengi çubuk yerine küçük yıldız */
+.fi-bar { width: 12px; height: 12px; align-self: center; border-radius: 0; clip-path: var(--star-clip); }
+/* Kendi simgesi olan başlıkta ayrıca yıldız olmasın */
+.h2:not(.rd-h):has(> svg)::before { display: none; }
+.vk-ayet { border-left: 0; padding: 12px 16px; text-align: center; background: #FBF6EA; border: 1px solid #EADBB8; border-radius: 20px; }
+[data-theme="dark"] .vk-ayet { background: var(--gold-l); border-color: #4A3C1B; }
+.vk-ayet p { font-style: italic; }
+.rd-q { border-radius: 0 10px 10px 0; }
+.hdr-t h1 { font-size: clamp(1.1rem, 4.9vw, 1.35rem); line-height: 1.2; }
+.hello h1 { font-size: clamp(1.05rem, 4.7vw, 1.25rem); }
+.msg.unread { border-left: 0; background: color-mix(in srgb, var(--green-l) 55%, var(--card)); }
+.msg.imp { background: color-mix(in srgb, var(--gold-l) 70%, var(--card)); }
+.brand-mark { width: 62px; height: 74px; border-radius: 31px 31px 10px 10px; background: var(--girih), var(--btn); color: var(--gold); border: 2px solid var(--gold); }

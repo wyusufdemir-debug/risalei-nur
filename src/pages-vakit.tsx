@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import { LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunset, LuMoonStar,
   LuChevronLeft, LuChevronRight, LuLocateFixed, LuBellRing, LuInfo, LuSunDim } from 'react-icons/lu';
 import { db } from './lib';
-import { Header, Sheet, Seg, useToast, go, back } from './ui';
+import { Header, Sheet, Seg, useToast, go, back, STAR } from './ui';
 import { useNow, useYer, VakitCard, VPanel } from './core';
 import { usePush } from './pages-kolay';
 import { KINDS, KNAME, Kind, times, hm, nextPrayer, left, dayOf, addDay, dayKey, Day, special, hijriText, HAY, hijri, diniGunler, qibla, yon, sunInQibla,
@@ -294,6 +294,7 @@ export function Kible() {
           <circle cx={C} cy={C} r={122} className="kb-face" />
           {arc && <path d={arc} className="kb-arc" />}
           <g transform={`rotate(${-heading} ${C} ${C})`} style={{ transition: state === 'ok' ? 'transform .12s linear' : undefined }}>
+            <polygon points={STAR} className="kb-rose" transform={`translate(${C} ${C}) scale(1.6) translate(-60 -60)`} />
             {Array.from({ length: 72 }, (_, i) => { const a = i * 5, big = a % 30 === 0, [x1, y1] = pt(a, 120), [x2, y2] = pt(a, big ? 104 : 112); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={big ? 'kb-t big' : 'kb-t'} />; })}
             {(['K', 'D', 'G', 'B'] as const).map((s, i) => { const [x, yy] = pt(i * 90, 90); return <text key={s} x={x} y={yy} className={'kb-l' + (s === 'K' ? ' n' : '')} textAnchor="middle" dominantBaseline="central" transform={`rotate(${heading} ${x} ${yy})`}>{s}</text>; })}
             {(() => { const [x, yy] = pt(q.bearing, 132); return (

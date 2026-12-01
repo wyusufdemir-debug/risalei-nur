@@ -78,18 +78,31 @@ export function Header({ title, sub, onBack, right }: { title: string; sub?: str
   );
 }
 
+// Sekiz köşeli yıldız (Mihrab ve geometri tasarım dili): ilerleme, süs ve düğmelerde
+export const STAR = '60,6 75.8,21.8 98.2,21.8 98.2,44.2 114,60 98.2,75.8 98.2,98.2 75.8,98.2 60,114 44.2,98.2 21.8,98.2 21.8,75.8 6,60 21.8,44.2 21.8,21.8 44.2,21.8';
+export function Star({ size = 14, fill = 'var(--gold)', stroke, sw = 8, className }: { size?: number; fill?: string; stroke?: string; sw?: number; className?: string }) {
+  return <svg className={className} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true"><polygon points={STAR} fill={fill} stroke={stroke || 'none'} strokeWidth={sw} strokeLinejoin="round" /></svg>;
+}
+// Süslü ayraç: çizgi · yıldız · (yazı) · yıldız · çizgi
+export function Orn({ label, className }: { label?: string; className?: string }) {
+  return <div className={'orn' + (className ? ' ' + className : '')} aria-hidden={label ? undefined : true}><i /><Star size={12} />{label && <><span>{label}</span><Star size={12} /></>}<i /></div>;
+}
+// İlerleme: halka yerine sekiz köşeli yıldızın kenarı boyunca dolar
 export function Ring({ value, max, size = 92, stroke = 9, label, sub, light }: { value: number; max: number; size?: number; stroke?: number; label?: string; sub?: string; light?: boolean }) {
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r, p = max > 0 ? Math.min(1, value / max) : 0;
+  const p = max > 0 ? Math.min(1, value / max) : 0, w = (stroke * 120) / size;
   return (
     <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={light ? 'rgba(255,255,255,.22)' : 'var(--line)'} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={light ? 'var(--gold)' : 'var(--green)'} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={`${c * p} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points={STAR} fill={light ? 'rgba(0,0,0,.14)' : 'var(--card)'} stroke={light ? 'rgba(255,255,255,.22)' : 'var(--line)'} strokeWidth={w} strokeLinejoin="round" />
+        {p > 0 && <polygon points={STAR} fill="none" stroke={light ? 'var(--gold)' : 'var(--green)'} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round" pathLength={100} strokeDasharray={`${p * 100} 100`} />}
       </svg>
       <div className="ring-in">{label && <b>{label}</b>}{sub && <small>{sub}</small>}</div>
     </div>
   );
+}
+// Ana sayfa sekmesi için mihrap simgesi
+export function MihrabIcon({ size = 22 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V11a8 8 0 0 1 16 0v10Z" /><path d="M9.5 21v-5a2.5 2.5 0 0 1 5 0v5" /><path d="M12 3V1.5" /></svg>;
 }
 
 export function Bars({ values, target, labels, todayIdx, height = 56, light }: { values: number[]; target?: number; labels?: string[]; todayIdx?: number; height?: number; light?: boolean }) {

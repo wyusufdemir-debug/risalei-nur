@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar } from 'react-icons/lu';
 import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
-import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS } from './ui';
+import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS, Orn, Star } from './ui';
 
 // ---------- Ortak: özet ----------
 export function useSummary() {
@@ -66,26 +66,24 @@ export function Home() {
       <VakitStrip />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
-      <section className="hero">
-        <div className="hero-txt">
-          <span>Bugünkü hedefin</span>
-          <b className="hero-num">{today} <small>/ {t} sayfa</small></b>
-          <p>{left === 0 ? cheerOnce('hedef', sum.today) : `Bugün ${left} sayfa kaldı. Beraber yürüyoruz.`}</p>
+      <section className="hero mihrab" aria-label={`Bugünkü hedefin: ${t} sayfanın ${today} sayfası okundu`}>
+        <span className="hero-k">Bugünkü hedefin</span>
+        <Ring value={today} max={t} light size={148} stroke={6} label={fmtNum(today)} sub={`/ ${t} sayfa`} />
+        <p className="hero-msg">{left === 0 ? cheerOnce('hedef', sum.today) : `Bugün ${left} sayfa kaldı. Beraber yürüyoruz.`}</p>
+        <div className="hero-acts">
           <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={18} /> Okuma ekle</button>
           <div className="quick-add" role="group" aria-label="Kaldığın yerden hızlı ekle">
             {[5, 10, 20].map((n) => <button key={n} onClick={() => quick(n)} aria-label={`Kaldığın yerden ${n} sayfa ekle`}>+{n}</button>)}
-            <span>hızlı ekle</span>
           </div>
-          <button className="hero-link" onClick={() => go(readHref || (sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/oku'))}>
-            <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Külliyatı aç, okumaya başla'}</span><LuChevronRight size={14} />
-          </button>
         </div>
-        <Ring value={today} max={t} light size={104} label={`%${Math.min(100, Math.round((today / t) * 100))}`} />
+        <button className="hero-link" onClick={() => go(readHref || (sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/oku'))}>
+          <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Külliyatı aç, okumaya başla'}</span><LuChevronRight size={14} />
+        </button>
       </section>
 
       {sum.quote && (
         <section className="quote">
-          <span className="quote-k"><LuSparkles size={14} /> Günün Nuru</span>
+          <Orn label="Günün Nuru" />
           <p>“{sum.quote.text}”</p>
           <small>{sum.quote.source}</small>
         </section>
@@ -100,7 +98,7 @@ export function Home() {
         </section>
         <section className="card tile">
           <span className="muted">Devamlılık</span>
-          <b className="tile-num"><LuFlame size={20} className="flame" /> {sum.streak} <small>gün</small></b>
+          <b className="tile-num"><Star size={18} /> {sum.streak} <small>gün</small></b>
           <span className="muted small">En uzun {sum.longest} gün</span>
         </section>
       </div>

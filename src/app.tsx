@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LuHouse, LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
+import { LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
 import { auth, db, getSession, onAuth, queue, store } from './lib';
 import { AppCtx, AddPreset } from './ctx';
-import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook } from './ui';
+import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook, MihrabIcon } from './ui';
 import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
 
 // Ağır ekranlar ihtiyaç anında yüklenir; yeni sürüm yayınlanınca eski parça bulunamazsa sayfa bir kez yenilenir.
@@ -163,7 +163,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
           </>
         ) : (
           <>
-            <Tab to="/" icon={<LuHouse size={22} />} label="Ana sayfa" />
+            <Tab to="/" icon={<MihrabIcon />} label="Ana sayfa" />
             <Tab to="/kulliyat" match={['/kulliyat', '/oku']} icon={<LuBookOpen size={22} />} label="Külliyat" />
             <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
             <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={22} />} label="Program" />
