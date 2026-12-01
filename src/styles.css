@@ -434,3 +434,12 @@ body { transition: background-color .2s ease, color .2s ease; }
 .hello > div:first-child { min-width: 0; }
 [data-font="kucuk"] .tab { font-size: .75rem; }
 [data-font="kucuk"] .bar-col span, [data-font="kucuk"] .tab-badge { font-size: .75rem; }
+.vk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vk { min-height: 54px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+.vk b { font-size: .875rem; }
+.vk small { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1em; }
+.vk.on { background: var(--btn); border-color: var(--btn); color: #fff; }
+.vk.on small { color: #DCEEE3; }
+.grow { flex: 1; min-width: 140px; }
+.warnbox.small { font-size: .8125rem; }
+.okbox > svg, .warnbox > svg, .infobox > svg { flex-shrink: 0; margin-top: 2px; }

@@ -108,7 +108,7 @@ const progAdmin = { today, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', na
     { id: 'l1', name: 'Medrese dersi', kind: 'medrese', weekdays: [2, 4], freq: 'hafta', start: '20:00', end: '21:45', place_address: 'Merkez Medrese', place_detail: '2. kat', place_lat: 39.77, place_lng: 30.52, group_ids: null,
       program: { items: [{ t: "Kur'an-ı Kerim tilaveti", m: 15 }, { t: 'Risale-i Nur dersi', m: 45 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Müzakere', m: 20 }, { t: 'Dua', m: 10 }] }, rsvp: true, rsvp_deadline: '17:00',
       recorder_id: 'u3', recorder: 'Ömer Taş', note: null, duties: ['Çay ve ikram', 'Lahika nöbeti'], duty_ids: ['d1', 'd3'], next: tue, upcoming: [tue, thu, addD(tue, 7), addD(thu, 7)] },
-    { id: 'l2', name: 'Gençlik sohbeti', kind: 'sohbet', weekdays: [7], freq: 'iki', start: '14:00', end: '15:20', place_address: 'Üniversite Dershanesi', place_detail: null, place_lat: null, place_lng: null, group_ids: ['g2'],
+    { id: 'l2', name: 'Gençlik sohbeti', kind: 'sohbet', weekdays: [7], freq: 'iki', vakit: 'ikindi', vakit_offset: 30, when: 'ikindiden 30 dk sonra', start: '15:50', end: '15:20', place_address: 'Üniversite Dershanesi', place_detail: null, place_lat: null, place_lng: null, group_ids: ['g2'],
       program: { items: [{ t: 'Sohbet', m: 60 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Dua', m: 5 }] }, rsvp: true, rsvp_deadline: null, recorder_id: null, recorder: null, note: null, duties: [], duty_ids: [], next: addD(today, 16), upcoming: [addD(today, 16)] }],
   exceptions: [{ lesson_id: 'l1', lesson: 'Medrese dersi', date: thu, kind: 'iptal', title: null, note: 'Kandil programı dershanede', start: null, place_address: null, program: null }],
   home: [{ id: 'd4', name: 'Ev dersi', program: evProgram, rsvp_deadline: '17:00', next: { id: 's11', date: fri, host: 'Hasan Kaya' }, hosts: 6 }] };
@@ -180,6 +180,7 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.endsWith('/rpc/vakitler')) return json({ ok: true, own: true, city: 'Eskişehir', date: today, imsak: '06:24', gunes: '07:53', ogle: '12:52', ikindi: '15:20', aksam: '17:41', yatsi: '19:05' });
     if (p.endsWith('/rpc/lesson_event')) { const b = JSON.parse(route.request().postData()); return json(lessonEvent(mem, b.p_lesson, b.p_date)); }
     if (p.endsWith('/rpc/lesson_log_save')) return json({ id: 'x', logged: 3 });
     if (p.includes('/rpc/lesson_')) return json(null);
@@ -302,6 +303,8 @@ await shot('83-profil-gorunum', memTalebe, '#/profil', { act: async (p) => { awa
 await shot('84-panel-koyu', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.look-btn'); await p.waitForTimeout(400); } });
 await shot('85-talebeler-koyu', memBaskan, '#/y/talebeler', { mode: 'yonetim', store: { nt_theme: 'dark' } });
 await shot('86-anahtar-gecis', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.mode-sw >> text=Kendi sayfam'); await p.waitForTimeout(500); } });
+await shot('87-ders-vakit', memBaskan, '#/y/program', { mode: 'yonetim', h: 1300, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.click('text=Namaz vaktine göre'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.vk-grid')?.scrollIntoView({ block: 'start' })); await p.waitForTimeout(200); } });
+await shot('88-program-yonetim-vakit', memBaskan, '#/y/program', { mode: 'yonetim' });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

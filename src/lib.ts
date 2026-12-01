@@ -255,6 +255,7 @@ export const db = {
   pushPrefs: (p: { daily?: boolean; quiet?: boolean } = {}) => rpc('push_prefs', { p }),
   programAdmin: () => rpc('program_admin'),
   lessonSave: (id: string | null, p: any) => rpc('lesson_save', { p_id: id, p }),
+  vakitler: (lat?: number | null, lng?: number | null, date?: string | null) => rpc('vakitler', { p_date: date || null, p_lat: lat ?? null, p_lng: lng ?? null }),
   lessonRemove: (id: string) => rpc('lesson_remove', { p_id: id }),
   lessonEvent: (id: string, date: string) => rpc('lesson_event', { p_lesson: id, p_date: date }),
   lessonRsvp: (id: string, date: string, status: 'geliyor' | 'gelmiyor', guests: number) => rpc('lesson_rsvp', { p_lesson: id, p_date: date, p_status: status, p_guests: guests }),

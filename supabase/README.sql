@@ -11,3 +11,6 @@
 --          statement trigger 'inbox_push_t' ile edge function 'push'a gider; akşam 20:30 okuma hatırlatması cron 'nur-takip-aksam-hatirlat').
 --          VAPID anahtarları edge function içinde üretildi (action 'init'), veritabanında duruyor; dışarı çıkmadı.
 --          kurulum_durumu: setup_status() (grup yöneticisi panelindeki İlk adımlar).
+-- Aşama 7: asama7_vakit.sql (namaz vaktine bağlı ders saati: lessons.vakit + vakit_offset; city_coords 81 il;
+--          vakit_utc/vakit_at Diyanet yöntemi, Diyanet tablolarıyla ±2 dk; lesson_start(l, tarih) 5 dakikaya yukarı yuvarlar;
+--          lesson_when metni; vakitler() RPC; lesson_save/lesson_event/lesson_remind_tomorrow/program_feed/program_admin yamalandı).

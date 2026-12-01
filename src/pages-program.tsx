@@ -253,6 +253,18 @@ function LessonRsvp({ e, done }: { e: any; done: () => void }) {
   );
 }
 
+// ---------- Namaz vakti ----------
+const VAKITS: [string, string][] = [['imsak', 'İmsak'], ['gunes', 'Güneş'], ['ogle', 'Öğle'], ['ikindi', 'İkindi'], ['aksam', 'Akşam'], ['yatsi', 'Yatsı']];
+const VNAME: Record<string, string> = { imsak: 'imsak', gunes: 'güneş', ogle: 'öğle', ikindi: 'ikindi', aksam: 'akşam', yatsi: 'yatsı' };
+const VFROM: Record<string, string> = { imsak: 'İmsaktan', gunes: 'Güneş doğuşundan', ogle: 'Öğleden', ikindi: 'İkindiden', aksam: 'Akşamdan', yatsi: 'Yatsıdan' };
+const vakitWhen = (k: string, off: number) => (off === 0 ? `${VNAME[k][0].toLocaleUpperCase('tr')}${VNAME[k].slice(1)} vaktinde` : `${VFROM[k]} ${Math.abs(off)} dk ${off > 0 ? 'sonra' : 'önce'}`);
+function addCeil5(hhmm: string, d: number) {
+  const [h, m] = (hhmm || '00:00').split(':').map(Number);
+  let t = Math.ceil((h * 60 + m + d) / 5) * 5; t = ((t % 1440) + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+const cap = (s: string) => (s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : s);
+
 // ---------- Ders sayfası ----------
 export function DersSayfasi({ id, date }: { id: string; date: string }) {
   const { bump, refresh } = useApp();
@@ -268,7 +280,7 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
   const r = e.rsvp;
   const total = r.coming + r.guests;
   const title = x?.kind === 'ozel' && x.title ? x.title : e.name;
-  const sched = `${dayList(e.weekdays)}${e.freq !== 'hafta' ? ' · ' + FREQ[e.freq].toLocaleLowerCase('tr') : ''} · ${e.default_start}`;
+  const sched = `${dayList(e.weekdays)}${e.freq !== 'hafta' ? ' · ' + FREQ[e.freq].toLocaleLowerCase('tr') : ''} · ${e.vakit ? e.when : e.default_start}`;
   return (
     <div className="page">
       <Header title={title} sub={sched} onBack={() => back('/program')} />
@@ -458,7 +470,7 @@ export function ProgramYonetim({ open }: { open?: string }) {
             {o.lessons.map((l: any) => (
               <button key={l.id} className="fi" onClick={() => setSheet({ kind: 'lesson', l })}>
                 <i className="fi-bar" style={{ background: KIND_C[l.kind] }} aria-hidden="true" />
-                <span className="row-t"><b>{l.name}</b><span className="muted small">{dayList(l.weekdays)}{l.freq !== 'hafta' ? ' · ' + FREQ[l.freq].toLocaleLowerCase('tr') : ''} · {l.start}–{l.end}{l.duties.length ? ' · ' + l.duties.join(', ') + ' bağlı' : ''}</span>
+                <span className="row-t"><b>{l.name}</b><span className="muted small">{dayList(l.weekdays)}{l.freq !== 'hafta' ? ' · ' + FREQ[l.freq].toLocaleLowerCase('tr') : ''} · {l.vakit ? `${cap(l.when)} (bugün ${l.start})` : `${l.start}–${l.end}`}{l.duties.length ? ' · ' + l.duties.join(', ') + ' bağlı' : ''}</span>
                   <span className="muted small">{(l.group_ids || []).length ? o.groups.filter((g: any) => l.group_ids.includes(g.id)).map((g: any) => g.name).join(', ') : 'Tüm vakıf'}{l.recorder ? ` · kayıt: ${l.recorder}` : ''}</span></span>
                 <LuPencil size={16} />
               </button>
@@ -545,6 +557,10 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
   const [days, setDays] = useState<number[]>(l.weekdays || []);
   const [freq, setFreq] = useState<'hafta' | 'iki' | 'ay'>(l.freq || 'hafta');
   const [start, setStart] = useState<string>(l.start || '20:00');
+  const [tmode, setTMode] = useState<'saat' | 'vakit'>(l.vakit ? 'vakit' : 'saat');
+  const [vakit, setVakit] = useState<string>(l.vakit || 'yatsi');
+  const [offMin, setOffMin] = useState<number>(Math.abs(l.vakit_offset ?? 15));
+  const [dir, setDir] = useState<'sonra' | 'once'>((l.vakit_offset ?? 15) < 0 ? 'once' : 'sonra');
   const [addr, setAddr] = useState<string>(l.place_address || '');
   const [det, setDet] = useState<string>(l.place_detail || '');
   const [lat, setLat] = useState<number | null>(l.place_lat ?? null);
@@ -559,7 +575,11 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
   const [duties, setDuties] = useState<string[]>(linkedBefore);
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
-  const ok = name.trim() && days.length > 0 && programOk(start, list);
+  const vk = useAsync(() => (tmode === 'vakit' ? db.vakitler(lat, lng).catch(() => null) : Promise.resolve(null)), [tmode, lat, lng]);
+  const offset = dir === 'once' ? -offMin : offMin;
+  const vStart = tmode === 'vakit' && vk.data?.ok ? addCeil5(vk.data[vakit], offset) : null;
+  const effStart = tmode === 'vakit' ? (vStart || start) : start;
+  const ok = name.trim() && days.length > 0 && programOk(effStart, list);
   const locate = () => {
     if (!navigator.geolocation) return toast({ text: 'Bu cihaz konum vermiyor.' });
     setLocating(true);
@@ -571,7 +591,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
   const save = async (announce: boolean) => {
     setBusy(true);
     try {
-      const id = await db.lessonSave(l.id || null, { name: name.trim(), kind, weekdays: days, freq, start, place_address: addr, place_detail: det, place_lat: lat, place_lng: lng,
+      const id = await db.lessonSave(l.id || null, { name: name.trim(), kind, weekdays: days, freq, start: effStart, vakit: tmode === 'vakit' ? vakit : '', vakit_offset: tmode === 'vakit' ? offset : 0, place_address: addr, place_detail: det, place_lat: lat, place_lng: lng,
         group_ids: groups, program: { items: cleanProgram(list) }, rsvp, rsvp_deadline: rsvp ? deadline : '', recorder_id: rec, note, announce });
       for (const d of o.duties) {
         const want = duties.includes(d.id), had = linkedBefore.includes(d.id);
@@ -594,8 +614,24 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
       ))}</div>
       <Seg label="Sıklık" items={[['hafta', 'Her hafta'], ['iki', 'İki haftada'], ['ay', 'Ayda bir']]} value={freq} set={setFreq} />
       {days.length > 0 && <span className="muted small">{FREQ[freq]} {dayList(days)}{freq === 'ay' ? ' (ayın ilk haftası)' : ''}</span>}
-      <label className="lbl" htmlFor="lst">Başlangıç</label>
-      <input id="lst" type="time" className="inp" value={start} onChange={(e) => setStart(e.target.value)} />
+      <span className="lbl">Başlangıç</span>
+      <Seg label="Başlangıç" items={[['saat', 'Belli bir saatte'], ['vakit', 'Namaz vaktine göre']]} value={tmode} set={setTMode} />
+      {tmode === 'saat' ? (
+        <input id="lst" type="time" aria-label="Başlangıç saati" className="inp" value={start} onChange={(e) => setStart(e.target.value)} />
+      ) : (<>
+        <div className="vk-grid" role="group" aria-label="Hangi vakit">
+          {VAKITS.map(([k, n]) => (
+            <button key={k} className={'vk' + (vakit === k ? ' on' : '')} aria-pressed={vakit === k} onClick={() => setVakit(k)}><b>{n}</b><small>{vk.data?.ok ? vk.data[k] : ' '}</small></button>
+          ))}
+        </div>
+        <div className="row-gap wrap"><Stepper value={offMin} set={setOffMin} step={5} min={0} max={180} unit="dk" />
+          <div className="grow"><Seg label="Önce mi sonra mı" items={[['sonra', 'sonra'], ['once', 'önce']]} value={dir} set={setDir} /></div></div>
+        {vk.data?.ok ? (
+          <div className="okbox small"><LuClock size={16} /><span><b>{vakitWhen(vakit, offset)}</b> · bugün {VNAME[vakit]} {vk.data[vakit]}, ders <b>{vStart}</b>. Saat her gün vakte göre kendiliğinden değişir; 5 dakikaya yuvarlanır. {vk.data.own ? 'Dersin konumuna göre hesaplanır.' : `${vk.data.city} vakitlerine göre; konum eklersen o yere göre hesaplanır.`}</span></div>
+        ) : vk.loading ? null : (
+          <div className="warnbox small"><span>Vakitleri hesaplamak için vakfın şehrini seç (Vakıf ayarları) ya da aşağıdan dersin konumunu ekle.</span></div>
+        )}
+      </>)}
 
       <span className="lbl">Nerede?</span>
       <input className="inp" aria-label="Adres" maxLength={200} placeholder="Örnek: Merkez Medrese, Yunus Emre Mah. Gül Sk. 5" value={addr} onChange={(e) => setAddr(e.target.value)} />
@@ -613,7 +649,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
       </>)}
 
       <span className="lbl">Program akışı</span>
-      <ProgramEditor start={start} list={list} setList={setList} />
+      <ProgramEditor start={effStart} list={list} setList={setList} />
 
       {o.duties.length > 0 && (<>
         <span className="lbl">Bu derse bağlı vazifeler</span>
