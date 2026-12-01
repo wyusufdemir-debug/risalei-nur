@@ -1,0 +1,3 @@
+# Lügatte ek atılarak yanlış eşleşen güncel kelimeler. Sonu * olan bu harflerle başlayan her biçimi dışlar.
+ziyade* ziyan* ziyaret* hazine* mesela mesele* saniye* dakika* verdi* hafiza* fazla* hisse* sabika* sarki* hasan* leyla* bakis* bakin* bakiniz
+nursi* arzu* secere* zamin zehra* sureten adliye* yakinda

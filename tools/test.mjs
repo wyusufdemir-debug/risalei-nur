@@ -180,6 +180,8 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.endsWith('/rpc/lugat_list')) return json(mem.role === 'baskan' ? { hikmet: 'gaye ve fayda gözetme; her şeyin bir maksatla yaratılması' } : {});
+    if (p.endsWith('/rpc/lugat_save')) { const b = JSON.parse(route.request().postData()); return json({ [b.p_kelime]: b.p_anlam }); }
     if (p.endsWith('/rpc/my_data_export')) return json({ uygulama: 'Nur Takip', okumalar: [] });
     if (p.endsWith('/rpc/delete_my_account')) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'Vakfın tek grup yöneticisi sensin. Önce Talebeler ekranından bir kardeşi grup yöneticisi yap, sonra hesabını sil.' }) });
     if (p.endsWith('/rpc/vakitler')) return json({ ok: true, own: true, city: 'Eskişehir', date: today, imsak: '06:24', gunes: '07:53', ogle: '12:52', ikindi: '15:20', aksam: '17:41', yatsi: '19:05' });
@@ -331,6 +333,22 @@ await shot('107-kitapta-ara', memTalebe, '#/oku/1', { act: async (p) => { await 
 await shot('108-isaretler', memTalebe, '#/oku/isaretler', { store: { nt_isaretler: [{ id: 'm1', b: 1, s: 10, i: 40, name: 'Onuncu Söz · Dokuzuncu Suret', at: 1, ex: 'Şimdi gel! Bu dairelerin ve cemaatlerin' }] } });
 await shot('109-oku-gece', memTalebe, '#/oku/7/4', { store: { nt_oku_ayar: { zemin: 'gece', size: 1.06, lh: 'normal', font: 'kitap' } }, act: async (p) => { await p.waitForTimeout(600); } });
 await shot('110-hasiye-kutu', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); await p.locator('.fn-ref').first().scrollIntoViewIfNeeded(); await p.locator('.fn-ref').first().click(); await p.waitForTimeout(400); console.log('scroll after', await p.evaluate(() => window.scrollY)); } });
+// Lügat: metindeki bir kelimeye dokun (koordinatı DOM'dan bulunur)
+const tapWord = (re) => async (p) => {
+  await p.waitForTimeout(700);
+  const pt = await p.evaluate((src) => {
+    const re = new RegExp(src, 'u'); const w = document.createTreeWalker(document.querySelector('.rd'), NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const m = re.exec(n.textContent); if (!m || n.parentElement.closest('.rd-ari,.rd-ar,button')) continue;
+      const r = document.createRange(); r.setStart(n, m.index + 1); r.setEnd(n, m.index + 2); n.parentElement.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: m[0] }; }
+    return null; }, re.source);
+  console.log('kelime', pt); await p.waitForTimeout(300); if (pt) await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(400);
+};
+await shot('112-lugat-kelime', memTalebe, '#/oku/1/10', { act: tapWord(/kâinatın/) });
+await shot('113-lugat-ekli', memTalebe, '#/oku/1/10', { act: tapWord(/hikmetiyle|hikmeti/) });
+await shot('114-meal-blok', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); const el = p.locator('.rd-ar[data-i="3"]'); await el.scrollIntoViewIfNeeded(); await el.click(); await p.waitForTimeout(700); } });
+await shot('115-meal-satirici', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); const k = await p.evaluate(() => { const s = window.__sec; return null; }); const el = p.locator('.rd p:not(.rd-ar) .rd-ari').first(); await el.scrollIntoViewIfNeeded(); await el.click(); await p.waitForTimeout(700); } });
+await shot('116-lugat-yonetici', memBaskan, '#/oku/1/10', { act: async (p) => { await tapWord(/hikmet/)(p); await p.locator('.tip-box .link').click(); await p.waitForTimeout(400); } });
+await shot('117-lugat-gece', memTalebe, '#/oku/1/10', { store: { nt_oku_ayar: { zemin: 'gece' } }, act: tapWord(/kudret/) });
 await shot('111-hasiye-uzun', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); await p.locator('.fn-ref').nth(1).scrollIntoViewIfNeeded(); await p.locator('.fn-ref').nth(1).click(); await p.waitForTimeout(400); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();

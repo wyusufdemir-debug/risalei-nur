@@ -1,7 +1,7 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
 const CACHE = 'nur-takip-__VERSION__';
 const ASSETS = __ASSETS__;
-const KCACHE = 'nur-takip-kulliyat-3'; // metinler güncellenirse numarayı artır
+const KCACHE = 'nur-takip-kulliyat-4'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin === location.origin && (url.pathname.includes('/kulliyat/') || url.pathname.includes('/fonts/'))) {
     // içindekiler: önce internet; bölüm metinleri: önce telefondaki kopya
-    const netFirst = url.pathname.endsWith('index.json');
+    const netFirst = url.pathname.endsWith('index.json') || url.pathname.endsWith('lugat.json');
     e.respondWith(caches.open(KCACHE).then((c) => (netFirst
       ? fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => c.match(req))
       : c.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })))));

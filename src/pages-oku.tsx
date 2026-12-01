@@ -8,9 +8,12 @@ import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Loading, Empty, Progress, useToast, go, back } from './ui';
 import { useKulliyat, textFor, readPos, lastRead } from './core';
 import { useBooks, bumpCache } from './pages-talebe';
+import { loadLugat, refreshFixes, saveFix, lookupWord, wordAt, ayetler, Word, Ayet, MEAL_SOURCE } from './lugat';
 
 const SOURCE = 'Metin: Diyanet İşleri Başkanlığı asıl nüsha · Hizmet Vakfı';
-type Sec = { t: string; b: [string, string][]; n: [string, string][] };
+type Sec = { t: string; b: [string, string][]; n: [string, string][]; r?: Record<string, [number, number][]> };
+// Altta açılan bilgi kutusu: kelimenin anlamı ya da Arapça ibarenin meali
+type Tip = { k: 'w'; w: Word } | { k: 'm'; text: string; list: Ayet[] | null; none?: boolean; err?: string } | null;
 
 // ---------- Yardımcılar ----------
 // Harf harf sadeleştir (büyük/küçük ve şapka farkı gözetmez); uzunluk korunur, böylece eşleşmenin yeri bulunur
@@ -28,24 +31,29 @@ async function loadSec(b: number, s: number): Promise<Sec> {
 type Mark = { id: string; b: number; s: number; i: number; name: string; at: number; ex: string };
 const marks = (): Mark[] => store.get('nt_isaretler') || [];
 const setMarks = (m: Mark[]) => store.set('nt_isaretler', m);
-type Prefs = { size: number; lh: 'dar' | 'normal' | 'genis'; font: 'sade' | 'kitap'; zemin: 'uygulama' | 'sepya' | 'gece' };
-const prefs = (): Prefs => ({ size: 1.06, lh: 'normal', font: 'kitap', zemin: 'uygulama', ...(store.get('nt_oku_ayar') || {}) });
+type Prefs = { size: number; lh: 'dar' | 'normal' | 'genis'; font: 'sade' | 'kitap'; zemin: 'uygulama' | 'sepya' | 'gece'; lugat: boolean };
+const prefs = (): Prefs => ({ size: 1.06, lh: 'normal', font: 'kitap', zemin: 'uygulama', lugat: true, ...(store.get('nt_oku_ayar') || {}) });
 const recent = (): number[] => store.get('nt_oku_recent') || [];
 const LH = { dar: 1.6, normal: 1.85, genis: 2.1 };
 const SPEEDS = [14, 22, 32, 46, 64];
+const lfoldEq = (a: string, b: string) => fold(a) === fold(b);
 
 // Satır içi: **kalın**, ⁅Arapça⁆, [^n] hâşiye; aranan kelime işaretlenir
 function Rich({ t, q, onNote, act }: { t: string; q: string; onNote: (n: string) => void; act?: string | null }) {
   const parts = t.split(/(\*\*[^*]+\*\*|⟪[^⟫]*⟫|⁅[^⁆]*⁆|\[\^\w+\])/g);
   return <>{parts.map((p, i) => {
     if (!p) return null;
-    if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <b key={i}><Hit t={p.slice(2, -2)} q={q} /></b>;
-    if (p.startsWith('⟪')) return <i key={i}><Hit t={p.slice(1, -1)} q={q} /></i>;
+    if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <b key={i}><Inner t={p.slice(2, -2)} q={q} /></b>;
+    if (p.startsWith('⟪')) return <i key={i}><Inner t={p.slice(1, -1)} q={q} /></i>;
     if (p.startsWith('⁅')) return <span key={i} className="rd-ari" dir="rtl" lang="ar">{p.slice(1, -1)}</span>;
     const fn = p.match(/^\[\^(\w+)\]$/);
     if (fn) return <sup key={i}><button className={'fn-ref' + (act === fn[1] ? ' on' : '')} aria-label={`Hâşiye ${fn[1]}`} aria-expanded={act === fn[1]} onClick={(e) => { e.stopPropagation(); onNote(fn[1]); }}>*{fn[1]}</button></sup>;
     return <Hit key={i} t={p} q={q} />;
   })}</>;
+}
+// Kalın/italik içindeki Arapça da dokunulabilir (meal) olsun
+function Inner({ t, q }: { t: string; q: string }) {
+  return <>{t.split(/(⁅[^⁆]*⁆)/g).map((p, i) => !p ? null : p.startsWith('⁅') ? <span key={i} className="rd-ari" dir="rtl" lang="ar">{p.slice(1, -1)}</span> : <Hit key={i} t={p} q={q} />)}</>;
 }
 function Hit({ t, q }: { t: string; q: string }) {
   if (!q) return <>{t}</>;
@@ -247,6 +255,10 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const [mName, setMName] = useState('');
   const [fn, setFn] = useState<string | null>(null);   // açık hâşiye
   const [fnFull, setFnFull] = useState(false);
+  const [tip, setTip] = useState<Tip>(null);
+  const [fixOpen, setFixOpen] = useState(false);
+  const [fixText, setFixText] = useState('');
+  const [fixBusy, setFixBusy] = useState(false);
   const startRef = useRef(0), maxRef = useRef(0), lastY = useRef(0), jumpK = useRef<number | null>(null);
   const art = useRef<HTMLElement>(null);
   const fq = fold(q.trim()).length >= 2 ? fold(q.trim()) : '';
@@ -266,7 +278,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
   useEffect(() => () => { document.documentElement.dataset.reader = ''; }, []);
 
   useEffect(() => {
-    setSec(null); setErr(null); setQ(''); setSearching(false); setSpeed(0); setFn(null);
+    setSec(null); setErr(null); setQ(''); setSearching(false); setSpeed(0); setFn(null); setTip(null);
     loadSec(b, s).then(setSec).catch(() => setErr(navigator.onLine ? 'Metin yüklenemedi.' : 'İnternet yok. Daha önce açtığın bölümler internetsiz de açılır.'));
     const r = recent().filter((x) => x !== b); r.unshift(b); store.set('nt_oku_recent', r.slice(0, 8));
   }, [b, s]);
@@ -333,8 +345,50 @@ export function Oku({ b, s }: { b: number; s: number }) {
   }, [speed]);
 
   // Hâşiye: sayfa yerinde kalır, altta kutu açılır
-  const note = (n: string) => { setFnFull(false); setFn(n); };
-  useEffect(() => { if (!fn) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setFn(null); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [fn]);
+  const note = (n: string) => { setFnFull(false); setTip(null); setFn(n); };
+  useEffect(() => { if (!fn && !tip) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setFn(null); setTip(null); } }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [fn, tip]);
+  useEffect(() => { loadLugat(); refreshFixes(); }, []);
+
+  // Metne dokunma: Arapça ibare → meal; eski kelime → lügat; başka yer → araç çubuğu / kutuyu kapat
+  const openMeal = async (el: HTMLElement) => {
+    let key: string | null = null;
+    if (el.classList.contains('rd-ar')) key = el.dataset.i || null;
+    else {
+      const box = el.closest<HTMLElement>('[data-i],[data-n]');
+      if (box) { const k = [...box.querySelectorAll('.rd-ari')].indexOf(el); key = box.dataset.n != null ? `n${box.dataset.n}.${k}` : `${box.dataset.i}.${k}`; }
+    }
+    const refs = key && sec?.r?.[key];
+    const text = (el.textContent || '').trim();
+    setFn(null);
+    if (!refs) { setTip({ k: 'm', text, list: null, none: true }); return; }
+    setTip({ k: 'm', text, list: null });
+    try { const list = await ayetler(refs); setTip((t) => (t && t.k === 'm' && t.text === text ? { ...t, list } : t)); }
+    catch { setTip((t) => (t && t.k === 'm' && t.text === text ? { ...t, err: navigator.onLine ? 'Meal yüklenemedi.' : 'İnternet yok; meal açılamadı.' } : t)); }
+  };
+  const onTap = (e: { target: EventTarget; clientX: number; clientY: number }) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('button')) return;
+    const ar = t.closest<HTMLElement>('.rd-ari, .rd-ar');
+    if (ar) { openMeal(ar); return; }
+    if (pf.lugat && !(window.getSelection()?.toString() || '').trim()) {
+      const w = wordAt(e.clientX, e.clientY); const hit = w && lookupWord(w);
+      if (hit) { setFn(null); setTip({ k: 'w', w: hit }); return; }
+    }
+    if (tip) setTip(null); else if (fn) setFn(null); else setBar(true);
+  };
+  const isBaskan = mem.role === 'baskan';
+  const openFix = () => { if (tip?.k !== 'w') return; setFixText(tip.w.mean); setFixOpen(true); };
+  const doFix = async (text: string) => {
+    if (tip?.k !== 'w') return;
+    setFixBusy(true);
+    try {
+      await saveFix(tip.w.key, text.trim());
+      const again = lookupWord(tip.w.tapped);
+      setTip(again ? { k: 'w', w: again } : null); setFixOpen(false);
+      toast({ text: text.trim() ? 'Anlam kaydedildi · vakıftaki herkes bunu görür' : 'Taslak anlama dönüldü' });
+    } catch (e: any) { toast({ text: e.message }); }
+    setFixBusy(false);
+  };
   const heads = useMemo(() => (sec ? sec.b.map(([k, t], i) => ({ k, t, i })).filter((x) => x.k === 'h1' || x.k === 'h2' || x.k === 'h3') : []), [sec]);
   const jump = (i: number) => { setPanel(null); requestAnimationFrame(() => { art.current?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); }); };
   const visibleBlock = () => { const el = art.current; if (!el) return 0; for (const n of el.querySelectorAll<HTMLElement>('[data-i]')) if (n.getBoundingClientRect().bottom > 130) return Number(n.dataset.i); return 0; };
@@ -375,7 +429,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
       {topBar && <div className={'rd-top' + (bar ? '' : ' up')} aria-hidden="true"><span className="rd-top-t"><b>{book.name} · {secMeta.title}</b>{head && <span>{head}</span>}</span><i>%{pct}</i></div>}
       {err ? <Empty title="Açılamadı" text={err} /> : !sec ? <Loading /> : (
         <>
-          <article ref={art} className={'rd' + (pf.font === 'sade' ? ' sade' : '')} style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }} lang="tr" onClick={(e) => { if ((e.target as HTMLElement).closest('button')) return; if (fn) setFn(null); else setBar(true); }}>
+          <article ref={art} className={'rd' + (pf.font === 'sade' ? ' sade' : '')} style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }} lang="tr" onClick={onTap}>
             {sec.b.map(([k, t], i) => k === 'sep' ? <hr key={i} className="rd-sep" data-i={i} />
               : k === 'ar' ? <p key={i} className="rd-ar" dir="rtl" lang="ar" data-i={i}>{t.split('\n').map((l, j) => <Fragment key={j}>{j > 0 && <br />}{l}</Fragment>)}</p>
               : k === 'h1' || k === 'h2' || k === 'h3' ? <h3 key={i} className={'rd-h ' + k} data-i={i} data-h=""><Rich t={t} q={fq} onNote={note} act={fn} /></h3>
@@ -384,7 +438,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
             {sec.n.length > 0 && (
               <section className="rd-fn" aria-label="Hâşiyeler">
                 <h3 className="rd-h h2">Hâşiyeler</h3>
-                {sec.n.map(([n, t]) => <div key={n} id={'fn-' + n} className="rd-fn-i"><b>*{n}</b>{t.split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>)}
+                {sec.n.map(([n, t], ni) => <div key={n} id={'fn-' + n} className="rd-fn-i" data-n={ni}><b>*{n}</b>{t.split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>)}
               </section>
             )}
           </article>
@@ -394,7 +448,27 @@ export function Oku({ b, s }: { b: number; s: number }) {
           </div>
           <p className="note center">{SOURCE}</p>
 
-          {fn && sec.n.length ? (() => {
+          {tip ? (
+            <div className={'fn-box tip-box' + (tip.k === 'm' ? ' meal' : '')} role="dialog" aria-label={tip.k === 'w' ? `Lügat: ${tip.w.word}` : 'Meal'}>
+              {tip.k === 'w' ? (<>
+                <div className="fn-box-h"><b className="tip-word">{tip.w.word}{lfoldEq(tip.w.tapped, tip.w.word) ? '' : <span className="muted"> ← {tip.w.tapped}</span>}</b>
+                  {tip.w.draft && <span className="badge taslak" title="Bu anlamı uygulama hazırladı; grup yöneticisi düzeltebilir">taslak</span>}
+                  {isBaskan && <button className="link" onClick={openFix}>Düzelt</button>}
+                  <button className="icon-btn sm" aria-label="Kapat" onClick={() => setTip(null)}><LuX size={16} /></button></div>
+                <div className="fn-box-t tip-mean">{tip.w.mean}</div>
+              </>) : (<>
+                <div className="fn-box-h"><b>{tip.none ? 'Arapça ibare' : tip.list ? tip.list.map((a, i) => (i === 0 || a.s !== tip.list![i - 1].s ? `${a.name} ${a.a}` : String(a.a))).join(', ') : 'Meal'}</b>
+                  <button className="icon-btn sm" aria-label="Kapat" onClick={() => setTip(null)}><LuX size={16} /></button></div>
+                <div className="fn-box-t">
+                  {tip.none ? <p className="muted">Bu ibare Kur'an'da birebir bulunamadı; hadis, dua ya da Üstad'ın Arapça ifadesi olabilir. Türkçe izahı çoğu zaman hemen ardından gelir.</p>
+                    : tip.err ? <p className="muted">{tip.err}</p>
+                    : !tip.list ? <p className="muted">Yükleniyor…</p>
+                    : tip.list.map((a) => <div key={a.s + ':' + a.a} className="meal-i"><p className="meal-ar" dir="rtl" lang="ar">{a.ar}</p><p>{tip.list!.length > 1 && <b className="meal-n">{a.a}. </b>}{a.tr}</p></div>)}
+                </div>
+                {!tip.none && <span className="meal-src">{MEAL_SOURCE}</span>}
+              </>)}
+            </div>
+          ) : fn && sec.n.length ? (() => {
             const ids = sec.n.map(([n]) => n), at = ids.indexOf(fn), item = sec.n[at];
             if (!item) return null;
             const long = item[1].length > 380;
@@ -403,7 +477,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
                 <div className="fn-box-h"><b>Hâşiye *{fn}</b>
                   {long && <button className="link" onClick={() => setFnFull(true)}>Tam ekran</button>}
                   <button className="icon-btn sm" aria-label="Hâşiyeyi kapat" onClick={() => setFn(null)}><LuX size={16} /></button></div>
-                <div className="fn-box-t">{item[1].split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
+                <div className="fn-box-t" data-n={at} onClick={(e) => { const a = (e.target as HTMLElement).closest<HTMLElement>('.rd-ari'); if (a) openMeal(a); }}>{item[1].split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
                 {ids.length > 1 && <div className="fn-box-n">
                   <button className="link" disabled={at <= 0} onClick={() => setFn(ids[at - 1])}><LuChevronLeft size={14} /> {at > 0 ? '*' + ids[at - 1] : ''}</button>
                   <span className="muted small">{at + 1} / {ids.length}</span>
@@ -487,6 +561,18 @@ export function Oku({ b, s }: { b: number; s: number }) {
           <Seg label="Satır aralığı" items={[['dar', 'Dar'], ['normal', 'Normal'], ['genis', 'Geniş']]} value={pf.lh} set={(v) => setP({ lh: v })} />
           <span className="lbl">Yazı tipi</span>
           <Seg label="Yazı tipi" items={[['kitap', 'Kitap'], ['sade', 'Sade']]} value={pf.font} set={(v) => setP({ font: v })} />
+          <span className="lbl">Kelimeye dokununca anlamı</span>
+          <Seg label="Lügat" items={[['acik', 'Göster'], ['kapali', 'Gösterme']]} value={pf.lugat ? 'acik' : 'kapali'} set={(v) => setP({ lugat: v === 'acik' })} />
+          <span className="muted small">Arapça ibareye dokununca meali her zaman açılır.</span>
+        </div>
+      </Sheet>
+      <Sheet open={fixOpen && tip?.k === 'w'} onClose={() => setFixOpen(false)} title={`Lügat: ${tip?.k === 'w' ? tip.w.word : ''}`}>
+        <div className="stack">
+          <label className="lbl" htmlFor="lgt">Anlamı</label>
+          <textarea id="lgt" className="inp" rows={3} maxLength={300} value={fixText} onChange={(e) => setFixText(e.target.value)} />
+          <span className="muted small">Kaydettiğin anlam vakfındaki herkesin okuma ekranında görünür ve "taslak" etiketi kalkar.</span>
+          <button className="btn btn-lg" disabled={fixBusy || !fixText.trim()} onClick={() => doFix(fixText)}><LuCheck size={18} /> Kaydet</button>
+          {tip?.k === 'w' && tip.w.fixed && <button className="btn btn-ghost" disabled={fixBusy} onClick={() => doFix('')}>Taslak anlama dön</button>}
         </div>
       </Sheet>
       <Sheet open={panel === 'kaydet'} onClose={() => setPanel(null)} title="Okumanı kaydet">

@@ -552,3 +552,15 @@ mark.hit.cur { background: var(--gold); color: #2B1D00; box-shadow: 0 0 0 2px va
 .fn-box-n { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line2); padding-top: 2px; }
 .fn-box-n .link { min-height: 36px; padding: 0 6px; display: inline-flex; align-items: center; gap: 2px; font-size: .8125rem; }
 .fn-full p { margin: 0 0 .8em; }
+
+/* Lügat ve meal kutusu (hâşiye kutusuyla aynı yerde) */
+.rd .rd-ar, .rd .rd-ari, .fn-box-t .rd-ari { cursor: pointer; -webkit-tap-highlight-color: rgba(201,162,39,.18); }
+.tip-box .tip-word { font-size: 1rem; color: var(--text); font-family: Georgia, 'Noto Serif', serif; }
+.tip-box .tip-word .muted { font-size: .8125rem; font-family: inherit; font-weight: 400; }
+.tip-box .tip-mean { padding-bottom: 6px; }
+.badge.taslak, .tip-box .taslak { font-size: .6875rem; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; background: var(--gold-bg, rgba(201,162,39,.15)); color: var(--gold-t2); border: 1px solid rgba(201,162,39,.35); }
+.meal-i + .meal-i { border-top: 1px solid var(--line2); padding-top: 6px; }
+.meal-ar { font-family: 'Scheherazade New', 'Amiri', 'Noto Naskh Arabic', serif; font-size: 1.3rem; line-height: 2; color: var(--green); text-align: right; margin: 0 0 .2em !important; }
+[data-theme="dark"] .meal-ar, [data-reader="gece"] .meal-ar { color: #8FD1B0; }
+.meal-n { color: var(--gold-t2); }
+.meal-src { font-size: .6875rem; color: var(--muted); border-top: 1px solid var(--line2); padding-top: 4px; }
