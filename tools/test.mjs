@@ -180,6 +180,8 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.endsWith('/rpc/my_data_export')) return json({ uygulama: 'Nur Takip', okumalar: [] });
+    if (p.endsWith('/rpc/delete_my_account')) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'Vakfın tek grup yöneticisi sensin. Önce Talebeler ekranından bir kardeşi grup yöneticisi yap, sonra hesabını sil.' }) });
     if (p.endsWith('/rpc/vakitler')) return json({ ok: true, own: true, city: 'Eskişehir', date: today, imsak: '06:24', gunes: '07:53', ogle: '12:52', ikindi: '15:20', aksam: '17:41', yatsi: '19:05' });
     if (p.endsWith('/rpc/lesson_event')) { const b = JSON.parse(route.request().postData()); return json(lessonEvent(mem, b.p_lesson, b.p_date)); }
     if (p.endsWith('/rpc/lesson_log_save')) return json({ id: 'x', logged: 3 });
@@ -305,6 +307,10 @@ await shot('85-talebeler-koyu', memBaskan, '#/y/talebeler', { mode: 'yonetim', s
 await shot('86-anahtar-gecis', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.mode-sw >> text=Kendi sayfam'); await p.waitForTimeout(500); } });
 await shot('87-ders-vakit', memBaskan, '#/y/program', { mode: 'yonetim', h: 1300, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.click('text=Namaz vaktine göre'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.vk-grid')?.scrollIntoView({ block: 'start' })); await p.waitForTimeout(200); } });
 await shot('88-program-yonetim-vakit', memBaskan, '#/y/program', { mode: 'yonetim' });
+await shot('89-profil-hesap', memTalebe, '#/profil', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Hesabım ve verilerim'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
+await shot('90-hesap-sil', memBaskan, '#/profil', { mode: 'talebe', h: 900, act: async (p) => { await p.click('text=Hesabımı sil'); await p.waitForTimeout(300); await p.fill('#silo', 'sil'); await p.click('text=Hesabımı kalıcı olarak sil'); await p.waitForTimeout(500); } });
+await shot('91-profil-360', memTalebe, '#/profil', { w: 360, h: 760, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('.lbl')].find((x) => x.textContent === 'Tema'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
+await shot('92-ders-vakit-360', memBaskan, '#/y/program', { mode: 'yonetim', w: 360, h: 760, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.click('text=Namaz vaktine göre'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.vk-grid')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

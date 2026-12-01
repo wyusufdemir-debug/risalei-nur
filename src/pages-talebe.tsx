@@ -3,7 +3,7 @@ import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUser
 import { whenText } from './pages-vazife';
 import { ThisWeek } from './pages-program';
 import { useHatims, activeCuz, CUZ } from './pages-hatim';
-import { OnboardCard, ModeSwitch, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings } from './pages-kolay';
+import { OnboardCard, ModeSwitch, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS } from './ui';
@@ -436,6 +436,7 @@ export function Profile() {
           <button className="btn btn-ghost" disabled={!online || queued === 0} onClick={syncNow}><LuRefreshCw size={16} /> Eşitle</button></div>
         <span className="muted small">Geriye dönük okuma en çok {mem.backfill_days} gün önceye girilebilir (vakıf ayarı).</span>
       </section>
+      <AccountData />
       <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={18} /> Çıkış yap</button>
       <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik ve verilerin</a></p>
       <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>

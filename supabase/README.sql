@@ -14,3 +14,5 @@
 -- Aşama 7: asama7_vakit.sql (namaz vaktine bağlı ders saati: lessons.vakit + vakit_offset; city_coords 81 il;
 --          vakit_utc/vakit_at Diyanet yöntemi, Diyanet tablolarıyla ±2 dk; lesson_start(l, tarih) 5 dakikaya yukarı yuvarlar;
 --          lesson_when metni; vakitler() RPC; lesson_save/lesson_event/lesson_remind_tomorrow/program_feed/program_admin yamalandı).
+-- Aşama 8: asama8_hesap.sql (my_data_export: kişinin bütün kayıtları JSON; delete_my_account('SİL'): auth.users silinir,
+--          kişisel kayıtlar zincirleme silinir; vakfın tek grup yöneticisi başka üyeler varken silemez).

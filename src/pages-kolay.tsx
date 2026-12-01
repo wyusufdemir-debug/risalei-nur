@@ -253,3 +253,65 @@ export function ModeSwitch() {
     </div>
   );
 }
+
+// ---------- Hesabım: verilerimi indir, hesabımı sil ----------
+export function AccountData() {
+  const toast = useToast();
+  const { isBaskan } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [del, setDel] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const data = await db.myExport();
+      const name = `nur-takip-verilerim-${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())}.json`;
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const file = typeof File !== 'undefined' ? new File([blob], name, { type: 'application/json' }) : null;
+      if (isMobile() && file && (navigator as any).canShare?.({ files: [file] })) {
+        await (navigator as any).share({ files: [file], title: 'Nur Takip verilerim' }).catch(() => {});
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      toast({ text: 'Verilerin hazırlandı.' });
+    } catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  };
+  return (
+    <section className="card stack">
+      <h2 className="h2">Hesabım ve verilerim</h2>
+      <span className="muted small">Okumaların, gelen kutun, vazife, ders, hatim ve etkinlik kayıtların tek dosyada.</span>
+      <button className="btn btn-ghost" disabled={busy} onClick={download}><LuDownload size={16} /> Verilerimi indir</button>
+      <button className="link muted left" onClick={() => setDel(true)}>Hesabımı sil</button>
+      <Sheet open={del} onClose={() => setDel(false)} title="Hesabımı sil"><DeleteAccount close={() => setDel(false)} isBaskan={isBaskan} download={download} /></Sheet>
+    </section>
+  );
+}
+
+function DeleteAccount({ close, isBaskan, download }: { close: () => void; isBaskan: boolean; download: () => void }) {
+  const toast = useToast();
+  const [txt, setTxt] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ready = ['SİL', 'SIL'].includes(txt.trim().toLocaleUpperCase('tr'));
+  const run = async () => {
+    setBusy(true);
+    try {
+      await db.deleteAccount(txt.trim());
+      try { const reg = await swReg(); const sub = await reg?.pushManager.getSubscription(); await sub?.unsubscribe(); } catch { /* yok */ }
+      Object.keys(localStorage).filter((k) => k.startsWith('nt_')).forEach((k) => localStorage.removeItem(k));
+      location.hash = ''; location.reload();
+    } catch (e: any) { toast({ text: e.message, ms: 7000 }); setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <div className="warnbox"><b>Bu işlem geri alınamaz.</b>
+        <span>Hesabın ve sana ait kayıtlar silinir: okumaların, gelen kutun, vazife, ders ve etkinlik kayıtların, anket oyların. Hatimdeki cüzün boşa çıkar, kardeşlerin alabilir. Vakfın ortak kayıtları (dersler, kitaplar, duyurular) kalır.</span></div>
+      <button className="btn btn-ghost" onClick={download}><LuDownload size={16} /> Önce verilerimi indir</button>
+      {isBaskan && <span className="muted small">Vakfın tek grup yöneticisiysen önce Talebeler ekranından bir kardeşi grup yöneticisi yapman gerekir.</span>}
+      <label className="lbl" htmlFor="silo">Onaylamak için <b>SİL</b> yaz</label>
+      <input id="silo" className="inp" autoComplete="off" autoCapitalize="characters" value={txt} onChange={(e) => setTxt(e.target.value)} />
+      <button className="btn btn-danger btn-lg" disabled={!ready || busy} onClick={run}>{busy ? 'Siliniyor…' : 'Hesabımı kalıcı olarak sil'}</button>
+      <button className="btn btn-ghost" onClick={close}>Vazgeç</button>
+    </div>
+  );
+}
