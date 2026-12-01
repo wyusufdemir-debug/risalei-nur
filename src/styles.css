@@ -564,3 +564,10 @@ mark.hit.cur { background: var(--gold); color: #2B1D00; box-shadow: 0 0 0 2px va
 [data-theme="dark"] .meal-ar, [data-reader="gece"] .meal-ar { color: #8FD1B0; }
 .meal-n { color: var(--gold-t2); }
 .meal-src { font-size: .6875rem; color: var(--muted); border-top: 1px solid var(--line2); padding-top: 4px; }
+/* Basılı tutunca telefonun seçme menüsü / web arama penceresi yerine uygulamanın kutusu */
+.rd.nosel { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tip-none { padding: 2px 0 4px; }
+.tip-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 2px; border-top: 1px solid var(--line2); padding-top: 4px; }
+.tip-acts button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; justify-content: center; background: none; border: 0; border-radius: 12px; color: var(--green); font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; }
+.tip-acts button:active { background: var(--line2); }
+[data-theme="dark"] .tip-acts button, [data-reader="gece"] .tip-acts button { color: #8FD1B0; }

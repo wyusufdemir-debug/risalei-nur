@@ -36,11 +36,16 @@ export function lookupWord(tapped: string): Word | null {
 }
 
 // Dokunulan noktadaki kelime (harf dizisi; kesme işaretinden sonrası ek sayılır)
-export function wordAt(x: number, y: number): string | null {
+// root seçilemez (user-select: none) yapıldıysa, ölçüm anında kısa süre seçilebilir yapılır; yoksa tarayıcı yeri vermeyebilir
+export function wordAt(x: number, y: number, root?: HTMLElement | null): string | null {
   const d: any = document;
   let node: Node | null = null, off = 0;
-  if (d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
-  else if (d.caretRangeFromPoint) { const r = d.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+  const st: any = root?.style, keep = st ? [st.userSelect, st.webkitUserSelect] : null;
+  if (st) { st.userSelect = 'text'; st.webkitUserSelect = 'text'; }
+  try {
+    if (d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+    else if (d.caretRangeFromPoint) { const r = d.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+  } finally { if (st && keep) { st.userSelect = keep[0]; st.webkitUserSelect = keep[1]; } }
   if (!node || node.nodeType !== 3) return null;
   const t = node.textContent || '';
   const isL = (c: string) => /\p{L}/u.test(c);

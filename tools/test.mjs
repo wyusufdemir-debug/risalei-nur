@@ -343,6 +343,20 @@ const tapWord = (re) => async (p) => {
     return null; }, re.source);
   console.log('kelime', pt); await p.waitForTimeout(300); if (pt) await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(400);
 };
+const pressWord = (re) => async (p) => {
+  await p.waitForTimeout(700);
+  const pt = await p.evaluate((src) => {
+    const re = new RegExp(src, 'u'); const w = document.createTreeWalker(document.querySelector('.rd'), NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const m = re.exec(n.textContent); if (!m || n.parentElement.closest('.rd-ari,.rd-ar,button')) continue;
+      const r = document.createRange(); r.setStart(n, m.index + 1); r.setEnd(n, m.index + 2); n.parentElement.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: m[0] }; }
+    return null; }, re.source);
+  await p.waitForTimeout(300); if (!pt) return console.log('yok', re);
+  await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(400);
+  console.log('basılı', pt.w, await p.evaluate(() => [document.querySelector('.tip-box b')?.textContent, String(getSelection())]));
+};
+await shot('118-basili-lugat', memTalebe, '#/oku/14/9', { act: pressWord(/şükür/) });
+await shot('119-basili-yok', memBaskan, '#/oku/14/9', { act: pressWord(/Elhamdülillah/) });
+await shot('120-elcevap', memTalebe, '#/oku/1/1', { act: async (p) => { await p.waitForTimeout(600); await p.evaluate(() => { const i = [...document.querySelectorAll('.rd i b')].find((x) => /Elcevap/.test(x.textContent)); i?.scrollIntoView({ block: 'center' }); console.log('elcevap-b', !!i); }); await p.waitForTimeout(300); } });
 await shot('112-lugat-kelime', memTalebe, '#/oku/1/10', { act: tapWord(/kâinatın/) });
 await shot('113-lugat-ekli', memTalebe, '#/oku/1/10', { act: tapWord(/hikmetiyle|hikmeti/) });
 await shot('114-meal-blok', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); const el = p.locator('.rd-ar[data-i="3"]'); await el.scrollIntoViewIfNeeded(); await el.click(); await p.waitForTimeout(700); } });
