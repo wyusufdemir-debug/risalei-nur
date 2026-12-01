@@ -23,7 +23,7 @@ const oneri_ = () => import('./pages-oneri');
 const Oneri = later(oneri_, 'Oneri'), OneriYonetim = later(oneri_, 'OneriYonetim');
 const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending'), Tamamla = later(auth_, 'Tamamla');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
-const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
+const EtkinlikSorumlulari = later(admin, 'EtkinlikSorumlulari'), Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
 const Vazifeler = later(vazife, 'Vazifeler'), VazifeTanim = later(vazife, 'VazifeTanim'), EvDersi = later(ev, 'EvDersi'), EvSira = later(ev, 'EvSira');
 const Program = later(program, 'Program'), DersSayfasi = later(program, 'DersSayfasi'), ProgramYonetim = later(program, 'ProgramYonetim');
 const Hatim = later(hatim, 'Hatim'), HatimHome = later(hatim, 'HatimHome'), HatimTakip = later(hatim, 'HatimTakip'), HatimAc = later(hatim, 'HatimAc');
@@ -66,6 +66,7 @@ function Member({ uid }: { uid: string }) {
 function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () => Promise<void> }) {
   const isBaskan = mem.role === 'baskan';
   const isLead = !!mem.is_lead;
+  const isEtkinlik = isBaskan || !!mem.etkinlik_sorumlusu;
   const route = useRoute();
   const toast = useToast();
   const [mode, setModeState] = useState<'talebe' | 'yonetim'>(() => (isBaskan || isLead) ? (store.get('nt_mode') || 'yonetim') : 'talebe');
@@ -102,7 +103,9 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   }, [route]);
 
   const adminRoute = route.startsWith('/y');
-  useEffect(() => { if (adminRoute && !(isBaskan || isLead)) go('/'); }, [route]);
+  // Etkinlik sorumlusu talebe menüsünde kalır ama etkinlik/anket yönetim sayfalarına girebilir
+  const etkRoute = route.startsWith('/y/etkinlik/') || route.startsWith('/y/anket/');
+  useEffect(() => { if (adminRoute && !(isBaskan || isLead) && !(isEtkinlik && etkRoute)) go('/'); }, [route]);
   const showAdminNav = mode === 'yonetim' && (isBaskan || isLead);
 
   let page: any;
@@ -130,14 +133,15 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/hedef') page = <Target />;
   else if (route === '/oneri') page = <Oneri />;
   else if (route === '/y/oneriler' && isBaskan) page = <OneriYonetim />;
+  else if (route === '/y/etkinlik-sorumlulari' && isBaskan) page = <EtkinlikSorumlulari />;
   else if (route === '/vazife') page = <Vazifeler />;
   else if (route === '/program') page = <Program />;
   else if (route === '/etkinlik') page = <Etkinlikler />;
   else if (me_) page = <EtkinlikDetay id={me_[1]} />;
   else if (ma) page = <Anket id={ma[1]} />;
-  else if (route === '/y/anket/yeni' && isBaskan) page = <AnketForm />;
-  else if (mnew && isBaskan) page = <EtkinlikForm key={route} pollId={mnew[1] === 'anket' ? mnew[2] : undefined} copyId={mnew[1] === 'kopya' ? mnew[2] : undefined} />;
-  else if (mey && isBaskan) page = mey[2] === '/duzenle' ? <EtkinlikForm key={route} id={mey[1]} /> : mey[2] === '/arac' ? <AracEslestir id={mey[1]} /> : mey[2] === '/odeme' ? <OdemeTakip id={mey[1]} /> : <EtkinlikYonetim id={mey[1]} />;
+  else if (route === '/y/anket/yeni' && isEtkinlik) page = <AnketForm />;
+  else if (mnew && isEtkinlik) page = <EtkinlikForm key={route} pollId={mnew[1] === 'anket' ? mnew[2] : undefined} copyId={mnew[1] === 'kopya' ? mnew[2] : undefined} />;
+  else if (mey && isEtkinlik) page = mey[2] === '/duzenle' ? <EtkinlikForm key={route} id={mey[1]} /> : mey[2] === '/arac' ? <AracEslestir id={mey[1]} /> : mey[2] === '/odeme' ? <OdemeTakip id={mey[1]} /> : <EtkinlikYonetim id={mey[1]} />;
   else if (route === '/hatim') page = <HatimHome />;
   else if (mh) page = <Hatim id={mh[1]} />;
   else if (route === '/y/hatim/yeni' && isBaskan) page = <HatimAc />;
@@ -157,7 +161,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/y/ayarlar' && isBaskan) page = <Settings />;
   else page = <Home />;
 
-  const ctx = { mem, uid, reloadMem, openAdd: (p?: AddPreset) => setAdd({ open: true, preset: p || null }), bump, refresh, mode, setMode, online, queued, syncNow, isBaskan, isLead };
+  const ctx = { mem, uid, reloadMem, openAdd: (p?: AddPreset) => setAdd({ open: true, preset: p || null }), bump, refresh, mode, setMode, online, queued, syncNow, isBaskan, isLead, isEtkinlik };
   const pending = store.get('nt_cache_sum')?.pending || 0;
 
   const Tab = ({ to, icon, label, badge, match }: { to: string; icon: any; label: string; badge?: number; match?: string[] }) => {

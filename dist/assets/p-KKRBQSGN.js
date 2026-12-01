@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h}from"./p-YAFWXA7G.js";import"./p-VDXWZALO.js";import"./p-MZH6K5LS.js";import"./p-VR5UPCMS.js";export{b as Avatar,g as GruptaPaylas,h as SohbetAyar,e as SohbetOda,d as Sohbetler,a as TEPKILER,f as Yorumlar,c as kisaZaman};

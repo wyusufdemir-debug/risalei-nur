@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb, LuTent } from 'react-icons/lu';
 import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
@@ -441,6 +441,7 @@ export function Profile() {
           <div className="row-gap wrap end">
             <span className="pill">{isBaskan ? 'Grup yöneticisi' : isLead ? 'Grup rehberi' : 'Talebe'}</span>
             {mem.duty_manager && !isBaskan && <span className="pill gold">Vazife sorumlusu</span>}
+            {mem.etkinlik_sorumlusu && !isBaskan && <span className="pill gold">Etkinlik sorumlusu</span>}
           </div>
         </div>
         {sum && <div className="stats3"><div><b>{fmtNum(sum.total_pages)}</b><span>toplam sayfa</span></div><div><b>{sum.longest}</b><span>en uzun seri</span></div><div><b>{sum.streak}</b><span>şu anki seri</span></div></div>}
@@ -451,6 +452,7 @@ export function Profile() {
         <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={18} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={18} /></button>
         {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={18} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={18} /></button>}
+        {mem.etkinlik_sorumlusu && !isBaskan && <button className="card row-card" onClick={() => go('/etkinlik')}><span className="row-ic gold"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik ve kamplar</b><span className="muted small">Etkinlik sorumlususun · aç, düzenle, kayıtları yönet</span></span><LuChevronRight size={18} /></button>}
         <button className="card row-card" onClick={() => go('/oneri')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneri ve görüş</b><span className="muted small">Uygulamayı birlikte güzelleştirelim</span></span><LuChevronRight size={18} /></button>
         {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={18} /></button>}
       </div>

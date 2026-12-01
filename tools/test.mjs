@@ -154,17 +154,17 @@ const eventView = (mem, live) => ({ id: EID, kind: 'kamp', title: 'Kış okuma k
   when: live ? 'dün – yarın' : '19 Aralık – 21 Aralık', phase: live ? 'simdi' : 'once', place: { address: 'Abant Kamp Tesisleri, Bolu', detail: '2 gece konaklamalı', lat: null, lng: null },
   groups: ['Merkez', 'Üniversite'], group_ids: [], capacity: 10, deadline: addD(today, 12), open: true, fee: 'Kişi başı 750 TL · yol, yemek, konaklama', pay_info: 'Elden Hasan Kaya’ya ya da vakıf hesabına (TR00 0000 …).',
   cars: true, depart: 'Merkez Medrese · Cuma 16:00', parent_ok: true, ask_health: true, goal_title: "Haşir Risalesi'ni birlikte bitirmek", goal_pages: 1500, program: { days: campDays }, note: null,
-  is_member: true, is_minor: false, can_manage: mem.role === 'baskan', heads: 10, counts: { kayitli: 5, yedek: 2, belki: 3, gelmiyor: 4, yanitsiz: 12 },
+  is_member: true, is_minor: false, can_manage: mem.role === 'baskan' || !!mem.etkinlik_sorumlusu, heads: 10, counts: { kayitli: 5, yedek: 2, belki: 3, gelmiyor: 4, yanitsiz: 12 },
   mine: { status: 'kayitli', guests: 0, transport: 'lazim', seats: 0, paid: 'bekliyor', driver: 'Hasan Kaya', passengers: null, queue: null },
   goal_done: live ? 642 : 0, my_pages: live ? 38 : 0, my_duty: live ? 'Akşam yemeği servisi · 2. ekip' : null, feedback: null,
-  admin: mem.role === 'baskan' ? { regs, silent: [{ id: 'x1', name: 'Talha Yıldız' }], feedback: { n: 0, notes: [] }, duties_today: 0, duties_done: 0 } : null });
+  admin: mem.role === 'baskan' || mem.etkinlik_sorumlusu ? { regs, silent: [{ id: 'x1', name: 'Talha Yıldız' }], feedback: { n: 0, notes: [] }, duties_today: 0, duties_done: 0 } : null });
 const eventList = { today, events: [{ id: EID, kind: 'kamp', title: 'Kış okuma kampı', start: evStart, end: evEnd, when: '19 Aralık – 21 Aralık', status: 'acik', place: 'Abant, Bolu', capacity: 10, heads: 10, deadline: addD(today, 12), open: true, groups: ['Merkez', 'Üniversite'], yedek: 2, mine: 'kayitli', rated: false, paid_wait: 2 },
   { id: 'd1b2c3d4-0000-4000-8000-000000000004', kind: 'sehir', title: 'Kandil gecesi okuma programı', start: addD(today, 30), end: addD(today, 30), when: '30 Aralık', status: 'acik', place: 'Merkez Medrese', capacity: null, heads: 6, deadline: null, open: true, groups: [], yedek: 0, mine: null, rated: false },
   { id: 'e1b2c3d4-0000-4000-8000-000000000005', kind: 'kamp', title: 'Yaz okuma kampı', start: addD(today, -100), end: addD(today, -97), when: 'Ağustos', status: 'acik', place: null, capacity: 30, heads: 28, deadline: null, open: false, groups: [], yedek: 0, mine: 'kayitli', my_pages: 64, rated: false }],
   polls: [{ id: PID, title: 'Bahar gezisi ne zaman olsun?', deadline: addD(today, 8), status: 'acik', event_id: null, voted: false, votes: 31, members: 52 }] };
-const pollView = (mem) => ({ id: PID, title: 'Bahar gezisi ne zaman olsun?', deadline: addD(today, 8), today, status: 'acik', open: true, allow_text: true, event_id: null, is_member: true, can_manage: mem.role === 'baskan', by: 'Yusuf Demir', mine: null,
+const pollView = (mem) => ({ id: PID, title: 'Bahar gezisi ne zaman olsun?', deadline: addD(today, 8), today, status: 'acik', open: true, allow_text: true, event_id: null, is_member: true, can_manage: mem.role === 'baskan' || !!mem.etkinlik_sorumlusu, by: 'Yusuf Demir', mine: null,
   questions: [{ q: 'Hangi tarihler sana uygun?', multi: true, options: ['5–6 Nisan · Cumartesi–Pazar', '12–13 Nisan · Cumartesi–Pazar', '19–20 Nisan · Cumartesi–Pazar'] }, { q: 'Nasıl bir program olsun?', multi: false, options: ['Şehir dışı okuma gezisi', 'Medresede okuma kampı', 'Şehir içi tarihî mekân gezisi'] }],
-  results: mem.role === 'baskan' ? { votes: 31, members: 52, counts: [[12, 9, 24], [17, 8, 6]], texts: ['Yayla olursa güzel olur', 'Tarihî çarşı gezilsin'] } : null });
+  results: mem.role === 'baskan' || mem.etkinlik_sorumlusu ? { votes: 31, members: 52, counts: [[12, 9, 24], [17, 8, 6]], texts: ['Yayla olursa güzel olur', 'Tarihî çarşı gezilsin'] } : null });
 
 let posts = [];
 async function setup(page, mem) {
@@ -282,6 +282,8 @@ async function setup(page, mem) {
       { id: 'o5', tur: 'tesekkur', alan: null, metin: 'Nur Bahçesi çok güzel olmuş, çocuklar da çok sevdi. Allah razı olsun.', durum: 'okundu', cevap: 'Allah sizden de razı olsun.', at: new Date(Date.now() - 86400000 * 3).toISOString(), mine: false, kim: 'Bekir Tunç', silinmis: false },
       { id: 'o6', tur: 'oneri', alan: 'Ev dersi', metin: 'Ev dersinde ikram sırası da tutulabilir mi?', durum: 'planlandi', cevap: 'İnşallah bakacağız.', at: new Date(Date.now() - 86400000 * 6).toISOString(), mine: false, kim: 'Ömer Taş', silinmis: false }] });
     if (p.endsWith('/rpc/oneri_sayac')) return json(2);
+    if (p.endsWith('/rpc/etkinlik_sorumlulari')) return json([{ id: 'u3', name: 'Ömer Taş' }]);
+    if (p.endsWith('/rpc/etkinlik_sorumlularini_kaydet')) return json(1);
     if (p.includes('/rpc/oneri_')) return json(null);
     if (p.endsWith('/rpc/ev_dersi_yonet')) return json(evYonet());
     if (p.endsWith('/rpc/ev_dersi_ayarla')) return json('d4');
@@ -555,6 +557,14 @@ await shot('197-oneri-yonetim', memBaskan, '#/y/oneriler', { mode: 'yonetim', fu
 await shot('198-oneri-cevap', memBaskan, '#/y/oneriler', { mode: 'yonetim', act: async (p) => { await p.locator('.oneri-k').first().click(); await p.waitForTimeout(300); } });
 await shot('199-panel-oneri', memBaskan, '#/y', { mode: 'yonetim' });
 await shot('200-oneri-koyu', memTalebe, '#/oneri', { dark: true });
+// Etkinlik sorumlusu (1 Aralık gece)
+await shot('201-etkinlik-sorumlulari', memBaskan, '#/y/etkinlik-sorumlulari', { mode: 'yonetim', full: true });
+await shot('202-ayarlar-etkinlik', memBaskan, '#/y/ayarlar', { mode: 'yonetim', full: true });
+await shot('203-etkinlikler-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/etkinlik');
+await shot('204-profil-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/profil');
+await shot('205-etkinlik-yonetim-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/y/etkinlik/' + EID, { full: true });
+await shot('206-etkinlik-form-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/y/etkinlik/yeni');
+await shot('207-etkinlikler-talebe', memTalebe, '#/etkinlik');
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
 console.log(errors.length ? 'HATALAR:\n' + errors.join('\n') : 'Hata yok');

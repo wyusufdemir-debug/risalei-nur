@@ -202,6 +202,9 @@ export const db = {
   undoReading: async (id: string) => { queue.remove(id); try { await del('reading_logs', `id=${eq(id)}`); } catch {} },
   setCurrent: (uid: string, book: string | null, section: string | null) => upd('profiles', `id=${eq(uid)}`, { current_book_id: book, current_section_id: section }),
   updateProfile: (uid: string, patch: any) => upd('profiles', `id=${eq(uid)}`, patch),
+  // Etkinlik sorumluları (sabit rol)
+  etkinlikSorumlulari: () => rpc('etkinlik_sorumlulari', {}),
+  etkinlikSorumlulariniKaydet: (users: string[]) => rpc('etkinlik_sorumlularini_kaydet', { p_users: users }),
   // Öneri kutusu
   oneriGonder: (tur: string, alan: string | null, metin: string, isimsiz: boolean) => rpc('oneri_gonder', { p_tur: tur, p_alan: alan, p_metin: metin, p_isimsiz: isimsiz }),
   oneriListem: () => rpc('oneri_listem', {}),

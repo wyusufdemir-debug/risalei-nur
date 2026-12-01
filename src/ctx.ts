@@ -15,6 +15,7 @@ export type AppState = {
   syncNow: () => Promise<void>;
   isBaskan: boolean;
   isLead: boolean;
+  isEtkinlik: boolean; // grup yöneticisi ya da etkinlik sorumlusu: kamp, etkinlik, anket yönetimi
 };
 export const AppCtx = createContext<AppState>(null as any);
 export const useApp = () => useContext(AppCtx);

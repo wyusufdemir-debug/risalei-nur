@@ -306,6 +306,46 @@ function TargetCard({ r, done }: { r: any; done: () => void }) {
   );
 }
 
+export function EtkinlikSorumlulari() {
+  const { bump, refresh } = useApp();
+  const people = useAsync(() => db.overview(null), [bump]);
+  const cur = useAsync(() => db.etkinlikSorumlulari(), [bump]);
+  const toast = useToast();
+  const [sec, setSec] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!people.data || !cur.data) return <Loading error={people.error || cur.error} />;
+  const ilk: string[] = (cur.data as any[]).map((x) => x.id);
+  const secili = sec ?? ilk;
+  const uyeler = (people.data.members || []).slice().sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr'));
+  const degisti = secili.length !== ilk.length || secili.some((x) => !ilk.includes(x));
+  const kaydet = async () => {
+    setBusy(true);
+    try { await db.etkinlikSorumlulariniKaydet(secili); setSec(null); cur.reload(); refresh(); toast({ text: 'Kaydedildi; değişen kardeşlere bildirim gitti.' }); }
+    catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  };
+  return (
+    <div className="page">
+      <Header title="Etkinlik sorumluları" sub="Kamp, gezi, etkinlik ve anketler" onBack={() => go('/y/ayarlar')} />
+      <div className="infobox"><span>Seçtiğin kardeşler bütün kamp, gezi, etkinlik ve anketleri senin gibi açar, düzenler ve iptal eder: program, kayıtlar, yedek liste, ödeme, araç, veli izni, duyuru ve hatırlatma. Kayıt olanların sağlık notunu ve acil durum kişisini görürler; kardeşlerin okuma kayıtlarını göremezler.</span></div>
+      <div className="pick" role="group" aria-label="Kardeşler">
+        {uyeler.map((m: any) => {
+          const yon = m.role === 'baskan', on = yon || secili.includes(m.id);
+          return (
+            <button key={m.id} className={'pick-row' + (on ? ' on' : '')} disabled={yon} aria-pressed={on}
+              onClick={() => setSec(on ? secili.filter((x) => x !== m.id) : [...secili, m.id])}>
+              <span className="pick-box">{on && <LuCheck size={14} />}</span>
+              <span className="pick-n">{m.name}</span>
+              {yon ? <span className="muted small">grup yöneticisi, zaten yetkili</span> : m.group ? <span className="muted small">{m.group}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+      <button className="btn btn-lg" disabled={busy || !degisti} onClick={kaydet}>Kaydet</button>
+    </div>
+  );
+}
+
 export function Groups() {
   const { mem, refresh, bump } = useApp();
   const q = useAsync(() => db.groups(), [bump]);
@@ -438,6 +478,7 @@ export function Settings() {
         <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">İsteğe bağlı</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/kulliyat')}><span className="row-ic"><LuBookOpen size={18} /></span><span className="row-t"><b>Külliyat ve fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/program')}><span className="row-ic"><LuCalendarDays size={18} /></span><span className="row-t"><b>Program ve dersler</b><span className="muted small">Medrese dersi, sohbet, özel tarihler</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/etkinlik-sorumlulari')}><span className="row-ic"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik sorumluları</b><span className="muted small">Kamp, gezi, etkinlik ve anketleri senin gibi yönetecek kardeşler</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/oneriler')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneriler</b><span className="muted small">Kardeşlerin uygulamayla ilgili önerileri, bildirdikleri sorunlar ve teşekkürleri</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/sohbet')}><span className="row-ic"><LuMessageCircle size={18} /></span><span className="row-t"><b>Sohbet ayarları</b><span className="muted small">Grup ve vakıf sohbeti, yorumlar, özel mesaj, bildirilen mesajlar</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={18} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={18} /></button>

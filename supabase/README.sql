@@ -30,3 +30,6 @@
 -- Aşama 15: asama15_profil_oneri.sql (ad_duzelt/tel_duzelt/tel_gecerli; profiles tetikleyicisi profil_duzelt: ad soyad baş harfler büyük,
 --          en az iki kelime; telefon 0 ile başlayan 11 hane, silinemez; request_join telefonu zorunlu tutar; my_membership'e phone;
 --          öneri kutusu: tablo oneri (RLS kapalı, yalnız RPC), oneri_gonder/listem/yonetim/sayac/cevapla; yeni öneri grup yöneticilerine bildirim).
+-- Aşama 16: asama16_etkinlik_sorumlusu.sql (profiles.etkinlik_sorumlusu; etkinlik_yetkili(); event_*/poll_* işlevlerinde is_baskan() → etkinlik_yetkili();
+--          event_member/poll_member, sohbet_gorur/sohbet_mod/sohbet_mesajlar/sohbet_bildir etkinlik sorumlusunu da sayar;
+--          etkinlik_sorumlulari(), etkinlik_sorumlularini_kaydet(uuid[]) (yalnız grup yöneticisi); my_membership'e etkinlik_sorumlusu).
