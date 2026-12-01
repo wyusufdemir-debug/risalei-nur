@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MSG="${1:-Güncelleme}"
-TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+TRAILER=$'\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_012t3ixyos7Z4Bgk2mdjFvZB'
 node build.mjs
 git add -A
 git diff --cached --quiet || git commit -q -m "${MSG}${TRAILER}"

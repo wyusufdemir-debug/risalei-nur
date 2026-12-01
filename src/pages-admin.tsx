@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
-import { SetupChecklist } from './pages-kolay';
-import { db, fmtNum, fmtDate, relDay, waLink, shareText } from './lib';
+import { SetupChecklist, ModeSwitch } from './pages-kolay';
+import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES } from './lib';
 import { useApp } from './ctx';
-import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet } from './ui';
+import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn } from './ui';
 
 const tone = (p: number) => (p >= 100 ? 'var(--green)' : p >= 60 ? 'var(--gold)' : 'var(--red)');
 const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${mem.invite_code} · Davet kodu: ${mem.invite_code}`;
@@ -25,11 +25,12 @@ export function Panel() {
   const groups = [...o.groups].sort((a: any, b: any) => (a.name ? (b.name ? a.name.localeCompare(b.name, 'tr') : -1) : 1));
   return (
     <div className="page">
+      <ModeSwitch />
       <header className="hello">
-        <div><span className="muted">{mem.vakif_name}</span><h1>Vakıf paneli</h1></div>
+        <div><span className="muted">{mem.vakif_name}</span><h1>{isBaskan ? 'Vakıf paneli' : 'Grup paneli'}</h1></div>
         <div className="row-gap">
-          <button className="btn btn-ghost sm" onClick={() => { setMode('talebe'); go('/'); }}><LuUser size={16} /> Kendi sayfam</button>
           {isBaskan && <button className="icon-btn" aria-label="Vakıf ayarları" onClick={() => go('/y/ayarlar')}><LuSettings size={20} /></button>}
+          <LookBtn />
         </div>
       </header>
 
@@ -401,7 +402,11 @@ export function Settings() {
       <section className="card stack">
         <h2 className="h2">Vakıf bilgileri</h2>
         <label className="lbl" htmlFor="van">Vakfın adı</label><input id="van" className="inp" value={name} onChange={(e) => setName(e.target.value)} />
-        <label className="lbl" htmlFor="vsh">Şehir</label><input id="vsh" className="inp" value={city} onChange={(e) => setCity(e.target.value)} />
+        <label className="lbl" htmlFor="vsh">Şehir</label>
+        <select id="vsh" className="inp" value={city || ''} onChange={(e) => setCity(e.target.value)}>
+          <option value="">Seç</option>{(CITIES.includes(city) || !city ? CITIES : [city, ...CITIES]).map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <span className="muted small">Namaz vaktine bağlı ders saatleri bu şehre göre hesaplanır (dersin konumu girildiyse o konuma göre).</span>
         <span className="lbl">Geriye dönük okuma girişi</span>
         <Stepper value={back} set={setBack} min={0} max={7} unit="gün" />
         <button className="btn" onClick={async () => { try { await db.updateVakif(name, city, back); await reloadMem(); refresh(); toast({ text: 'Kaydedildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Kaydet</button>

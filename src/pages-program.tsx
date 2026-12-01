@@ -66,7 +66,7 @@ export function ThisWeek() {
   const hatims = useHatims();
   const h = hatims.find((x: any) => x.status === 'acik' && ((x.mine || []).some((c: any) => !c.done) || (x.can_take && x.free > 0)));
   const hc = h && (h.mine || []).find((c: any) => !c.done);
-  const items = (f?.items || []).filter((i: any) => i.date >= (f?.today || '') && i.kind !== 'hatim').slice(0, h ? 3 : 4);
+  const items = (f?.items || []).filter((i: any) => i.date >= (f?.today || '') && i.kind !== 'hatim').slice(0, h ? 2 : 3);
   if ((!f || items.length === 0) && !h) return null;
   return (
     <section className="card stack-s">

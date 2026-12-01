@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { LuSmartphone, LuShare, LuSquarePlus, LuEllipsisVertical, LuCheck, LuChevronRight, LuX, LuDownload, LuBellRing } from 'react-icons/lu';
 import { db, store, shareText } from './lib';
 import { useApp } from './ctx';
-import { Sheet, useAsync, useToast, go, Progress } from './ui';
+import { Sheet, useAsync, useToast, go, Progress, Seg } from './ui';
 
 // ---------- Telefona kurma ----------
 let bip: any = null;
@@ -232,5 +232,24 @@ export function NotifyCard() {
       <button className="btn sm" onClick={async () => { try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Bildirimler açıldı.' : 'İzin verilmedi; Profil › Bildirimler’den tekrar açabilirsin.' }); } catch (e: any) { toast({ text: e.message }); } }}>Aç</button>
       <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_push_hide', true); setHide(true); }}><LuX size={16} /></button>
     </section>
+  );
+}
+
+// Ana sayfada tek kart: önce telefona kur, kurulunca bildirimleri aç
+export function OnboardCard() {
+  const ins = useInstall();
+  const showInstall = !ins.installed && ins.mobile && !store.get('nt_install_hide');
+  return showInstall ? <InstallCard /> : <NotifyCard />;
+}
+
+// ---------- Yönetim / kendi sayfam: tek anahtar ----------
+export function ModeSwitch() {
+  const { mode, setMode, isBaskan, isLead } = useApp();
+  if (!isBaskan && !isLead) return null;
+  const to = (m: 'talebe' | 'yonetim') => { if (m === mode) return; setMode(m); go(m === 'yonetim' ? '/y' : '/'); };
+  return (
+    <div className="mode-sw">
+      <Seg label="Hangi ekran" items={[['yonetim', isBaskan ? 'Vakıf paneli' : 'Grup paneli'], ['talebe', 'Kendi sayfam']]} value={mode} set={to} />
+    </div>
   );
 }

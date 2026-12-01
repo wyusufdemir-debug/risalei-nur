@@ -3,10 +3,10 @@ import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUser
 import { whenText } from './pages-vazife';
 import { ThisWeek } from './pages-program';
 import { useHatims, activeCuz, CUZ } from './pages-hatim';
-import { InstallCard, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, NotifyCard } from './pages-kolay';
+import { OnboardCard, ModeSwitch, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
-import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go } from './ui';
+import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS } from './ui';
 
 // ---------- Ortak: özet ----------
 export function useSummary() {
@@ -43,29 +43,25 @@ export function Home() {
   const onPace = wk >= soFar;
   const ti = dayIndex(sum.today);
   const d = sum.dershane;
+  const cur = sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : '';
   return (
     <div className="page">
+      <ModeSwitch />
       <header className="hello">
         <div>
           <span className="muted">{fmtDate(sum.today, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           <h1>Selamün aleyküm, {firstName(mem.full_name)}</h1>
         </div>
-        <button className="icon-btn bell" aria-label={`Gelen kutusu, ${sum.unread} okunmamış`} onClick={() => go('/gelen')}>
-          <LuBell size={22} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
-        </button>
+        <div className="row-gap">
+          <button className="icon-btn bell" aria-label={`Gelen kutusu, ${sum.unread} okunmamış`} onClick={() => go('/gelen')}>
+            <LuBell size={22} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
+          </button>
+          <LookBtn />
+        </div>
       </header>
 
-      <InstallCard />
-      <NotifyCard />
+      <OnboardCard />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
-
-      {sum.quote && (
-        <section className="quote">
-          <span className="quote-k"><LuSparkles size={14} /> Günün Nuru</span>
-          <p>“{sum.quote.text}”</p>
-          <small>{sum.quote.source}</small>
-        </section>
-      )}
 
       <section className="hero">
         <div className="hero-txt">
@@ -75,11 +71,22 @@ export function Home() {
           <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={18} /> Okuma ekle</button>
           <div className="quick-add" role="group" aria-label="Kaldığın yerden hızlı ekle">
             {[5, 10, 20].map((n) => <button key={n} onClick={() => quick(n)} aria-label={`Kaldığın yerden ${n} sayfa ekle`}>+{n}</button>)}
-            <span>hızlı ekle{sum.current?.section ? ` · ${sum.current.section}` : sum.current?.book ? ` · ${sum.current.book}` : ''}</span>
+            <span>hızlı ekle</span>
           </div>
+          <button className="hero-link" onClick={() => go(sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/kulliyat')}>
+            <LuBookOpen size={14} /><span>{cur ? `Kaldığın yer: ${cur}` : 'Külliyattan bir kitap seç'}</span><LuChevronRight size={14} />
+          </button>
         </div>
         <Ring value={today} max={t} light size={104} label={`%${Math.min(100, Math.round((today / t) * 100))}`} />
       </section>
+
+      {sum.quote && (
+        <section className="quote">
+          <span className="quote-k"><LuSparkles size={14} /> Günün Nuru</span>
+          <p>“{sum.quote.text}”</p>
+          <small>{sum.quote.source}</small>
+        </section>
+      )}
 
       <div className="grid2">
         <section className="card tile">
@@ -91,15 +98,9 @@ export function Home() {
         <section className="card tile">
           <span className="muted">Devamlılık</span>
           <b className="tile-num"><LuFlame size={20} className="flame" /> {sum.streak} <small>gün</small></b>
-          <span className="muted small">En uzun {sum.longest} gün · kaçan günü {mem.backfill_days} gün içinde telafi edebilirsin</span>
+          <span className="muted small">En uzun {sum.longest} gün</span>
         </section>
       </div>
-
-      <button className="card row-card" onClick={() => go(sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/kulliyat')}>
-        <span className="row-ic"><LuBookOpen size={20} /></span>
-        <span className="row-t"><span className="muted small">Kaldığın yer</span><b>{sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : 'Külliyattan bir kitap seç'}</b></span>
-        <LuChevronRight size={20} />
-      </button>
 
       {mem.duty_manager && sum.duty_pending > 0 && (
         <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={18} /></button>
@@ -397,12 +398,9 @@ export function Profile() {
   const sum = store.get('nt_cache_sum');
   const toast = useToast();
   const [name, setName] = useState(mem.full_name);
-  const [theme, setTheme] = useState<string>(store.get('nt_theme') || 'system');
-  const [font, setFont] = useState<string>(String(store.get('nt_font') || '1'));
+  const look = useLook();
   const ins = useInstall();
   const [guide, setGuide] = useState(false);
-  useEffect(() => { store.set('nt_theme', theme); applyLook(); }, [theme]);
-  useEffect(() => { store.set('nt_font', Number(font)); applyLook(); }, [font]);
   return (
     <div className="page">
       <Header title="Profil" />
@@ -421,16 +419,16 @@ export function Profile() {
         <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={20} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={20} /></button>
         {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={20} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={20} /></button>}
         {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={20} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={20} /></button>}
-        {(isBaskan || isLead) && <button className="card row-card" onClick={() => { setMode('yonetim'); go('/y'); }}><span className="row-ic"><LuShieldCheck size={20} /></span><span className="row-t"><b>Yönetim ekranları</b></span><LuChevronRight size={20} /></button>}
       </div>
       <section className="card stack">
         <label className="lbl" htmlFor="pad">Adın</label>
         <div className="row-gap"><input id="pad" className="inp" value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn" onClick={async () => { try { await db.updateProfile(uid, { full_name: name.trim() }); await reloadMem(); toast({ text: 'Kaydedildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Kaydet</button></div>
         <span className="lbl">Tema</span>
-        <Seg label="Tema" items={[['light', 'Açık'], ['dark', 'Koyu'], ['system', 'Sistem']]} value={theme} set={setTheme} />
+        <Seg label="Tema" items={[['light', 'Açık'], ['dark', 'Koyu'], ['system', 'Telefona göre']]} value={look.theme} set={(v) => setLook({ theme: v })} />
         <span className="lbl">Yazı boyutu</span>
-        <Seg label="Yazı boyutu" items={[['1', 'Normal'], ['1.12', 'Büyük'], ['1.25', 'Çok büyük']]} value={font} set={setFont} />
+        <Seg label="Yazı boyutu" items={FONTS} value={look.font} set={(v) => setLook({ font: v })} />
+        <span className="muted small">Koyu/açık modu her ekranın sağ üstündeki ay/güneş düğmesiyle de değiştirebilirsin.</span>
       </section>
       <NotifySettings />
       <section className="card stack">
@@ -444,14 +442,6 @@ export function Profile() {
     </div>
   );
 }
-export function applyLook() {
-  const t = store.get('nt_theme') || 'system';
-  const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.documentElement.style.fontSize = 16 * (Number(store.get('nt_font')) || 1) + 'px';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0E1713' : '#F3F5F1');
-}
-
 // ---------- Hedef ----------
 export function Target() {
   const { mem, uid } = useApp();

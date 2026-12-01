@@ -1,5 +1,38 @@
 import { useEffect, useState, createContext, useContext, ReactNode } from 'react';
-import { LuChevronLeft, LuX } from 'react-icons/lu';
+import { LuChevronLeft, LuX, LuMoon, LuSun } from 'react-icons/lu';
+import { store } from './lib';
+
+// ---------- Görünüm: tema ve yazı boyutu (cihazda saklanır) ----------
+export const FONTS: [string, string][] = [['0.9', 'Küçük'], ['1', 'Normal'], ['1.12', 'Büyük'], ['1.25', 'Çok büyük']];
+export function applyLook() {
+  const t = store.get('nt_theme') || 'system';
+  const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const root = document.documentElement;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  const f = Number(store.get('nt_font')) || 1;
+  root.style.fontSize = 16 * f + 'px';
+  root.dataset.font = f < 1 ? 'kucuk' : 'normal';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0E1713' : '#F3F5F1');
+  window.dispatchEvent(new Event('nt-look'));
+}
+export function setLook(p: { theme?: string; font?: string }) {
+  if (p.theme) store.set('nt_theme', p.theme);
+  if (p.font) store.set('nt_font', Number(p.font));
+  applyLook();
+}
+export function useLook() {
+  const [, setN] = useState(0);
+  useEffect(() => { const f = () => setN((n) => n + 1); window.addEventListener('nt-look', f); return () => window.removeEventListener('nt-look', f); }, []);
+  return { theme: String(store.get('nt_theme') || 'system'), font: String(store.get('nt_font') || '1'), dark: document.documentElement.dataset.theme === 'dark' };
+}
+// Sağ üstte tek dokunuşla koyu/açık mod
+export function LookBtn() {
+  const { dark } = useLook();
+  return (
+    <button className="icon-btn look-btn" aria-label={dark ? 'Açık moda geç' : 'Koyu moda geç'} title={dark ? 'Açık mod' : 'Koyu mod'}
+      onClick={() => setLook({ theme: dark ? 'light' : 'dark' })}>{dark ? <LuSun size={20} /> : <LuMoon size={20} />}</button>
+  );
+}
 
 // ---------- Yönlendirme (hash) ----------
 export function useRoute() {
@@ -40,6 +73,7 @@ export function Header({ title, sub, onBack, right }: { title: string; sub?: str
       {onBack && <button className="icon-btn" aria-label="Geri" onClick={onBack}><LuChevronLeft size={22} /></button>}
       <div className="hdr-t"><h1>{title}</h1>{sub && <span className="muted">{sub}</span>}</div>
       {right}
+      <LookBtn />
     </header>
   );
 }

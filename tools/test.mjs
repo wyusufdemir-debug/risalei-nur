@@ -199,13 +199,14 @@ const session = { access_token: 'x', refresh_token: 'y', expires_at: Math.floor(
 const errors = [];
 const browser = await chromium.launch();
 async function shot(name, mem, hash, opts = {}) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, colorScheme: opts.dark ? 'dark' : 'light', ...(opts.ua ? { userAgent: opts.ua } : {}), ...(opts.perm ? { permissions: opts.perm } : {}) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(name + ': ' + e.message));
   page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('ERR_FAILED')) errors.push(name + ' console: ' + msg.text()); });
   globalThis.__live = !!opts.live;
   await setup(page, mem);
-  await page.addInitScript(([s, mode]) => { if (s) localStorage.setItem('nt_session', JSON.stringify(s)); if (mode) localStorage.setItem('nt_mode', JSON.stringify(mode)); }, [mem ? session : null, opts.mode || null]);
+  await page.addInitScript(([s, mode, extra]) => { if (s) localStorage.setItem('nt_session', JSON.stringify(s)); if (mode) localStorage.setItem('nt_mode', JSON.stringify(mode)); for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, JSON.stringify(v)); }, [mem ? session : null, opts.mode || null, opts.store || null]);
   await page.goto('http://localhost:4173/' + (hash || ''));
   await page.waitForTimeout(700);
   if (opts.act) await opts.act(page);
@@ -292,6 +293,15 @@ await shot('74-hizli-ekle', memTalebe, '#/', { act: async (p) => { await p.click
 await shot('75-bildirim-kart', memTalebe, '#/', { perm: ['notifications'] });
 await shot('76-profil-bildirim', memTalebe, '#/profil', { perm: ['notifications'], act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Bildirimler'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
 await shot('77-profil-bildirim-iphone', memTalebe, '#/profil', { ua: IPHONE, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Bildirimler'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
+await shot('78-ana-kisa', memTalebe, '#/', { full: true });
+await shot('79-ana-yonetici', memBaskan, '#/', { mode: 'talebe' });
+await shot('80-panel-anahtar', memBaskan, '#/y', { mode: 'yonetim' });
+await shot('81-koyu-dugme', memTalebe, '#/', { act: async (p) => { await p.click('.look-btn'); await p.waitForTimeout(400); } });
+await shot('82-kucuk-yazi', memTalebe, '#/', { store: { nt_font: 0.9 }, full: true });
+await shot('83-profil-gorunum', memTalebe, '#/profil', { act: async (p) => { await p.click('text=Küçük'); await p.evaluate(() => { const h = [...document.querySelectorAll('.lbl')].find((x) => x.textContent === 'Tema'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); } });
+await shot('84-panel-koyu', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.look-btn'); await p.waitForTimeout(400); } });
+await shot('85-talebeler-koyu', memBaskan, '#/y/talebeler', { mode: 'yonetim', store: { nt_theme: 'dark' } });
+await shot('86-anahtar-gecis', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.mode-sw >> text=Kendi sayfam'); await p.waitForTimeout(500); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));

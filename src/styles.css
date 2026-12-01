@@ -419,3 +419,18 @@ svg.inl { vertical-align: -3px; color: var(--green); }
 .setup-row.done .setup-ic { background: var(--green); border-color: var(--green); color: #fff; }
 .setup .btn.sm { white-space: nowrap; gap: 2px; }
 .tile-btn.wide { grid-column: 1 / -1; min-height: 72px; }
+
+/* Görünüm, tek anahtar, kısa ana sayfa */
+body { transition: background-color .2s ease, color .2s ease; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+.look-btn { color: var(--muted); }
+[data-theme="dark"] .look-btn { color: var(--gold); }
+.mode-sw .seg { background: var(--card); }
+.mode-sw .seg button { min-height: 38px; font-size: .8125rem; }
+.hero-link { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: #E4F2EA; font-weight: 700; font-size: .8125rem; padding: 4px 0; min-height: 36px; text-align: left; max-width: 100%; }
+.hero-link span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; }
+.hero-link svg { flex-shrink: 0; }
+.hero-txt { min-width: 0; }
+.hello > div:first-child { min-width: 0; }
+[data-font="kucuk"] .tab { font-size: .75rem; }
+[data-font="kucuk"] .bar-col span, [data-font="kucuk"] .tab-badge { font-size: .75rem; }

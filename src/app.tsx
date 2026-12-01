@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LuHouse, LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
 import { auth, db, getSession, onAuth, queue, store } from './lib';
 import { AppCtx, AddPreset } from './ctx';
-import { ToastHost, useRoute, go, Sheet, Spinner, useToast } from './ui';
+import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook } from './ui';
 import { Login, Join, Setup, Pending } from './pages-auth';
-import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target, applyLook } from './pages-talebe';
+import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
 import { Panel, Members, MemberDetail, Approvals, Groups, Announce, Settings, CreateMenu } from './pages-admin';
 import { Vazifeler, VazifeTanim } from './pages-vazife';
 import { EvDersi } from './pages-ev';
@@ -69,6 +69,14 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); clearInterval(t); };
   }, []);
   useEffect(() => { if ((route === '/' || route === '') && mode === 'yonetim' && (isBaskan || isLead)) go('/y'); }, []);
+  // Tek anahtar: yönetim sayfasına girince yönetim menüsü, kendi sayfana dönünce talebe menüsü
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    if (firstRoute.current) { firstRoute.current = false; return; }
+    if (!(isBaskan || isLead)) return;
+    if (route.startsWith('/y') && mode !== 'yonetim') setMode('yonetim');
+    else if ((route === '/' || route.startsWith('/kulliyat')) && mode !== 'talebe') setMode('talebe');
+  }, [route]);
 
   const adminRoute = route.startsWith('/y');
   useEffect(() => { if (adminRoute && !(isBaskan || isLead)) go('/'); }, [route]);
@@ -129,7 +137,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
             <Tab to="/y" icon={<LuChartColumn size={22} />} label="Panel" badge={isBaskan ? pending : 0} />
             <Tab to="/y/talebeler" match={['/y/talebe']} icon={<LuUsers size={22} />} label="Talebeler" />
             <div className="fab-slot"><button className="fab" aria-label={isBaskan ? 'Oluştur' : 'Okuma ekle'} onClick={() => isBaskan ? setCreate(true) : setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
-            {isBaskan ? <Tab to="/y/program" match={['/y/program', '/ders/', '/program', '/y/hatim', '/hatim', '/y/etkinlik', '/etkinlik', '/anket', '/y/anket']} icon={<LuCalendarDays size={22} />} label="Program" /> : <Tab to="/" icon={<LuHouse size={22} />} label="Sayfam" />}
+            {isBaskan ? <Tab to="/y/program" match={['/y/program', '/ders/', '/program', '/y/hatim', '/hatim', '/y/etkinlik', '/etkinlik', '/anket', '/y/anket']} icon={<LuCalendarDays size={22} />} label="Program" /> : <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={22} />} label="Program" />}
             {isBaskan ? <Tab to="/vazife" match={['/vazife', '/y/vazifeler', '/ev/']} icon={<LuHandHeart size={22} />} label="Vazifeler" /> : <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />}
           </>
         ) : (
