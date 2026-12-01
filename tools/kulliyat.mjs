@@ -6,7 +6,7 @@
 //   →  public/kulliyat/index.json  +  public/kulliyat/<kitap>/<bölüm>.json
 // Bölüm dosyası: { t: başlık, b: [[tür, metin], ...], n: [[hâşiye no, metin], ...] }
 //   tür: h1 h2 h3 (başlık) · p (paragraf) · ar (Arapça blok) · q (alıntı/kutu) · sep (ayraç)
-//   metin içi işaretler: **kalın** · ⁅Arapça⁆ · [^n] hâşiye
+//   metin içi işaretler: **kalın** · ⟪italik⟫ · ⁅Arapça⁆ · [^n] hâşiye
 import fs from 'fs';
 import path from 'path';
 
@@ -35,6 +35,9 @@ function inline(s) {
   s = s.replace(/<\/?[a-zA-Z][^>]*>/g, '');
   s = s.replace(/\\([*_\[\]#>`-])/g, '$1');
   s = s.replace(/\[\^([^\]]+)\]/g, (_, id) => `[^${(id.match(/\d+/) || [id])[0]}]`);
+  s = s.replace(/\*\*([^*]+)\*\*/g, '\u0001$1\u0002'); // kalını koru
+  s = s.replace(/(^|[^*])\*([^*\s](?:[^*]*?[^*\s])?)\*(?!\*)/g, '$1⟪$2⟫'); // tek yıldız: italik
+  s = s.replace(/\u0001/g, '**').replace(/\u0002/g, '**');
   return ent(s).replace(/[ \t]+/g, ' ').trim();
 }
 
@@ -78,7 +81,7 @@ function convert(md, title) {
   return { blocks, notes };
 }
 
-const plainLen = (sec) => sec.b.reduce((a, [, t]) => a + t.replace(/\*\*|⁅|⁆|\[\^\w+\]/g, '').length, 0) + sec.n.reduce((a, [, t]) => a + t.length, 0);
+const plainLen = (sec) => sec.b.reduce((a, [, t]) => a + t.replace(/\*\*|⁅|⁆|⟪|⟫|\[\^\w+\]/g, '').length, 0) + sec.n.reduce((a, [, t]) => a + t.length, 0);
 const dirs = fs.readdirSync(src).filter((d) => /^\d+\s/.test(d) && fs.statSync(path.join(src, d)).isDirectory());
 const books = [];
 for (const [bi, name] of ORDER.entries()) {

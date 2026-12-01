@@ -16,7 +16,7 @@ type Sec = { t: string; b: [string, string][]; n: [string, string][] };
 // Harf harf sadeleştir (büyük/küçük ve şapka farkı gözetmez); uzunluk korunur, böylece eşleşmenin yeri bulunur
 const foldCh = (c: string) => { const l = c.toLocaleLowerCase('tr'); const d = l.normalize('NFD')[0] || c; return d === 'ı' ? 'i' : d; };
 const fold = (s: string) => { let o = ''; for (let i = 0; i < s.length; i++) o += foldCh(s[i]); return o; };
-const plain = (t: string) => t.replace(/⁅[^⁆]*⁆/g, ' ').replace(/\[\^\w+\]/g, '').replace(/\*\*/g, '');
+const plain = (t: string) => t.replace(/⁅[^⁆]*⁆/g, ' ').replace(/\[\^\w+\]/g, '').replace(/\*\*|⟪|⟫/g, '');
 const secCache = new Map<string, Sec>();
 async function loadSec(b: number, s: number): Promise<Sec> {
   const k = `${b}/${s}`;
@@ -35,14 +35,15 @@ const LH = { dar: 1.6, normal: 1.85, genis: 2.1 };
 const SPEEDS = [14, 22, 32, 46, 64];
 
 // Satır içi: **kalın**, ⁅Arapça⁆, [^n] hâşiye; aranan kelime işaretlenir
-function Rich({ t, q, onNote }: { t: string; q: string; onNote: (n: string) => void }) {
-  const parts = t.split(/(\*\*[^*]+\*\*|⁅[^⁆]*⁆|\[\^\w+\])/g);
+function Rich({ t, q, onNote, act }: { t: string; q: string; onNote: (n: string) => void; act?: string | null }) {
+  const parts = t.split(/(\*\*[^*]+\*\*|⟪[^⟫]*⟫|⁅[^⁆]*⁆|\[\^\w+\])/g);
   return <>{parts.map((p, i) => {
     if (!p) return null;
     if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <b key={i}><Hit t={p.slice(2, -2)} q={q} /></b>;
+    if (p.startsWith('⟪')) return <i key={i}><Hit t={p.slice(1, -1)} q={q} /></i>;
     if (p.startsWith('⁅')) return <span key={i} className="rd-ari" dir="rtl" lang="ar">{p.slice(1, -1)}</span>;
     const fn = p.match(/^\[\^(\w+)\]$/);
-    if (fn) return <sup key={i}><button className="fn-ref" aria-label={`Hâşiye ${fn[1]}`} onClick={() => onNote(fn[1])}>*{fn[1]}</button></sup>;
+    if (fn) return <sup key={i}><button className={'fn-ref' + (act === fn[1] ? ' on' : '')} aria-label={`Hâşiye ${fn[1]}`} aria-expanded={act === fn[1]} onClick={(e) => { e.stopPropagation(); onNote(fn[1]); }}>*{fn[1]}</button></sup>;
     return <Hit key={i} t={p} q={q} />;
   })}</>;
 }
@@ -244,6 +245,8 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const [speed, setSpeed] = useState(0); // 0: otomatik kaydırma kapalı
   const [fTab, setFTab] = useState<'bolum' | 'kitap'>('bolum');
   const [mName, setMName] = useState('');
+  const [fn, setFn] = useState<string | null>(null);   // açık hâşiye
+  const [fnFull, setFnFull] = useState(false);
   const startRef = useRef(0), maxRef = useRef(0), lastY = useRef(0), jumpK = useRef<number | null>(null);
   const art = useRef<HTMLElement>(null);
   const fq = fold(q.trim()).length >= 2 ? fold(q.trim()) : '';
@@ -263,7 +266,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
   useEffect(() => () => { document.documentElement.dataset.reader = ''; }, []);
 
   useEffect(() => {
-    setSec(null); setErr(null); setQ(''); setSearching(false); setSpeed(0);
+    setSec(null); setErr(null); setQ(''); setSearching(false); setSpeed(0); setFn(null);
     loadSec(b, s).then(setSec).catch(() => setErr(navigator.onLine ? 'Metin yüklenemedi.' : 'İnternet yok. Daha önce açtığın bölümler internetsiz de açılır.'));
     const r = recent().filter((x) => x !== b); r.unshift(b); store.set('nt_oku_recent', r.slice(0, 8));
   }, [b, s]);
@@ -329,7 +332,9 @@ export function Oku({ b, s }: { b: number; s: number }) {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); };
   }, [speed]);
 
-  const note = (n: string) => document.getElementById('fn-' + n)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Hâşiye: sayfa yerinde kalır, altta kutu açılır
+  const note = (n: string) => { setFnFull(false); setFn(n); };
+  useEffect(() => { if (!fn) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setFn(null); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [fn]);
   const heads = useMemo(() => (sec ? sec.b.map(([k, t], i) => ({ k, t, i })).filter((x) => x.k === 'h1' || x.k === 'h2' || x.k === 'h3') : []), [sec]);
   const jump = (i: number) => { setPanel(null); requestAnimationFrame(() => { art.current?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); }); };
   const visibleBlock = () => { const el = art.current; if (!el) return 0; for (const n of el.querySelectorAll<HTMLElement>('[data-i]')) if (n.getBoundingClientRect().bottom > 130) return Number(n.dataset.i); return 0; };
@@ -370,16 +375,16 @@ export function Oku({ b, s }: { b: number; s: number }) {
       {topBar && <div className={'rd-top' + (bar ? '' : ' up')} aria-hidden="true"><span className="rd-top-t"><b>{book.name} · {secMeta.title}</b>{head && <span>{head}</span>}</span><i>%{pct}</i></div>}
       {err ? <Empty title="Açılamadı" text={err} /> : !sec ? <Loading /> : (
         <>
-          <article ref={art} className={'rd' + (pf.font === 'sade' ? ' sade' : '')} style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }} lang="tr" onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) setBar(true); }}>
+          <article ref={art} className={'rd' + (pf.font === 'sade' ? ' sade' : '')} style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }} lang="tr" onClick={(e) => { if ((e.target as HTMLElement).closest('button')) return; if (fn) setFn(null); else setBar(true); }}>
             {sec.b.map(([k, t], i) => k === 'sep' ? <hr key={i} className="rd-sep" data-i={i} />
               : k === 'ar' ? <p key={i} className="rd-ar" dir="rtl" lang="ar" data-i={i}>{t.split('\n').map((l, j) => <Fragment key={j}>{j > 0 && <br />}{l}</Fragment>)}</p>
-              : k === 'h1' || k === 'h2' || k === 'h3' ? <h3 key={i} className={'rd-h ' + k} data-i={i} data-h=""><Rich t={t} q={fq} onNote={note} /></h3>
-              : k === 'q' ? <p key={i} className="rd-q" data-i={i}><Rich t={t} q={fq} onNote={note} /></p>
-              : <p key={i} data-i={i}><Rich t={t} q={fq} onNote={note} /></p>)}
+              : k === 'h1' || k === 'h2' || k === 'h3' ? <h3 key={i} className={'rd-h ' + k} data-i={i} data-h=""><Rich t={t} q={fq} onNote={note} act={fn} /></h3>
+              : k === 'q' ? <p key={i} className="rd-q" data-i={i}><Rich t={t} q={fq} onNote={note} act={fn} /></p>
+              : <p key={i} data-i={i}><Rich t={t} q={fq} onNote={note} act={fn} /></p>)}
             {sec.n.length > 0 && (
               <section className="rd-fn" aria-label="Hâşiyeler">
                 <h3 className="rd-h h2">Hâşiyeler</h3>
-                {sec.n.map(([n, t]) => <div key={n} id={'fn-' + n} className="rd-fn-i"><b>*{n}</b>{t.split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} /></p>)}</div>)}
+                {sec.n.map(([n, t]) => <div key={n} id={'fn-' + n} className="rd-fn-i"><b>*{n}</b>{t.split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>)}
               </section>
             )}
           </article>
@@ -389,7 +394,24 @@ export function Oku({ b, s }: { b: number; s: number }) {
           </div>
           <p className="note center">{SOURCE}</p>
 
-          {searching ? (
+          {fn && sec.n.length ? (() => {
+            const ids = sec.n.map(([n]) => n), at = ids.indexOf(fn), item = sec.n[at];
+            if (!item) return null;
+            const long = item[1].length > 380;
+            return (
+              <div className="fn-box" role="dialog" aria-label={`Hâşiye ${fn}`}>
+                <div className="fn-box-h"><b>Hâşiye *{fn}</b>
+                  {long && <button className="link" onClick={() => setFnFull(true)}>Tam ekran</button>}
+                  <button className="icon-btn sm" aria-label="Hâşiyeyi kapat" onClick={() => setFn(null)}><LuX size={16} /></button></div>
+                <div className="fn-box-t">{item[1].split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
+                {ids.length > 1 && <div className="fn-box-n">
+                  <button className="link" disabled={at <= 0} onClick={() => setFn(ids[at - 1])}><LuChevronLeft size={14} /> {at > 0 ? '*' + ids[at - 1] : ''}</button>
+                  <span className="muted small">{at + 1} / {ids.length}</span>
+                  <button className="link" disabled={at >= ids.length - 1} onClick={() => setFn(ids[at + 1])}>{at < ids.length - 1 ? '*' + ids[at + 1] : ''} <LuChevronRight size={14} /></button>
+                </div>}
+              </div>
+            );
+          })() : searching ? (
             <div className="rd-bar rd-find">
               <LuSearch size={18} className="muted" />
               <input autoFocus={!q} aria-label="Bu bölümde ara" placeholder="Bu bölümde ara" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hits) setCur((cur + 1) % hits); }} />
@@ -438,6 +460,9 @@ export function Oku({ b, s }: { b: number; s: number }) {
           </>)}
           <button className="btn btn-ghost" onClick={() => setPanel('kitapta')}><LuSearch size={16} /> {book.name} içinde ara</button>
         </div>
+      </Sheet>
+      <Sheet open={!!fn && fnFull} onClose={() => setFnFull(false)} title={`Hâşiye *${fn || ''}`}>
+        <div className="rd fn-full" style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }}>{(sec?.n.find(([n]) => n === fn)?.[1] || '').split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
       </Sheet>
       <Sheet open={panel === 'kitapta'} onClose={() => setPanel(null)} title={`${book.name} içinde ara`}><BookSearch b={b} done={() => setPanel(null)} initial={q} /></Sheet>
       <Sheet open={panel === 'isaret'} onClose={() => setPanel(null)} title="İşaret ekle">

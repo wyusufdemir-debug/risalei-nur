@@ -330,6 +330,8 @@ await shot('106-oku-sepya-metin', memTalebe, '#/oku/1/10', { store: { nt_oku_aya
 await shot('107-kitapta-ara', memTalebe, '#/oku/1', { act: async (p) => { await p.click('text=Metinde ara'); await p.fill('.sheet input', 'kudret-i ezeliye'); await p.click('.sheet button:has-text("Ara")'); await p.waitForTimeout(2500); } });
 await shot('108-isaretler', memTalebe, '#/oku/isaretler', { store: { nt_isaretler: [{ id: 'm1', b: 1, s: 10, i: 40, name: 'Onuncu Söz · Dokuzuncu Suret', at: 1, ex: 'Şimdi gel! Bu dairelerin ve cemaatlerin' }] } });
 await shot('109-oku-gece', memTalebe, '#/oku/7/4', { store: { nt_oku_ayar: { zemin: 'gece', size: 1.06, lh: 'normal', font: 'kitap' } }, act: async (p) => { await p.waitForTimeout(600); } });
+await shot('110-hasiye-kutu', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); await p.locator('.fn-ref').first().scrollIntoViewIfNeeded(); await p.locator('.fn-ref').first().click(); await p.waitForTimeout(400); console.log('scroll after', await p.evaluate(() => window.scrollY)); } });
+await shot('111-hasiye-uzun', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); await p.locator('.fn-ref').nth(1).scrollIntoViewIfNeeded(); await p.locator('.fn-ref').nth(1).click(); await p.waitForTimeout(400); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
