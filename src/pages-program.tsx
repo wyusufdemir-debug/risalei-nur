@@ -10,6 +10,7 @@ import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
 import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { HatimRow } from './pages-hatim';
+import { Yorumlar } from './pages-sohbet';
 import { useHatims, CUZ, KC, GUN, isoDow, shortWhen } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
@@ -320,6 +321,8 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
           {e.recorder && <span className="muted small">Ders sonu kaydını {e.recorder} girer.</span>}
         </section>
       )}
+
+      <Yorumlar tur="ders" refId={e.id} date={e.date} />
 
       <Sheet open={sheet === 'log'} onClose={() => setSheet(null)} title="Ders sonu kaydı">
         {sheet === 'log' && <LogForm target={{ lesson_id: e.id, date: e.date }} when={`${longDate(e.date)} · ${e.name}`} members={e.members || []}

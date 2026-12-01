@@ -18,6 +18,7 @@ const oku = () => import('./pages-oku'), program = () => import('./pages-program
 const vakit_ = () => import('./pages-vakit');
 const bahce_ = () => import('./pages-bahce');
 const rapor_ = () => import('./pages-rapor');
+const sohbet_ = () => import('./pages-sohbet');
 const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
 const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
@@ -28,6 +29,7 @@ const Etkinlikler = later(etkinlik, 'Etkinlikler'), EtkinlikDetay = later(etkinl
 const EtkinlikForm = later(etkinlik, 'EtkinlikForm'), EtkinlikYonetim = later(etkinlik, 'EtkinlikYonetim'), AracEslestir = later(etkinlik, 'AracEslestir'), OdemeTakip = later(etkinlik, 'OdemeTakip');
 const Vakit = later(vakit_, 'Vakit'), Kible = later(vakit_, 'Kible');
 const Bahce = later(bahce_, 'Bahce'), Rapor = later(rapor_, 'Rapor');
+const Sohbetler = later(sohbet_, 'Sohbetler'), SohbetOda = later(sohbet_, 'SohbetOda'), SohbetAyar = later(sohbet_, 'SohbetAyar');
 const Isaretler = later(oku, 'Isaretler'), OkuKitaplar = later(oku, 'OkuKitaplar'), OkuKitap = later(oku, 'OkuKitap'), Oku = later(oku, 'Oku');
 const Wait = () => <div className="center-pad"><Spinner /></div>;
 
@@ -105,6 +107,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   const mh = route.match(/^\/hatim\/([0-9a-f-]{36})$/), myh = route.match(/^\/y\/hatim\/([0-9a-f-]{36})(\/duzenle)?$/);
   const me_ = route.match(/^\/etkinlik\/([0-9a-f-]{36})$/), ma = route.match(/^\/anket\/([0-9a-f-]{36})$/), mey = route.match(/^\/y\/etkinlik\/([0-9a-f-]{36})(\/duzenle|\/arac|\/odeme)?$/), mnew = route.match(/^\/y\/etkinlik\/yeni(?:\/(anket|kopya)\/([0-9a-f-]{36}))?$/);
   const mok = route.match(/^\/oku\/(\d+)(?:\/(\d+))?$/);
+  const msoh = route.match(/^\/sohbet\/([0-9a-f-]{36})$/);
   const mders = route.match(/^\/ders\/([^/]+)\/(\d{4}-\d{2}-\d{2})$/), mprog = route.match(/^\/y\/program(?:\/(yeni|istisna))?$/);
   if (route === '/' || route === '') page = <Home />;
   else if (route === '/kulliyat') page = <Kulliyat />;
@@ -117,6 +120,9 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (m) page = <Fihrist id={m[1]} />;
   else if (route === '/dershane') page = <Dershane />;
   else if (route === '/gelen') page = <Inbox />;
+  else if (route === '/sohbet') page = <Sohbetler />;
+  else if (msoh) page = <SohbetOda key={msoh[1]} id={msoh[1]} />;
+  else if (route === '/y/sohbet' && isBaskan) page = <SohbetAyar />;
   else if (route === '/profil') page = <Profile />;
   else if (route === '/hedef') page = <Target />;
   else if (route === '/vazife') page = <Vazifeler />;
@@ -156,8 +162,8 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   return (
     <AppCtx.Provider value={ctx}>
       {!online && <div className="offline"><LuWifiOff size={14} /> Çevrimdışısın · kayıtların bağlantı gelince gönderilecek</div>}
-      <main className="main"><Suspense fallback={<Wait />}>{page}</Suspense></main>
-      <nav className="nav" aria-label={showAdminNav ? 'Yönetici menüsü' : 'Ana menü'}>
+      <main className={'main' + (msoh ? ' chat-main' : '')}><Suspense fallback={<Wait />}>{page}</Suspense></main>
+      {!msoh && <nav className="nav" aria-label={showAdminNav ? 'Yönetici menüsü' : 'Ana menü'}>
         {showAdminNav ? (
           <>
             <Tab to="/y" icon={<LuChartColumn size={20} />} label="Panel" badge={isBaskan ? pending : 0} />
@@ -175,7 +181,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
             <Tab to="/profil" icon={<LuUser size={20} />} label="Profil" />
           </>
         )}
-      </nav>
+      </nav>}
       <Sheet open={add.open} onClose={() => setAdd({ open: false, preset: null })} title="Okuma ekle">
         <AddReading preset={add.preset} onClose={() => setAdd({ open: false, preset: null })} />
       </Sheet>

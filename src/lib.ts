@@ -27,6 +27,8 @@ function setSession(s: Session | null) {
   listeners.forEach((f) => f());
 }
 export function getSession() { return session; }
+// Canlı bağlantı (sohbet) için taze erişim anahtarı
+export async function freshToken(): Promise<string | null> { try { await ensureFresh(); } catch {} return session?.access_token || null; }
 
 export class ApiError extends Error { status: number; constructor(m: string, s: number) { super(m); this.status = s; } }
 
@@ -259,6 +261,24 @@ export const db = {
   deleteAccount: (confirm: string) => rpc('delete_my_account', { p_confirm: confirm }),
   lugatList: () => rpc('lugat_list'),
   bahce: () => rpc('bahce'),
+  // Sohbet ve yorumlar (supabase/asama13_sohbet.sql)
+  sohbetListem: () => rpc('sohbet_listem'),
+  sohbetSayac: () => rpc('sohbet_sayac'),
+  sohbetMesajlar: (id: string, from: string | null = null, before: string | null = null) => rpc('sohbet_mesajlar', { p_sohbet: id, p_from: from, p_before: before }),
+  sohbetYaz: (id: string, metin: string, o: { yanit?: string | null; ek?: any; soru?: boolean; anilan?: string[] | null } = {}) =>
+    rpc('sohbet_yaz', { p_sohbet: id, p_metin: metin, p_yanit: o.yanit || null, p_ek: o.ek || null, p_soru: !!o.soru, p_anilan: o.anilan && o.anilan.length ? o.anilan : null }),
+  sohbetAc: (tur: string, ref: string | null = null, date: string | null = null) => rpc('sohbet_ac', { p_tur: tur, p_ref: ref, p_date: date }),
+  sohbetOkudum: (id: string) => rpc('sohbet_okudum', { p_sohbet: id }),
+  sohbetBildirim: (id: string, mod: string) => rpc('sohbet_bildirim', { p_sohbet: id, p_mod: mod }),
+  sohbetTepki: (mesaj: string, emoji: string) => rpc('sohbet_tepki', { p_mesaj: mesaj, p_emoji: emoji }),
+  mesajSil: (mesaj: string) => rpc('mesaj_sil', { p_mesaj: mesaj }),
+  mesajSabitle: (mesaj: string, on: boolean) => rpc('mesaj_sabitle', { p_mesaj: mesaj, p_on: on }),
+  mesajBildir: (mesaj: string, neden: string | null = null) => rpc('mesaj_bildir', { p_mesaj: mesaj, p_neden: neden }),
+  sohbetKisiler: () => rpc('sohbet_kisiler'),
+  sohbetAyarGet: () => rpc('sohbet_ayar_get'),
+  sohbetAyarKaydet: (a: { vakif_acik: boolean; grup_acik: boolean; yorum_acik: boolean; ozel: string }) =>
+    rpc('sohbet_ayar_kaydet', { p_vakif_acik: a.vakif_acik, p_grup_acik: a.grup_acik, p_yorum_acik: a.yorum_acik, p_ozel: a.ozel }),
+  sikayetKapat: (id: string, sil: boolean) => rpc('sikayet_kapat', { p_id: id, p_sil: sil }),
   rapor: (from: string, to: string, group: string | null) => rpc('okuma_raporu', { p_from: from, p_to: to, p_group: group }),
   vakitBildirim: () => rpc('vakit_bildirim_get'),
   vakitBildirimSave: (prefs: any, lat: number, lng: number, label: string) => rpc('vakit_bildirim_save', { p_prefs: prefs, p_lat: lat, p_lng: lng, p_label: label }),

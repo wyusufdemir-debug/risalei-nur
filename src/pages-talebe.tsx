@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar } from 'react-icons/lu';
-import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip, BahceCard } from './core';
+import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
@@ -54,9 +54,7 @@ export function Home() {
         </div>
         <div className="row-gap hello-r">
           <ModeBtn />
-          <button className="icon-btn bell" aria-label={`Gelen kutusu, ${sum.unread} okunmamış`} onClick={() => go('/gelen')}>
-            <LuBell size={20} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
-          </button>
+          <MesajBtn />
           <LookBtn />
         </div>
       </header>
@@ -391,6 +389,7 @@ export function Dershane() {
 }
 
 // ---------- Gelen kutusu ----------
+const sohbetDurtLazy = () => window.dispatchEvent(new Event('nt-sohbet'));
 export function Inbox() {
   const { uid, refresh } = useApp();
   const q = useAsync(() => db.inbox(), []);
@@ -398,12 +397,13 @@ export function Inbox() {
   const unread = items.filter((i) => !i.read).length;
   return (
     <div className="page">
-      <Header title="Gelen kutusu" onBack={() => go('/')} right={unread > 0 ? <button className="link" onClick={async () => { await db.markRead(uid); q.reload(); refresh(); }}>Tümü okundu</button> : undefined} />
+      <Header title="Mesajlar" onBack={() => go('/')} right={unread > 0 ? <button className="link" onClick={async () => { await db.markRead(uid); q.reload(); refresh(); sohbetDurtLazy(); }}>Tümü okundu</button> : undefined} />
+      <MesajSekme on="gelen" />
       {q.loading && !q.data ? <Loading error={q.error} retry={q.reload} /> : items.length === 0 ? <Empty title="Gelen kutun boş" text="Duyurular, onaylar ve tebrikler burada görünür." /> : (
         <div className="list">
           {items.map((i) => (
             <div key={i.id} className={'card msg' + (i.read ? '' : ' unread') + (i.kind === 'duyuru_onemli' ? ' imp' : '')}
-              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); } if (i.link) go(i.link); else if (i.kind === 'vazife') go('/vazife'); }}>
+              onClick={async () => { if (!i.read) { await db.markRead(uid, i.id).catch(() => {}); q.reload(); refresh(); sohbetDurtLazy(); } if (i.link) go(i.link); else if (i.kind === 'vazife') go('/vazife'); }}>
               <div className="row-between"><b>{i.title}</b><span className="muted small">{fmtDate(i.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
               {i.body && <p>{i.body}</p>}
             </div>
@@ -438,7 +438,7 @@ export function Profile() {
       </section>
       <div className="list">
         <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={18} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={18} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/sohbet')}><span className="row-ic"><LuInbox size={18} /></span><span className="row-t"><b>Mesajlar ve bildirimler</b><span className="muted small">Grup sohbeti, özel mesaj, duyurular</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={18} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={18} /></button>
         {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={18} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={18} /></button>}

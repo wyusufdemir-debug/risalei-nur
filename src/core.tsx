@@ -1,10 +1,11 @@
 // Çekirdek ortak parçalar: ana sayfa ilk açılışta yalnızca bunlara ihtiyaç duyar.
 // Ağır ekranlar (program, vazife, hatim, etkinlik, yönetim) ihtiyaç anında ayrı dosyadan yüklenir.
 import { useEffect, useState } from 'react';
-import { LuChevronRight, LuMoonStar, LuChevronDown, LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunDim, LuSunset } from 'react-icons/lu';
+import { LuMessagesSquare, LuChevronRight, LuMoonStar, LuChevronDown, LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunDim, LuSunset } from 'react-icons/lu';
 import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText } from './vakit';
 import { HayatAgaci, stageOf, lowerTr, STAGE_NAMES } from './agac';
-import { db, store, fmtDate, trToday } from './lib';
+import { canli } from './canli';
+import { db, store, fmtDate, trToday, getSession } from './lib';
 import { useApp } from './ctx';
 import { go, useLook } from './ui';
 
@@ -190,5 +191,41 @@ export function BahceCard({ todayPages, target, weekPages }: { todayPages: numbe
       <span className="bahce-card-t"><span className="bahce-k">Bahçem</span><b>{title}</b><span>{text}</span></span>
       <LuChevronRight size={16} />
     </button>
+  );
+}
+
+// ---------- Mesajlar: başlıktaki simge ve sekmeler ----------
+// Sayaç: okunmamış sohbet mesajı + okunmamış bildirim. Canlı bağlantı varsa yeni mesajda, yoksa dakikada bir yenilenir.
+export const sohbetDurt = () => window.dispatchEvent(new Event('nt-sohbet'));
+export function useMesajSayac() {
+  const [n, setN] = useState<{ sohbet: number; gelen: number }>(() => store.get('nt_sohbet_sayac') || { sohbet: 0, gelen: 0 });
+  useEffect(() => {
+    let alive = true, t: any = null;
+    const load = () => db.sohbetSayac().then((x: any) => { if (alive && x) { store.set('nt_sohbet_sayac', x); setN(x); } }).catch(() => {});
+    const soon = () => { clearTimeout(t); t = setTimeout(load, 700); };
+    load();
+    const iv = setInterval(load, 60000);
+    const off = canli('sayac', null, (row) => { if (row?.user_id !== getSession()?.user.id) soon(); });
+    const vis = () => { if (document.visibilityState === 'visible') load(); };
+    window.addEventListener('nt-sohbet', soon); document.addEventListener('visibilitychange', vis);
+    return () => { alive = false; clearInterval(iv); clearTimeout(t); off(); window.removeEventListener('nt-sohbet', soon); document.removeEventListener('visibilitychange', vis); };
+  }, []);
+  return n;
+}
+export function MesajBtn() {
+  const n = useMesajSayac(), top = (n.sohbet || 0) + (n.gelen || 0);
+  return (
+    <button className="icon-btn bell" aria-label={`Mesajlar${top ? `, ${top} okunmamış` : ''}`} onClick={() => go(n.gelen > 0 && !n.sohbet ? '/gelen' : '/sohbet')}>
+      <LuMessagesSquare size={20} />{top > 0 && <span className="badge">{top > 99 ? '99+' : top}</span>}
+    </button>
+  );
+}
+export function MesajSekme({ on }: { on: 'sohbet' | 'gelen' }) {
+  const n = useMesajSayac();
+  return (
+    <div className="seg msg-seg" role="tablist" aria-label="Mesajlar">
+      <button role="tab" aria-selected={on === 'sohbet'} className={on === 'sohbet' ? 'on' : ''} onClick={() => on !== 'sohbet' && go('/sohbet')}>Sohbetler{n.sohbet > 0 && <i className="seg-n">{n.sohbet}</i>}</button>
+      <button role="tab" aria-selected={on === 'gelen'} className={on === 'gelen' ? 'on' : ''} onClick={() => on !== 'gelen' && go('/gelen')}>Bildirimler{n.gelen > 0 && <i className="seg-n">{n.gelen}</i>}</button>
+    </div>
   );
 }

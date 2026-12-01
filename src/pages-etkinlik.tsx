@@ -8,6 +8,7 @@ import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToa
 import { addDays } from './pages-vazife';
 import { Timeline, ProgramEditor, cleanProgram } from './pages-ev';
 import { PlaceCard } from './pages-program';
+import { Yorumlar } from './pages-sohbet';
 
 type Item = { t: string; m: number };
 const KIND: Record<string, string> = { kamp: 'Okuma kampı', gezi: 'Şehir dışı gezi', sehir: 'Şehir içi program', diger: 'Etkinlik' };
@@ -154,6 +155,7 @@ export function EtkinlikDetay({ id }: { id: string }) {
       )}
       {e.note && <div className="infobox"><span>{e.note}</span></div>}
       {e.phase === 'sonra' && m?.status === 'kayitli' && <Feedback e={e} done={done} />}
+      {e.status !== 'taslak' && <Yorumlar tur="etkinlik" refId={e.id} />}
       <Sheet open={reg} onClose={() => setReg(false)} title={e.kind === 'kamp' ? 'Kampa kayıt' : 'Etkinliğe kayıt'}><RegForm e={e} done={done} /></Sheet>
     </div>
   );

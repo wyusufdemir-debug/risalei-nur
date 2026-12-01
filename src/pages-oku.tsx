@@ -2,12 +2,13 @@
 // Metin: Diyanet İşleri Başkanlığı asıl nüsha metni · Hizmet Vakfı (izinle, değiştirilmeden).
 import { useEffect, useMemo, useRef, useState, Fragment, ReactNode } from 'react';
 import { LuChevronRight, LuChevronLeft, LuBookOpen, LuCheck, LuMinus, LuPlus, LuListTree, LuSearch, LuBookmarkPlus, LuBookmark, LuALargeSmall,
-  LuChevronsDown, LuShare2, LuCopy, LuChevronUp, LuChevronDown, LuX, LuPause, LuTrash2 } from 'react-icons/lu';
+  LuChevronsDown, LuSendHorizontal, LuShare2, LuCopy, LuChevronUp, LuChevronDown, LuX, LuPause, LuTrash2 } from 'react-icons/lu';
 import { db, store, uuid, trToday, cheer, shareText, ReadingRow } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Loading, Empty, Progress, useToast, go, back, Star } from './ui';
 import { useKulliyat, textFor, readPos, lastRead } from './core';
 import { useBooks, bumpCache } from './pages-talebe';
+import { GruptaPaylas } from './pages-sohbet';
 import { loadLugat, refreshFixes, saveFix, lookupWord, wordAt, lfold, ayetler, Word, Ayet, MEAL_SOURCE } from './lugat';
 
 const SOURCE = 'Metin: Diyanet İşleri Başkanlığı asıl nüsha · Hizmet Vakfı';
@@ -264,6 +265,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const [fn, setFn] = useState<string | null>(null);   // açık hâşiye
   const [fnFull, setFnFull] = useState(false);
   const [tip, setTip] = useState<Tip>(null);
+  const [gonder, setGonder] = useState<any>(null);
   const [fixOpen, setFixOpen] = useState(false);
   const [fixText, setFixText] = useState('');
   const [fixBusy, setFixBusy] = useState(false);
@@ -402,6 +404,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const quote = (at: Spot) => `“${blockText(at)}”\n— ${book.name}, ${secMeta!.title}`;
   const copyAt = async (at: Spot) => { try { await navigator.clipboard.writeText(quote(at)); toast({ text: 'Paragraf kopyalandı (kaynağıyla)' }); } catch { const r = await shareText(quote(at)); if (r === 'copied') toast({ text: 'Paragraf kopyalandı' }); } };
   const shareAt = async (at: Spot) => { const r = await shareText(quote(at)); if (r === 'copied') toast({ text: 'Paragraf kopyalandı' }); };
+  const gonderAt = (at: Spot) => { setTip(null); setGonder({ t: 'alinti', kitap: book.name, bolum: secMeta!.title, metin: blockText(at).slice(0, 680), href: `/oku/${b}/${s}` }); };
   const markHere = (at: Spot) => { markAt.current = at.i; setTip(null); openMark(); };
   const findWord = (w: string) => { setTip(null); setQ(w); setSearching(true); };
   const onTap = (e: { target: EventTarget; clientX: number; clientY: number }) => {
@@ -501,6 +504,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
                   <div className="tip-acts" role="toolbar" aria-label="Paragraf">
                     <button onClick={() => copyAt(tip.at!)}><LuCopy size={16} /><span>Kopyala</span></button>
                     <button onClick={() => shareAt(tip.at!)}><LuShare2 size={16} /><span>Paylaş</span></button>
+                    <button onClick={() => gonderAt(tip.at!)}><LuSendHorizontal size={15} /><span>Gönder</span></button>
                     {tip.at.i != null && <button onClick={() => markHere(tip.at!)}><LuBookmarkPlus size={16} /><span>İşaretle</span></button>}
                     {tip.w && <button onClick={() => findWord(tip.w!.tapped)}><LuSearch size={16} /><span>Ara</span></button>}
                   </div>
@@ -636,6 +640,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
           <button className="btn btn-lg" onClick={doSave}><LuCheck size={16} /> Kaydet</button>
         </div>
       </Sheet>
+      <Sheet open={!!gonder} onClose={() => setGonder(null)} title="Sohbete gönder">{gonder && <GruptaPaylas ek={gonder} onClose={() => setGonder(null)} />}</Sheet>
     </div>
   );
 }

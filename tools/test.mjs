@@ -181,6 +181,60 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.includes('/rpc/sohbet_') || p.includes('/rpc/mesaj_') || p.endsWith('/rpc/sikayet_kapat')) {
+      const body = JSON.parse(route.request().postData() || '{}'); const fn = p.split('/rpc/')[1];
+      const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+      const G = 'aaaaaaaa-0000-4000-8000-000000000001', V = 'aaaaaaaa-0000-4000-8000-000000000002', D = 'aaaaaaaa-0000-4000-8000-000000000003', H = 'aaaaaaaa-0000-4000-8000-000000000004', O = 'aaaaaaaa-0000-4000-8000-000000000005', E = 'aaaaaaaa-0000-4000-8000-000000000006', DR = 'aaaaaaaa-0000-4000-8000-000000000007';
+      const me = mem?.id || 'u1', baskan = mem?.role === 'baskan', kucuk = !!globalThis.__kucuk;
+      if (fn === 'sohbet_sayac') return json({ sohbet: 4, gelen: 2 });
+      if (fn === 'sohbet_okudum' || fn === 'sohbet_bildirim' || fn === 'sohbet_tepki' || fn === 'mesaj_sil' || fn === 'mesaj_sabitle' || fn === 'mesaj_bildir' || fn === 'sikayet_kapat' || fn === 'sohbet_ayar_kaydet') return json(null);
+      if (fn === 'sohbet_yaz') return json('bbbbbbbb-0000-4000-8000-00000000000' + Math.floor(Math.random() * 9));
+      if (fn === 'sohbet_ac') return json(body.p_tur === 'ders' ? DR : body.p_tur === 'etkinlik' ? E : body.p_tur === 'ozel' ? H : G);
+      if (fn === 'sohbet_kisiler') return json(kucuk ? { mod: 'rehber', neden: '18 yaşından küçük kardeşler için özel mesaj kapalı; grup sohbetinde yazışabilirsin.', kisiler: [] } : { mod: 'rehber', neden: null, kisiler: [{ id: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', grup: null }, { id: 'u3', ad: 'Ömer Taş', rol: 'grup rehberi', grup: 'Merkez' }] });
+      if (fn === 'sohbet_listem') return json({ ben: { id: me, kucuk, baskan }, ayar: { vakif_acik: true, grup_acik: true, yorum_acik: true, ozel: 'rehber' }, odalar: [
+        { id: D, tur: 'duyuru', baslik: 'Vakıf duyuruları', alt: 'Yalnızca grup yöneticileri yazar', son_at: ago(150), son_metin: 'Cuma kandil programı dershanede', son_kim: 'Yusuf', son_ben: false, okunmamis: 0, bildirim: 'varsayilan', uye: true },
+        { id: G, tur: 'grup', baslik: 'Merkez grubu', alt: '14 kardeş · rehber Ömer Taş', son_at: ago(25), son_metin: '@Ahmet Demir kitabın bende kalmış, yarın getiriyorum.', son_kim: 'Bekir', son_ben: false, okunmamis: 3, bildirim: 'varsayilan', uye: true },
+        { id: V, tur: 'vakif', baslik: 'Merkez Medrese · herkes', alt: '52 kardeş', son_at: ago(260), son_metin: 'Kampa araç ayarlandı mı?', son_kim: 'Hasan', son_ben: false, okunmamis: 0, bildirim: 'kapali', uye: true },
+        ...(baskan ? [{ id: 'aaaaaaaa-0000-4000-8000-000000000008', tur: 'grup', baslik: 'Üniversite', alt: '9 kardeş · rehber Mustafa Er', son_at: ago(600), son_metin: 'Selamün aleyküm', son_kim: 'Mustafa', son_ben: false, okunmamis: 0, bildirim: 'varsayilan', uye: false }] : []),
+        { id: DR, tur: 'ders', baslik: 'Haftalık Sözler dersi', alt: 'Ders yorumları', ref_date: today, son_at: ago(70), son_metin: 'Bu hafta gelemiyorum, dualarınızı bekliyorum.', son_kim: 'Mustafa', son_ben: false, okunmamis: 1, bildirim: 'varsayilan', uye: true },
+        { id: E, tur: 'etkinlik', baslik: 'Kış okuma kampı', alt: 'Soru-cevap', son_at: ago(1500), son_metin: 'Cuma akşamı geç katılabilir miyim?', son_kim: 'Kerem', son_ben: false, okunmamis: 0, bildirim: 'varsayilan', uye: true },
+        ...(kucuk ? [] : [{ id: H, tur: 'ozel', baslik: 'Hasan Kaya', alt: 'Merkez', karsi: { id: 'u2', ad: 'Hasan Kaya', tel: '05551230002' }, son_at: ago(1300), son_metin: 'Geçmiş olsun, Rabbim şifa versin.', son_kim: 'Ahmet', son_ben: true, okunmamis: 0, bildirim: 'varsayilan', uye: true }]) ] });
+      if (fn === 'sohbet_mesajlar') {
+        const id = body.p_sohbet;
+        const uy = [{ id: 'u3', ad: 'Ömer Taş' }, { id: 'u2', ad: 'Hasan Kaya' }, { id: 'u4', ad: 'Bekir Tunç' }, { id: 'u0', ad: 'Yusuf Demir' }];
+        const M = (o) => ({ yanit: null, ek: null, soru: false, sabit: false, silindi: false, tepki: null, cevaplandi: null, rol: null, ...o });
+        if (id === G) return json({ oda: { id: G, tur: 'grup', mod: baskan, yazamaz: null, ben: me, bildirim: 'varsayilan', group_id: 'g1', uyeler: uy, baslik: 'Merkez grubu', alt: '14 kardeş · rehber Ömer Taş' },
+          sabit: [{ id: 'm0', metin: "Bu hafta İkinci Mebhas'tan devam ediyoruz" }], daha: true, mesajlar: [
+          M({ id: 'm0', uid: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', metin: "Bu hafta İkinci Mebhas'tan devam ediyoruz. Kitabınızı getirmeyi unutmayın.", sabit: true, at: ago(60 * 27), ek: { t: 'duyuru', onemli: false } }),
+          M({ id: 'm1', uid: 'u3', ad: 'Ömer Taş', rol: 'grup rehberi', metin: 'Yarın dersten önce çay bende. Kurabiye getirebilecek olan var mı?', at: ago(95), tepki: [{ e: '👍', n: 3, ben: true, kim: 'Sen, Bekir, Mustafa' }, { e: '❤️', n: 1, ben: false, kim: 'Hasan' }] }),
+          M({ id: 'm2', uid: 'u2', ad: 'Hasan Kaya', metin: 'Ben getiririm inşallah.', at: ago(92), yanit: { id: 'm1', ad: 'Ömer Taş', metin: 'Yarın dersten önce çay bende. Kurabiye getirebilecek olan var mı?' } }),
+          M({ id: 'm3', uid: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', metin: '', at: ago(80), ek: { t: 'program', tur: 'ev', baslik: 'Ev dersi · Hasan Kaya', alt: 'Cuma · 19:40 · Yenimahalle', href: '/ev/x' } }),
+          M({ id: 'm4', uid: me, ad: 'Ahmet Demir', metin: 'Günün okumasından. Hayırlı akşamlar kardeşlerim.', at: ago(60), ek: { t: 'alinti', kitap: 'Sözler', bolum: 'Yirmi Üçüncü Söz', metin: 'İnsan bu kâinata bir halife olarak gönderilmiş; vazifesi marifet ve ibadettir.', href: '/oku/1/23' }, tepki: [{ e: '🤲', n: 5, ben: false, kim: 'Ömer, Hasan, Bekir, Yusuf, Mustafa' }, { e: '🌹', n: 2, ben: false, kim: 'Kerem, Osman' }] }),
+          M({ id: 'm5', uid: 'u4', ad: 'Bekir Tunç', metin: '@Ahmet Demir kitabın bende kalmış, yarın getiriyorum.', at: ago(25) }),
+          M({ id: 'm6', uid: 'u2', ad: 'Hasan Kaya', metin: 'Bu mesaj silindi', silindi: true, at: ago(20) }),
+        ] });
+        if (id === H) return json({ oda: { id: H, tur: 'ozel', mod: false, yazamaz: null, ben: me, bildirim: 'varsayilan', uyeler: null, baslik: 'Hasan Kaya', alt: 'Merkez', karsi: { id: 'u2', ad: 'Hasan Kaya', tel: '05551230002' } }, sabit: [], daha: false, mesajlar: [
+          M({ id: 'p1', uid: me, ad: 'Ahmet Demir', metin: 'Selamün aleyküm Hasan kardeşim, nasılsın? Seni derste göremedik, inşallah iyisindir.', at: ago(1340) }),
+          M({ id: 'p2', uid: 'u2', ad: 'Hasan Kaya', metin: 'Aleyküm selam abi. Annem hastaydı, bu hafta biraz aksattım.', at: ago(1325) }),
+          M({ id: 'p3', uid: 'u2', ad: 'Hasan Kaya', metin: 'Dua ederseniz sevinirim.', at: ago(1324), tepki: [{ e: '🤲', n: 1, ben: true, kim: 'Sen' }] }),
+          M({ id: 'p4', uid: me, ad: 'Ahmet Demir', metin: 'Geçmiş olsun, Rabbim şifa versin. Cuma ev dersinde görüşürüz inşallah.', at: ago(1300) }) ] });
+        if (id === D) return json({ oda: { id: D, tur: 'duyuru', mod: baskan, yazamaz: baskan ? null : 'Duyurulara yalnızca grup yöneticileri yazar.', ben: me, bildirim: 'varsayilan', uyeler: null, baslik: 'Vakıf duyuruları', alt: 'Yalnızca grup yöneticileri yazar' }, sabit: [], daha: false, mesajlar: [
+          M({ id: 'd1', uid: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', metin: 'Cuma kandil programı dershanede, yatsıdan sonra. Herkesi bekleriz.', at: ago(150), ek: { t: 'duyuru', onemli: true }, tepki: [{ e: '🤲', n: 12, ben: false, kim: '…' }] }) ] });
+        if (id === DR) return json({ oda: { id: DR, tur: 'ders', mod: baskan, yazamaz: null, ben: me, bildirim: 'varsayilan', ref_id: 'l1', ref_date: today, uyeler: uy, baslik: 'Haftalık Sözler dersi', alt: 'Ders yorumları', href: '/ders/l1/' + today }, sabit: [], daha: false, mesajlar: [
+          M({ id: 'y1', uid: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', metin: "Bu hafta İkinci Mebhas'tan devam ediyoruz. Kitabınızı getirmeyi unutmayın.", sabit: true, at: ago(140), tepki: [{ e: '👍', n: 6, ben: true, kim: 'Sen, …' }] }),
+          M({ id: 'y2', uid: 'u2', ad: 'Hasan Kaya', metin: "Yenimahalle'den geçiyorum, arabada 3 kişilik yer var.", at: ago(110), tepki: [{ e: '❤️', n: 3, ben: false, kim: 'Bekir, Osman, Kerem' }] }),
+          M({ id: 'y3', uid: 'u4', ad: 'Bekir Tunç', metin: 'Beni de alırsan sevinirim, durakta beklerim.', at: ago(100), yanit: { id: 'y2', ad: 'Hasan Kaya', metin: "Yenimahalle'den…" } }),
+          M({ id: 'y4', uid: 'u9', ad: 'Mustafa Er', metin: 'Bu hafta gelemiyorum, dualarınızı bekliyorum.', at: ago(70), tepki: [{ e: '🤲', n: 5, ben: false, kim: '…' }] }) ] });
+        if (id === E) return json({ oda: { id: E, tur: 'etkinlik', mod: baskan, yazamaz: null, ben: me, bildirim: 'varsayilan', ref_id: 'e1', org: 'u0', uyeler: uy, baslik: 'Kış okuma kampı', alt: 'Soru-cevap', href: '/etkinlik/e1' }, sabit: [], daha: false, mesajlar: [
+          M({ id: 'q1', uid: 'u7', ad: 'Emre Şahin', metin: 'Uyku tulumu getirmek gerekiyor mu?', soru: true, cevaplandi: true, at: ago(1600) }),
+          M({ id: 'q1c', uid: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', metin: 'Gerek yok, yatak takımı veriliyor. Havlu ve terlik getirin yeter.', at: ago(1580), yanit: { id: 'q1', ad: 'Emre Şahin', metin: 'Uyku tulumu…' }, tepki: [{ e: '👍', n: 4, ben: false, kim: '…' }] }),
+          M({ id: 'q2', uid: 'u8', ad: 'Kerem Aydın', metin: 'Cuma akşamı işten çıkıp geç katılabilir miyim?', soru: true, cevaplandi: false, at: ago(1500) }),
+          M({ id: 'q3', uid: 'u6', ad: 'Osman Kılıç', metin: 'Geçen yılki kamptan aklımda en çok sabah namazından sonraki dersler kaldı. Bu yıl da inşallah.', at: ago(4300), tepki: [{ e: '🌹', n: 7, ben: false, kim: '…' }, { e: '🤲', n: 3, ben: true, kim: 'Sen, …' }] }) ] });
+        return json({ oda: { id, tur: 'vakif', mod: false, yazamaz: null, ben: me, bildirim: 'kapali', uyeler: uy, baslik: 'Merkez Medrese · herkes', alt: '52 kardeş' }, sabit: [], daha: false, mesajlar: [] });
+      }
+      if (fn === 'sohbet_ayar_get') return json({ ayar: { vakif_acik: true, grup_acik: true, yorum_acik: true, ozel: 'rehber' }, kucuk: 3, sikayetler: [{ id: 'k1', mesaj_id: 'm9', metin: 'Bu kardeşin dediği hiç doğru değil, saçmalıyor.', yazan: 'Kerem Aydın', bildiren: 'Osman Kılıç', neden: null, at: ago(300), sohbet: G, oda: 'Merkez grubu' }] });
+      return json(null);
+    }
     if (p.endsWith('/rpc/okuma_raporu')) { const b = JSON.parse(route.request().postData() || '{}'); const t = b.p_to > today ? today : b.p_to, f = b.p_from;
       const days = []; for (let d = f; d <= t; d = addD(d, 1)) days.push(d);
       let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -230,6 +284,7 @@ async function shot(name, mem, hash, opts = {}) {
   page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('ERR_FAILED')) errors.push(name + ' console: ' + msg.text()); });
   globalThis.__live = !!opts.live;
   await setup(page, mem);
+  await page.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 3; setTimeout(() => this.onclose && this.onclose({}), 30); } send() {} close() {} }; });
   await page.addInitScript(([s, mode, extra]) => { if (s) localStorage.setItem('nt_session', JSON.stringify(s)); if (mode) localStorage.setItem('nt_mode', JSON.stringify(mode)); for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, JSON.stringify(v)); }, [mem ? session : null, opts.mode || null, opts.store || null]);
   await page.goto('http://localhost:4173/' + (hash || ''));
   await page.waitForTimeout(700);
@@ -398,6 +453,20 @@ await shot('146-panel-rapor', memBaskan, '#/y', { mode: 'yonetim' });
 await shot('147-rehber-panel', memLead, '#/y', { mode: 'yonetim', full: true });
 await shot('148-rehber-rapor', memLead, '#/y/rapor', { mode: 'yonetim', full: true });
 await shot('149-rehber-talebeler', memLead, '#/y/talebeler', { mode: 'yonetim' });
+await shot('150-mesajlar', memTalebe, '#/sohbet', { full: true });
+await shot('151-grup', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001');
+await shot('152-menu', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001', { act: async (p) => { await p.locator('.bl').nth(1).click({ button: 'right' }); await p.waitForTimeout(400); } });
+await shot('153-ozel', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000004');
+await shot('154-duyuru', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000003');
+await shot('155-ders-yorum', memTalebe, '#/ders/l1/' + today, { full: true });
+await shot('156-etkinlik-soru', memTalebe, '#/etkinlik/' + EID, { full: true });
+await shot('157-sohbet-ayar', memBaskan, '#/y/sohbet', { mode: 'yonetim', full: true });
+await shot('158-grup-koyu', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001', { dark: true });
+await shot('159-grup-360', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001', { w: 360, h: 760 });
+await shot('160-yeni-mesaj', memTalebe, '#/sohbet', { act: async (p) => { await p.getByRole('button', { name: 'Yeni özel mesaj' }).click(); await p.waitForTimeout(500); } });
+await shot('161-anma', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001', { act: async (p) => { await p.locator('textarea').fill('Selam @Ha'); await p.locator('textarea').press('End'); await p.waitForTimeout(300); } });
+globalThis.__kucuk = true; await shot('162-kucuk', { ...memTalebe, is_minor: true }, '#/sohbet', { full: true }); globalThis.__kucuk = false;
+await shot('163-ana-mesaj', memTalebe, '#/');
 await shot('132-ana-bahce', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
 summary.today_pages = 28; summary.week[0] = 28;
 await shot('133-ana-bahce-buyudu', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
