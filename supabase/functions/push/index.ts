@@ -60,7 +60,8 @@ Deno.serve(async (req) => {
 
   const list = users.join(",");
   let subs: any[] = await rest(`push_subs?user_id=in.(${list})&select=id,user_id,endpoint,p256dh,auth`);
-  if (quietNow()) {
+  // loud: kişinin bilerek istediği vakit bildirimi; gece sessiz saatinden etkilenmez
+  if (quietNow() && body.loud !== true) {
     const profs: any[] = await rest(`profiles?id=in.(${list})&select=id,prefs`);
     const loud = new Set(profs.filter((p) => p.prefs?.push_quiet === false).map((p) => p.id));
     subs = subs.filter((s) => loud.has(s.user_id));
@@ -68,12 +69,17 @@ Deno.serve(async (req) => {
   if (!subs.length) return Response.json({ ok: true, sent: 0 });
 
   const s = await appServer();
-  const payload = JSON.stringify({ title: body.title || "Nur Takip", body: body.body || "", link: body.link || "/" });
+  const tag = typeof body.tag === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.tag) ? body.tag : undefined;
+  const payload = JSON.stringify({ title: body.title || "Nur Takip", body: body.body || "", link: body.link || "/", tag });
+  const ttl = Number.isFinite(body.ttl) ? Math.max(60, Math.min(86400, Math.round(body.ttl))) : 86400;
+  const opts: any = { ttl };
+  if (body.urgency === "high") opts.urgency = (webpush as any).Urgency?.High ?? "high";
+  if (tag) opts.topic = tag;
   const gone: string[] = [];
   let sent = 0;
   await Promise.all(subs.map(async (x) => {
     try {
-      await s.subscribe({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }).pushTextMessage(payload, { ttl: 86400 } as any);
+      await s.subscribe({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }).pushTextMessage(payload, opts);
       sent++;
     } catch (e) {
       if (e instanceof webpush.PushMessageError) {

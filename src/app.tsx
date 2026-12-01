@@ -15,6 +15,7 @@ function later(load: () => Promise<any>, name: string) {
 }
 const auth_ = () => import('./pages-auth'), admin = () => import('./pages-admin'), vazife = () => import('./pages-vazife'), ev = () => import('./pages-ev');
 const oku = () => import('./pages-oku'), program = () => import('./pages-program'), hatim = () => import('./pages-hatim'), etkinlik = () => import('./pages-etkinlik');
+const vakit_ = () => import('./pages-vakit');
 const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
 const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
@@ -23,6 +24,7 @@ const Program = later(program, 'Program'), DersSayfasi = later(program, 'DersSay
 const Hatim = later(hatim, 'Hatim'), HatimHome = later(hatim, 'HatimHome'), HatimTakip = later(hatim, 'HatimTakip'), HatimAc = later(hatim, 'HatimAc');
 const Etkinlikler = later(etkinlik, 'Etkinlikler'), EtkinlikDetay = later(etkinlik, 'EtkinlikDetay'), Anket = later(etkinlik, 'Anket'), AnketForm = later(etkinlik, 'AnketForm');
 const EtkinlikForm = later(etkinlik, 'EtkinlikForm'), EtkinlikYonetim = later(etkinlik, 'EtkinlikYonetim'), AracEslestir = later(etkinlik, 'AracEslestir'), OdemeTakip = later(etkinlik, 'OdemeTakip');
+const Vakit = later(vakit_, 'Vakit'), Kible = later(vakit_, 'Kible');
 const Isaretler = later(oku, 'Isaretler'), OkuKitaplar = later(oku, 'OkuKitaplar'), OkuKitap = later(oku, 'OkuKitap'), Oku = later(oku, 'Oku');
 const Wait = () => <div className="center-pad"><Spinner /></div>;
 
@@ -104,6 +106,8 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   if (route === '/' || route === '') page = <Home />;
   else if (route === '/kulliyat') page = <Kulliyat />;
   else if (route === '/oku') page = <OkuKitaplar />;
+  else if (route === '/vakit') page = <Vakit />;
+  else if (route === '/vakit/kible') page = <Kible />;
   else if (route === '/oku/isaretler') page = <Isaretler />;
   else if (mok) page = mok[2] ? <Oku key={route} b={Number(mok[1])} s={Number(mok[2])} /> : <OkuKitap b={Number(mok[1])} />;
   else if (m) page = <Fihrist id={m[1]} />;

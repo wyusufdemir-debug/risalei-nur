@@ -180,6 +180,8 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.endsWith('/rpc/vakit_bildirim_get')) return json({ prefs: { imsak: { on: true, before: 15 }, cuma: { on: true, before: 45 } } });
+    if (p.endsWith('/rpc/vakit_bildirim_save')) { const b = JSON.parse(route.request().postData()); return json({ prefs: b.p_prefs }); }
     if (p.endsWith('/rpc/lugat_list')) return json(mem.role === 'baskan' ? { hikmet: 'gaye ve fayda gözetme; her şeyin bir maksatla yaratılması' } : {});
     if (p.endsWith('/rpc/lugat_save')) { const b = JSON.parse(route.request().postData()); return json({ [b.p_kelime]: b.p_anlam }); }
     if (p.endsWith('/rpc/my_data_export')) return json({ uygulama: 'Nur Takip', okumalar: [] });
@@ -357,6 +359,15 @@ const pressWord = (re) => async (p) => {
 await shot('118-basili-lugat', memTalebe, '#/oku/14/9', { act: pressWord(/şükür/) });
 await shot('119-basili-yok', memBaskan, '#/oku/14/9', { act: pressWord(/Elhamdülillah/) });
 await shot('120-elcevap', memTalebe, '#/oku/1/1', { act: async (p) => { await p.waitForTimeout(600); await p.evaluate(() => { const i = [...document.querySelectorAll('.rd i b')].find((x) => /Elcevap/.test(x.textContent)); i?.scrollIntoView({ block: 'center' }); console.log('elcevap-b', !!i); }); await p.waitForTimeout(300); } });
+// Namaz vakitleri
+await shot('121-vakit', memTalebe, '#/vakit', { store: { nt_vakit: { mode: 'sehir', city: 'Bursa', lat: 40.183, lng: 29.067, label: 'Bursa', home: true } }, full: true });
+await shot('122-vakit-koyu', memTalebe, '#/vakit', { dark: true, store: { nt_vakit: { mode: 'sehir', city: 'Bursa', lat: 40.183, lng: 29.067, label: 'Bursa', home: true } } });
+await shot('123-ozel', memTalebe, '#/vakit', { act: async (p) => { await p.getByText('Özel vakitler').click(); await p.waitForTimeout(500); } });
+await shot('124-imsakiye', memTalebe, '#/vakit', { act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(600); } });
+await shot('125-dini', memTalebe, '#/vakit', { act: async (p) => { await p.getByText('Dinî günler').click(); await p.waitForTimeout(600); } });
+await shot('126-ayar', memTalebe, '#/vakit', { act: async (p) => { await p.locator('.vk-gear').click(); await p.waitForTimeout(600); } });
+await shot('127-kible', memTalebe, '#/vakit/kible', { store: { nt_vakit: { mode: 'gps', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir yakını', acc: 13, home: true } }, act: async (p) => { await p.waitForTimeout(3000); } });
+await shot('128-ana-serit', memTalebe, '#/', {});
 await shot('112-lugat-kelime', memTalebe, '#/oku/1/10', { act: tapWord(/kâinatın/) });
 await shot('113-lugat-ekli', memTalebe, '#/oku/1/10', { act: tapWord(/hikmetiyle|hikmeti/) });
 await shot('114-meal-blok', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); const el = p.locator('.rd-ar[data-i="3"]'); await el.scrollIntoViewIfNeeded(); await el.click(); await p.waitForTimeout(700); } });

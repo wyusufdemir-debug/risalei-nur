@@ -1,7 +1,8 @@
 // Çekirdek ortak parçalar: ana sayfa ilk açılışta yalnızca bunlara ihtiyaç duyar.
 // Ağır ekranlar (program, vazife, hatim, etkinlik, yönetim) ihtiyaç anında ayrı dosyadan yüklenir.
 import { useEffect, useState } from 'react';
-import { LuChevronRight } from 'react-icons/lu';
+import { LuChevronRight, LuMoonStar } from 'react-icons/lu';
+import { getYer, nextPrayer, left, hm, KNAME, Yer } from './vakit';
 import { db, store, fmtDate, trToday } from './lib';
 import { useApp } from './ctx';
 import { go } from './ui';
@@ -94,3 +95,29 @@ export function textFor(idx: any, bookName?: string | null, secTitle?: string | 
 }
 export const readPos = () => (store.get('nt_oku_pos') || {}) as Record<string, number>;
 export const lastRead = () => store.get('nt_oku_last') as { b: number; s: number } | null;
+
+// ---------- Namaz vakti (ana sayfa şeridi; hesap telefonda) ----------
+export function useNow(ms = 15000) {
+  const [n, setN] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setN(new Date()), ms); const v = () => document.visibilityState === 'visible' && setN(new Date()); document.addEventListener('visibilitychange', v); return () => { clearInterval(t); document.removeEventListener('visibilitychange', v); }; }, [ms]);
+  return n;
+}
+export function useYer(): Yer {
+  const { mem } = useApp();
+  const [y, setY] = useState(() => getYer(mem.city));
+  useEffect(() => { const f = () => setY(getYer(mem.city)); window.addEventListener('nt-vakit', f); return () => window.removeEventListener('nt-vakit', f); }, [mem.city]);
+  return y;
+}
+export function VakitStrip() {
+  const y = useYer(), now = useNow();
+  if (!y.home) return null;
+  const n = nextPrayer(y.lat, y.lng, now), l = left(n.at.getTime() - now.getTime());
+  return (
+    <button className="vk-strip" onClick={() => go('/vakit')} aria-label={`Sıradaki vakit ${KNAME[n.kind]} ${hm(n.at)}, ${l.text} kaldı. Namaz vakitlerini aç`}>
+      <LuMoonStar size={16} className="vk-strip-ic" />
+      <span className="vk-strip-t"><b>{KNAME[n.kind]} {hm(n.at)}</b><span>{y.label}</span></span>
+      <span className="vk-strip-l">{l.h > 0 && <><b>{l.h}</b> sa </>}<b>{l.m}</b> dk</span>
+      <LuChevronRight size={16} />
+    </button>
+  );
+}
