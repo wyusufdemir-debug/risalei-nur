@@ -389,9 +389,9 @@ await shot('128-ana-serit', memTalebe, '#/', { store: { nt_vakit_open: false } }
 await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vk-next').click(); await p.waitForTimeout(600); } });
 await shot('130-ana-kisayol', memTalebe, '#/', { store: { nt_vakit_open: true }, act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(900); console.log('rota', await p.evaluate(() => location.hash)); } });
 await shot('140-rapor', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true });
-await shot('141-rapor-7', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true, act: async (p) => { await p.getByRole('button', { name: '7 gün' }).click(); await p.waitForTimeout(500); } });
-await shot('142-rapor-3ay', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.getByRole('button', { name: '3 ay' }).click(); await p.waitForTimeout(500); await p.locator('.rp-matrix').scrollIntoViewIfNeeded(); } });
-await shot('143-rapor-kisi', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.locator('.rp-names button').nth(1).click(); await p.waitForTimeout(600); } });
+await shot('141-rapor-7', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true, act: async (p) => { await p.getByRole('button', { name: '7 gün', exact: true }).click(); await p.waitForTimeout(500); await p.locator('.rp-strip').first().click({ position: { x: 200, y: 10 } }); await p.waitForTimeout(200); } });
+await shot('142-rapor-3ay', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.getByRole('button', { name: '3 ay', exact: true }).click(); await p.waitForTimeout(500); await p.locator('.rp-list').scrollIntoViewIfNeeded(); await p.locator('.rp-strip').nth(2).click({ position: { x: 120, y: 8 } }); await p.locator('.rp-ic.off').first().click(); await p.waitForTimeout(300); } });
+await shot('143-rapor-kisi', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.locator('.rp-ic.eye').nth(1).click(); await p.waitForTimeout(600); } });
 await shot('144-rapor-koyu', memBaskan, '#/y/rapor', { mode: 'yonetim', dark: true, full: true });
 await shot('145-rapor-360', memBaskan, '#/y/rapor', { mode: 'yonetim', w: 360, h: 760, full: true });
 await shot('146-panel-rapor', memBaskan, '#/y', { mode: 'yonetim' });
