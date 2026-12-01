@@ -485,7 +485,6 @@ type Tpl = { n: string; per: number; ask?: boolean; place?: boolean; rsvp?: bool
 const TEMPLATES: Tpl[] = [
   { n: 'Çay ve ikram', per: 2 }, { n: 'Temizlik', per: 2 }, { n: 'Ders okutma', per: 1 }, { n: 'Nöbet', per: 1 },
   { n: 'Lahika nöbeti', per: 1, ask: true },
-  { n: 'Ev dersi', per: 1, place: true, rsvp: true, program: { start: '20:30', items: [{ t: 'Ders', m: 40 }, { t: 'İkram', m: 20 }] } },
 ];
 
 export function VazifeTanim() {
@@ -496,14 +495,16 @@ export function VazifeTanim() {
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = async () => { setEdit(null); q.reload(); await reloadMem(); refresh(); };
   const blank = (t: Partial<Tpl> = {}) => ({ id: null, name: t.n || '', note: '', per_day: t.per || 1, ask_reading: !!t.ask, has_place: !!t.place, has_rsvp: !!t.rsvp, program: t.program || null, managers: [] as string[] });
-  const have = new Set(o.duties.map((d: any) => d.name.toLocaleLowerCase('tr')));
+  // Grupların ev dersleri burada listelenmez: Gruplar sayfasındaki "Bu grupta ev dersi var mı?" ile açılıp kapanır
+  const plain = o.duties.filter((d: any) => !d.group_id), evler = o.duties.filter((d: any) => d.group_id);
+  const have = new Set(plain.map((d: any) => d.name.toLocaleLowerCase('tr')));
   const rest = TEMPLATES.filter((t) => !have.has(t.n.toLocaleLowerCase('tr')));
   return (
     <div className="page">
       <Header title="Vazife tanımları" sub="Vazifeler ve sorumluları" onBack={() => back('/y/ayarlar')}
         right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={15} /> Yeni</button>} />
       <div className="list">
-        {o.duties.map((d: any) => (
+        {plain.map((d: any) => (
           <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, has_place: !!d.has_place, has_rsvp: !!d.has_rsvp, program: null, managers: d.managers.map((m: any) => m.id) })}>
             <span className="row-ic"><LuCalendarDays size={18} /></span>
             <span className="row-t">
@@ -517,9 +518,14 @@ export function VazifeTanim() {
           </button>
         ))}
       </div>
+      <button className="card row-card" onClick={() => go('/y/gruplar')}>
+        <span className="row-ic"><LuHouse size={18} /></span>
+        <span className="row-t"><b>Ev dersleri</b><span className="muted small">{evler.length ? `${evler.map((d: any) => d.group).join(' · ')} · ` : ''}Gruba bağlıdır; Gruplar sayfasında “Bu grupta ev dersi var mı?” ile açılıp kapanır.</span></span>
+        <LuChevronRight size={18} />
+      </button>
       {rest.length > 0 && (
         <section className="card stack">
-          <div><b>{o.duties.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
+          <div><b>{plain.length === 0 ? 'Hazır başlıklardan başla' : 'Hazır başlıklar'}</b><div className="muted small">Dokun, sorumlusunu seç, kaydet. Adını istediğin gibi değiştirebilirsin (örnek: Çay nöbeti).</div></div>
           <div className="chips">{rest.map((t) => <button key={t.n} className="chip" onClick={() => setEdit(blank(t))}><LuPlus size={14} /> {t.n}</button>)}</div>
         </section>
       )}

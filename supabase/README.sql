@@ -26,3 +26,4 @@
 --          ev_dersi_ayarla (grup formu), ev_dersi_yonet/kaydet, ev_sira_olustur/degistir/takas, ev_adres_kaydet;
 --          grup ev dersinde katılım/duyuru/hatırlatma/program yalnızca grup üyelerine; duty_respond 'degisim' ve
 --          duty_host_cancel 'sira/dershane' grup ev dersinde yasak (yalnız 'bildir' → sorumluya mazeret); grup silinince ev dersi kapanır).
+--          Yama asama14b_ev_dersi_silme_korumasi: duty_remove grup ev dersini kaldırmaz (Gruplar sayfasından kapanır).
