@@ -1245,3 +1245,13 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .oneri-m.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .oneri-c { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: var(--green-l); font-size: .875rem; }
 .oneri-c svg { flex: none; margin-top: 3px; color: var(--green); }
+
+/* Talebeler: görevler ve yetkiler (1 Aralık gece) */
+.gorev-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.gorev-pills .pill { font-size: .6875rem; padding: 3px 8px; }
+.yt-grup { margin-top: 6px; font-size: .6875rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-t2); }
+.yt-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.yt-row:last-of-type { border-bottom: 0; }
+.yt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.yt-t b { overflow-wrap: anywhere; }
+.anahtar:disabled { opacity: .5; }

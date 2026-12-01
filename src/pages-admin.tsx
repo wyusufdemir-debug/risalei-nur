@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { MesajBtn } from './core';
-import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES } from './lib';
+import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES, telGoster } from './lib';
 import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn } from './ui';
 
@@ -120,32 +120,38 @@ export function Members() {
   const { mem, isBaskan, bump } = useApp();
   const [group, setGroup] = useState<string>('');
   const [qtext, setQ] = useState('');
-  const q = useAsync(() => db.overview(group || null), [group, bump]);
+  const q = useAsync(() => db.uyeListesi(), [bump]);
   const groups = useAsync(() => db.groups(), [bump]);
   const toast = useToast();
-  const list = useMemo(() => (q.data?.members || []).filter((m: any) => m.name.toLocaleLowerCase('tr').includes(qtext.toLocaleLowerCase('tr'))), [q.data, qtext]);
+  const all: any[] = q.data || [];
+  const list = useMemo(() => all
+    .filter((m: any) => !group || (group === '-' ? !m.group_id : m.group_id === group))
+    .filter((m: any) => m.name.toLocaleLowerCase('tr').includes(qtext.toLocaleLowerCase('tr')))
+    .sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr')), [all, group, qtext]);
+  const grupsuz = all.filter((m: any) => !m.group_id).length;
   return (
     <div className="page">
-      <Header title="Talebeler" sub={q.data ? `${q.data.count} kardeş · hedefe en uzak olan üstte` : ''}
+      <Header title="Talebeler" sub={q.data ? `${all.length} kardeş` : ''}
         right={isBaskan ? <button className="btn sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuUserPlus size={15} /> Davet et</button> : undefined} />
-      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Okuma raporu: gün gün, kişi kişi</span><LuChevronRight size={16} /></button>
+      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Kim ne kadar okudu? Okuma raporu</span><LuChevronRight size={16} /></button>
       <div className="search"><LuSearch size={16} /><input aria-label="Ara" placeholder="İsimle ara" value={qtext} onChange={(e) => setQ(e.target.value)} /></div>
       {(groups.data || []).length > 0 && (
         <div className="chips scroll">
           <button className={'chip' + (!group ? ' on' : '')} onClick={() => setGroup('')}>Tümü</button>
           {groups.data!.map((g: any) => <button key={g.id} className={'chip' + (group === g.id ? ' on' : '')} onClick={() => setGroup(g.id)}>{g.name}</button>)}
+          {isBaskan && grupsuz > 0 && <button className={'chip' + (group === '-' ? ' on' : '')} onClick={() => setGroup('-')}>Grubu yok ({grupsuz})</button>}
         </div>
       )}
       {!q.data ? <Loading error={q.error} retry={q.reload} /> : list.length === 0 ? (
-        <Empty title="Henüz talebe yok" text="Davet kodunu paylaş; katılım istekleri Onaylar ekranına düşer." />
+        <Empty title={all.length ? 'Bu aramada kimse yok' : 'Henüz talebe yok'} text={all.length ? '' : 'Davet kodunu paylaş; katılım istekleri Onaylar ekranına düşer.'} />
       ) : (
         <div className="list">
           {list.map((m: any) => (
             <button key={m.id} className="card member" onClick={() => go(`/y/talebe/${m.id}`)}>
               <span className="row-t">
-                <span className="row-between"><b>{m.name}</b><span className="muted small">bugün {m.today}/{m.daily_target}</span></span>
-                <span className="muted small">{m.group ? m.group + ' · ' : ''}bu hafta {m.week} sayfa · %{m.pct}{m.role === 'baskan' ? ' · grup yöneticisi' : ''}</span>
-                <Progress pct={m.pct} tone={tone(m.pct)} />
+                <b>{m.name}</b>
+                <span className="muted small">{m.group || 'Grubu yok'}{m.is_minor ? ' · 18 yaş altı' : ''}</span>
+                <Gorevler m={m} />
               </span>
               <LuChevronRight size={18} />
             </button>
@@ -154,6 +160,17 @@ export function Members() {
       )}
     </div>
   );
+}
+
+function Gorevler({ m }: { m: any }) {
+  const g: string[] = [];
+  if (m.role === 'baskan') g.push('Grup yöneticisi');
+  if (m.rehber) g.push('Rehber · ' + m.rehber);
+  if (m.etkinlik) g.push('Etkinlik sorumlusu');
+  (m.vazife || []).forEach((v: string) => g.push(v.startsWith('Ev dersi') ? 'Ev dersi sorumlusu' : v + ' sorumlusu'));
+  (m.ders || []).forEach((d: string) => g.push(d + ' kaydı'));
+  if (!g.length) return null;
+  return <span className="gorev-pills">{g.map((x, i) => <span key={i} className={'pill' + (i === 0 && m.role === 'baskan' ? '' : ' gold')}>{x}</span>)}</span>;
 }
 
 export function MemberDetail({ id }: { id: string }) {
@@ -166,35 +183,21 @@ export function MemberDetail({ id }: { id: string }) {
   const m = d.data;
   if (!m) return <Loading error={d.error} retry={d.reload} />;
   const target = t ?? m.daily_target;
-  const cur = m.weeks.find((w: any) => w.current);
-  const kindsTotal = Object.values(m.kinds as Record<string, number>).reduce((a, b) => a + b, 0);
   const targetReq = (pend.data || []).find((r: any) => r.type === 'target' && r.user_id === id);
   const run = async (f: () => Promise<any>, ok: string) => { try { await f(); toast({ text: ok }); refresh(); } catch (e: any) { toast({ text: e.message }); } };
   return (
     <div className="page">
-      <Header title={m.name} sub={`${m.group ? m.group + ' · ' : ''}son okuma ${relDay(m.last_read)}`} onBack={() => go('/y/talebeler')} />
-      <div className="grid3">
-        <div className="card mini"><b>{m.today}/{m.daily_target}</b><span>bugün</span></div>
-        <div className="card mini"><b>%{cur?.pct ?? 0}</b><span>bu hafta</span></div>
-        <div className="card mini"><b>{m.streak}</b><span>gün seri</span></div>
-      </div>
-      <section className="card stack">
-        <span className="muted">Son 4 hafta (hedef tutturma)</span>
-        <div className="weeks">
-          {m.weeks.map((w: any) => (
-            <div key={w.week_start} className="wk">
-              <div className="wk-bar"><div style={{ height: Math.max(3, w.pct) + '%', background: tone(w.pct) }} /></div>
-              <b>%{w.pct}</b><span>{w.current ? 'bu hafta*' : fmtDate(w.week_start, { day: 'numeric', month: 'short' })}</span>
-            </div>
-          ))}
-        </div>
-        <span className="muted small">* süren hafta, bugüne kadarki hedefe göre</span>
+      <Header title={m.name} sub={`${m.group || 'Grubu yok'}${m.is_minor ? ' · 18 yaş altı' : ''}`} onBack={() => go('/y/talebeler')} />
+      <section className="card stack-s">
+        <div className="row-between"><span className="muted">Telefon</span><b>{m.phone ? telGoster(m.phone) : 'kayıtlı değil'}</b></div>
+        {m.phone && id !== uid && (
+          <div className="grid2 duo">
+            <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Hâl-hatır sor</a>
+            <a className="btn btn-ghost" href={`tel:${m.phone}`}><LuPhone size={15} /> Ara</a>
+          </div>
+        )}
       </section>
-      <section className="card stack">
-        <div className="row-between"><span className="muted">Okuduğu yer</span><b>{m.book ? `${m.book}${m.section ? ' · ' + m.section : ''}` : '—'}</b></div>
-        {kindsTotal > 0 && <div className="row-between"><span className="muted">Son 28 gün</span><span>{['okudum', 'dinledim', 'derste'].filter((k) => m.kinds[k]).map((k) => `${k === 'okudum' ? 'okudu' : k === 'dinledim' ? 'dinledi' : 'derste'} ${m.kinds[k]}`).join(' · ')}</span></div>}
-        <div className="row-between"><span className="muted">En uzun seri</span><b>{m.longest} gün</b></div>
-      </section>
+      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Okumasını Okuma raporunda gör</span><LuChevronRight size={16} /></button>
       {targetReq && (
         <section className="card stack warnbox">
           <b>Hedef önerisi: {targetReq.payload.from} → {targetReq.payload.to} sayfa{targetReq.payload.weeks ? ` · ${targetReq.payload.weeks} hafta` : ''}</b>
@@ -205,31 +208,85 @@ export function MemberDetail({ id }: { id: string }) {
           </div>
         </section>
       )}
-      {isBaskan && (
+      {isBaskan && (<>
         <section className="card stack">
-          <h2 className="h2">Kişiye özel hedef</h2>
+          <h2 className="h2">Grubu ve hedefi</h2>
+          {(groups.data || []).length > 0 && (<>
+            <label className="lbl" htmlFor="grp">Grubu</label>
+            <select id="grp" className="inp" value={m.group_id || ''} onChange={(e) => run(() => db.setMember(id, e.target.value ? { group: e.target.value } : { clearGroup: true }), 'Grup değişti')}>
+              <option value="">Grubu yok</option>{groups.data!.map((g: any) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          </>)}
+          <span className="lbl">Günlük okuma hedefi</span>
           <Stepper value={target} set={setT} unit="sayfa/gün" />
-          <span className="muted small">Haftada {target * 7} sayfa</span>
-          <button className="btn" disabled={target === m.daily_target} onClick={() => run(() => db.setMember(id, { target }), 'Hedef kaydedildi; kardeşe bildirildi')}>Hedefi kaydet</button>
-          {(groups.data || []).length > 0 && (
-            <>
-              <label className="lbl" htmlFor="grp">Grubu</label>
-              <select id="grp" className="inp" value={m.group_id || ''} onChange={(e) => run(() => db.setMember(id, e.target.value ? { group: e.target.value } : { clearGroup: true }), 'Grup değişti')}>
-                <option value="">Grubu yok</option>{groups.data!.map((g: any) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
-            </>
-          )}
-          <div className="row-gap wrap">
-            {m.phone && <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Hâl-hatır sor</a>}
-            {m.role !== 'baskan'
-              ? <button className="btn btn-ghost" onClick={() => confirm(`${m.name} de grup yöneticisi olsun mu?`) && run(() => db.setMember(id, { role: 'baskan' }), 'Grup yöneticisi yapıldı')}>Grup yöneticisi yap</button>
-              : <button className="btn btn-ghost" onClick={() => run(() => db.setMember(id, { role: 'talebe' }), 'Grup yöneticiliği kaldırıldı')}>Grup yöneticiliğini kaldır</button>}
-            {id !== uid && <button className="btn btn-danger" onClick={() => confirm(`${m.name} vakıftan çıkarılsın mı? Okuma kayıtları silinmez.`) && run(async () => { await db.removeMember(id); go('/y/talebeler'); }, 'Vakıftan çıkarıldı')}>Vakıftan çıkar</button>}
-          </div>
+          {target !== m.daily_target && <button className="btn" onClick={() => run(() => db.setMember(id, { target }), 'Hedef kaydedildi; kardeşe bildirildi')}>Hedefi kaydet ({target * 7} sayfa/hafta)</button>}
         </section>
-      )}
+        <GorevYetki id={id} />
+        {id !== uid && <button className="btn btn-danger" onClick={() => confirm(`${m.name} vakıftan çıkarılsın mı? Okuma kayıtları silinmez.`) && run(async () => { await db.removeMember(id); go('/y/talebeler'); }, 'Vakıftan çıkarıldı')}>Vakıftan çıkar</button>}
+      </>)}
       <p className="note center">Bu sayfayı yalnızca grup yöneticisi ve grup rehberi görür.</p>
     </div>
+  );
+}
+
+// Görev ve yetkiler: grup yöneticisi tek yerden verir, alır; kardeşe bildirim gider
+function GorevYetki({ id }: { id: string }) {
+  const { bump, refresh, uid, reloadMem } = useApp();
+  const q = useAsync(() => db.uyeYetkileri(id), [id, bump]);
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const y = q.data;
+  if (!y) return <Loading error={q.error} />;
+  const ver = async (key: string, tur: any, ref: string | null, on: boolean, msg: string, onay?: string) => {
+    if (onay && !confirm(onay)) return;
+    setBusy(key);
+    try { await db.uyeYetkiVer(id, tur, ref, on); toast({ text: msg }); q.reload(); refresh(); if (id === uid) await reloadMem(); }
+    catch (e: any) { toast({ text: e.message }); }
+    setBusy(null);
+  };
+  const ilk = (y.name || '').split(' ')[0];
+  const Row = ({ k, title, sub, on, onToggle, disabled }: { k: string; title: string; sub: string; on: boolean; onToggle: () => void; disabled?: boolean }) => (
+    <div className="yt-row">
+      <span className="yt-t"><b>{title}</b><span className="muted small">{sub}</span></span>
+      <button className={'anahtar' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label={title} disabled={disabled || busy === k} onClick={onToggle}><i /></button>
+    </div>
+  );
+  const yon = y.role === 'baskan';
+  const vazife = (y.vazifeler as any[]).filter((d) => !d.ev), ev = (y.vazifeler as any[]).filter((d) => d.ev);
+  return (
+    <section className="card stack-s">
+      <h2 className="h2">Görev ve yetkiler</h2>
+      <span className="muted small">Açtığın ya da kapattığın her görev {y.ben ? 'hemen geçerli olur' : `${ilk} kardeşe bildirim olarak gider`}.</span>
+      <div className="yt-grup">Yönetim</div>
+      <Row k="yon" title="Grup yöneticisi" sub="Bütün vakfı yönetir: onaylar, gruplar, dersler, vazifeler, duyurular" on={yon}
+        disabled={(!yon && y.is_minor) || (yon && y.yonetici_sayisi <= 1)}
+        onToggle={() => ver('yon', 'yonetici', null, !yon, yon ? 'Grup yöneticiliği kaldırıldı' : 'Grup yöneticisi yapıldı',
+          yon ? (y.ben ? 'Kendi grup yöneticiliğini kaldırmak istediğine emin misin? Yönetim sayfaları kapanır.' : `${y.name} kardeşin grup yöneticiliği kaldırılsın mı?`) : `${y.name} de grup yöneticisi olsun mu? Bütün vakfı yönetebilecek.`)} />
+      {y.group ? (
+        <Row k="reh" title={`${y.group.name} rehberi`} on={y.group.lead_id === y.id}
+          sub={y.group.lead_id === y.id ? 'Grubunun okumasını, raporunu ve hâl-hatırını takip eder' : y.group.lead ? `Şu an rehber ${y.group.lead}; açarsan rehberlik ${ilk} kardeşe geçer` : 'Grubunun okumasını, raporunu ve hâl-hatırını takip eder'}
+          onToggle={() => ver('reh', 'rehber', y.group.id, y.group.lead_id !== y.id, y.group.lead_id === y.id ? 'Rehberlik kaldırıldı' : 'Grup rehberi yapıldı')} />
+      ) : <p className="muted small">Grup rehberi olabilmesi için önce bir gruba yerleştir.</p>}
+      {y.rehber_diger.length > 0 && <p className="muted small">Ayrıca rehberi olduğu grup: {y.rehber_diger.join(', ')}</p>}
+      <div className="yt-grup">Etkinlik</div>
+      <Row k="etk" title="Etkinlik sorumlusu" sub="Bütün kamp, gezi, etkinlik ve anketleri açar ve yönetir" on={!!y.etkinlik || yon}
+        disabled={yon} onToggle={() => ver('etk', 'etkinlik', null, !y.etkinlik, y.etkinlik ? 'Etkinlik sorumluluğu kaldırıldı' : 'Etkinlik sorumlusu yapıldı')} />
+      {(vazife.length > 0 || ev.length > 0) && <div className="yt-grup">Vazifeler ve ev dersi</div>}
+      {vazife.map((d) => (
+        <Row key={d.id} k={'v' + d.id} title={`${d.name} sorumlusu`} on={d.on} sub={`Vazife takvimini tanzim eder${d.diger ? ` · diğer sorumlu: ${d.diger}` : ''}`}
+          onToggle={() => ver('v' + d.id, 'vazife', d.id, !d.on, d.on ? 'Vazife sorumluluğu kaldırıldı' : 'Vazife sorumlusu yapıldı')} />
+      ))}
+      {ev.map((d) => (
+        <Row key={d.id} k={'v' + d.id} title={d.name.replace(/^Ev dersi · /, '') + ' ev dersi sorumlusu'} on={d.on} sub={`Günü, saati, ev sahiplerini ve sırayı belirler${d.diger ? ` · diğer sorumlu: ${d.diger}` : ''}`}
+          onToggle={() => ver('v' + d.id, 'vazife', d.id, !d.on, d.on ? 'Ev dersi sorumluluğu kaldırıldı' : 'Ev dersi sorumlusu yapıldı')} />
+      ))}
+      {(y.dersler as any[]).length > 0 && <div className="yt-grup">Ders kaydı</div>}
+      {(y.dersler as any[]).map((l) => (
+        <Row key={l.id} k={'d' + l.id} title={`${l.name} sorumlusu`} on={l.on} sub={l.diger && !l.on ? `Ders sonu kaydını şu an ${l.diger} giriyor; açarsan ${ilk} kardeşe geçer` : 'Ders sonu kaydını girer: nerede kalındı, kimler geldi'}
+          onToggle={() => ver('d' + l.id, 'ders', l.id, !l.on, l.on ? 'Ders sorumluluğu kaldırıldı' : 'Ders sorumlusu yapıldı')} />
+      ))}
+      {yon && <p className="muted small">Grup yöneticisi her şeyi zaten yönetebilir; ayrıca görev vermek bildirim ve sorumluluk listesi içindir.</p>}
+    </section>
   );
 }
 

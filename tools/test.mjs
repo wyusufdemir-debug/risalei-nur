@@ -283,6 +283,20 @@ async function setup(page, mem) {
       { id: 'o6', tur: 'oneri', alan: 'Ev dersi', metin: 'Ev dersinde ikram sırası da tutulabilir mi?', durum: 'planlandi', cevap: 'İnşallah bakacağız.', at: new Date(Date.now() - 86400000 * 6).toISOString(), mine: false, kim: 'Ömer Taş', silinmis: false }] });
     if (p.endsWith('/rpc/oneri_sayac')) return json(2);
     if (p.endsWith('/rpc/etkinlik_sorumlulari')) return json([{ id: 'u3', name: 'Ömer Taş' }]);
+    if (p.endsWith('/rpc/uye_listesi')) return json([
+      { id: 'u1', name: 'Ahmet Demir', phone: '05551230001', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: ['Ev dersi · Merkez', 'Lahika nöbeti'], ders: [] },
+      { id: 'u4', name: 'Bekir Tunç', phone: '05551230004', group_id: 'g2', group: 'Üniversite', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: [], ders: [] },
+      { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: true, vazife: [], ders: ['Medrese dersi'] },
+      { id: 'u5', name: 'Yunus Arslan', phone: null, group_id: null, group: null, role: 'talebe', is_minor: true, rehber: null, etkinlik: false, vazife: [], ders: [] },
+      { id: 'u3', name: 'Ömer Taş', phone: null, group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: 'Merkez', etkinlik: false, vazife: [], ders: [] },
+      { id: 'u0', name: 'Yusuf Demir', phone: '05551230000', group_id: 'g1', group: 'Merkez', role: 'baskan', is_minor: false, rehber: null, etkinlik: false, vazife: [], ders: [] }]);
+    if (p.endsWith('/rpc/uye_yetkileri')) return json({ id: 'u2', name: 'Hasan Kaya', role: 'talebe', is_minor: false, ben: false, yonetici_sayisi: 2,
+      group: { id: 'g1', name: 'Merkez', lead_id: 'u3', lead: 'Ömer Taş' }, rehber_diger: [], etkinlik: true,
+      vazifeler: [{ id: 'd3', name: 'Lahika nöbeti', ev: false, on: false, diger: 'Ahmet Demir' }, { id: 'd1', name: 'Çay ve ikram', ev: false, on: false, diger: null }, { id: 'd4', name: 'Ev dersi · Merkez', ev: true, on: false, diger: 'Ahmet Demir' }],
+      dersler: [{ id: 'l1', name: 'Medrese dersi', on: true, diger: null }, { id: 'l2', name: 'İhlas dersi', on: false, diger: 'Yusuf Demir' }] });
+    if (p.endsWith('/rpc/uye_yetki_ver')) return json(null);
+    if (p.endsWith('/rpc/member_detail')) return json({ id: 'u2', name: 'Hasan Kaya', phone: '05551230002', role: 'talebe', group_id: 'g1', group: 'Merkez', daily_target: 20, is_minor: false, parent_approved: true,
+      today: 0, weeks: [], kinds: {}, streak: 0, longest: 9, last_read: null, book: null, section: null, pending_target: null });
     if (p.endsWith('/rpc/etkinlik_sorumlularini_kaydet')) return json(1);
     if (p.includes('/rpc/oneri_')) return json(null);
     if (p.endsWith('/rpc/ev_dersi_yonet')) return json(evYonet());
@@ -565,6 +579,11 @@ await shot('204-profil-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/
 await shot('205-etkinlik-yonetim-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/y/etkinlik/' + EID, { full: true });
 await shot('206-etkinlik-form-sorumlu', { ...memTalebe, etkinlik_sorumlusu: true }, '#/y/etkinlik/yeni');
 await shot('207-etkinlikler-talebe', memTalebe, '#/etkinlik');
+// Talebeler sade + görev ve yetkiler (1 Aralık gece)
+await shot('210-talebeler-sade', memBaskan, '#/y/talebeler', { mode: 'yonetim' });
+await shot('211-talebe-detay', memBaskan, '#/y/talebe/u2', { mode: 'yonetim', full: true });
+await shot('212-talebe-detay-koyu', memBaskan, '#/y/talebe/u2', { mode: 'yonetim', dark: true, act: async (p) => { await p.getByText('Görev ve yetkiler').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); } });
+await shot('213-talebe-detay-rehber', memLead, '#/y/talebe/u2', { mode: 'yonetim' });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
 console.log(errors.length ? 'HATALAR:\n' + errors.join('\n') : 'Hata yok');

@@ -33,3 +33,5 @@
 -- Aşama 16: asama16_etkinlik_sorumlusu.sql (profiles.etkinlik_sorumlusu; etkinlik_yetkili(); event_*/poll_* işlevlerinde is_baskan() → etkinlik_yetkili();
 --          event_member/poll_member, sohbet_gorur/sohbet_mod/sohbet_mesajlar/sohbet_bildir etkinlik sorumlusunu da sayar;
 --          etkinlik_sorumlulari(), etkinlik_sorumlularini_kaydet(uuid[]) (yalnız grup yöneticisi); my_membership'e etkinlik_sorumlusu).
+-- Aşama 17: asama17_uye_yetki.sql (uye_listesi: grup yöneticisi bütün vakfı, rehber kendi grubunu, okuma sayısı olmadan görevlerle;
+--          uye_yetkileri(p_user) ve uye_yetki_ver(p_user, tur, ref, on): yonetici | rehber | etkinlik | vazife (ev dersi dahil) | ders; bildirim gider).
