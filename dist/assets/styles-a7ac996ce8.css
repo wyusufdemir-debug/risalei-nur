@@ -408,10 +408,6 @@ button.card.mini { border: none; color: var(--text); }
 .grid3 > * { min-width: 0; }
 
 /* Kolaylaştırıcılar */
-.quick-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-.quick-add button { min-height: 36px; min-width: 48px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; font-weight: 800; font-size: .875rem; padding: 0 10px; }
-.quick-add button:active { background: rgba(255,255,255,.28); }
-.quick-add span { font-size: .75rem; color: #CFE8DA; }
 .install-card { display: flex; align-items: center; gap: 10px; padding: 12px; }
 .steps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .steps-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9375rem; }
@@ -784,10 +780,6 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .hero.mihrab .ring-in b { font-size: 2.6rem; line-height: 1; }
 .hero.mihrab .ring-in small { font-size: .8125rem; }
 .hero-msg { margin: 0; font-size: .9375rem; color: #E4F2EA; }
-.hero-acts { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
-.hero-acts .btn-gold { min-height: 46px; padding: 0 18px; }
-.hero-acts .quick-add { margin: 0; }
-.hero-acts .quick-add button { min-height: 46px; min-width: 46px; border-radius: 12px; }
 .hero.mihrab .hero-link { border-top: 1px solid rgba(255,255,255,.16); padding-top: 8px; align-self: stretch; justify-content: center; }
 .flame { color: var(--gold); }
 
@@ -1000,8 +992,6 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .hero { padding: 16px; }
 .hero.mihrab { padding: 24px 16px 14px; gap: 8px; }
 .hero.mihrab .ring-in b { font-size: 2.35rem; }
-.hero-acts .btn-gold { min-height: 42px; padding: 0 16px; }
-.hero-acts .quick-add button { min-height: 42px; min-width: 42px; }
 .tile-num { font-size: 1.25rem; }
 .sheet { padding: 8px 14px calc(16px + env(safe-area-inset-bottom)); }
 .sheet-h { margin-bottom: 8px; }
@@ -1183,3 +1173,23 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .anahtar.on { background: var(--btn); }
 .anahtar.on i { left: 23px; }
 .sk-m { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
+
+/* Ana sayfa hedef kartı (sade; 1 Aralık akşam): yıldız solda, tek dokunuşla "hedefimi okudum", sayı yaz + Ekle */
+.hero.mihrab.hedef { border-radius: 130px 130px 24px 24px; padding: 14px 14px 4px; gap: 8px; align-items: stretch; }
+.hero.mihrab.hedef .hero-k { text-align: center; }
+.hd-ust { display: flex; align-items: center; gap: 12px; padding: 0 6px; text-align: left; }
+.hd-ust .ring { flex-shrink: 0; }
+.hero.mihrab.hedef .ring-in b { font-size: 1.6rem; line-height: 1; }
+.hero.mihrab.hedef .ring-in small { font-size: .75rem; }
+.hd-ust .hero-msg { font-size: .875rem; line-height: 1.4; min-width: 0; }
+.hd-ust .hero-msg b { display: block; font-family: var(--serif); font-weight: 600; font-size: 1.125rem; line-height: 1.3; color: #fff; }
+.hd-tam { width: 100%; min-height: 44px; gap: 8px; justify-content: center; font-weight: 800; }
+.hd-tam small { font-weight: 800; opacity: .7; }
+.hd-tam:disabled { opacity: .7; }
+.hd-giris { display: flex; gap: 8px; }
+.hd-inp { flex: 1; min-width: 0; min-height: 42px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; padding: 0 12px; font: inherit; font-size: 1rem; font-weight: 700; }
+.hd-inp::placeholder { color: rgba(228,242,234,.72); font-weight: 500; }
+.hd-inp:focus { outline: 2px solid var(--gold); outline-offset: 1px; background: rgba(255,255,255,.16); }
+.hd-ekle { flex: none; min-height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #F3EBD8; color: #164E3A; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+.hd-ekle:disabled { opacity: .5; }
+.hero.mihrab.hedef .hero-link { padding-top: 2px; }

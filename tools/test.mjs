@@ -369,7 +369,10 @@ await shot('70-telefona-kur', memTalebe, '#/', { ua: IPHONE, act: async (p) => {
 await shot('71-olustur-yeni', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await shot('72-olustur-alt', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.click('text=Etkinlik · Anket · Hatim'); await p.waitForTimeout(200); } });
 await shot('73-fihrist-hazir', memBaskan, '#/kulliyat/b2', { mode: 'yonetim' });
-await shot('74-hizli-ekle', memTalebe, '#/', { act: async (p) => { await p.click('.quick-add button >> nth=1'); await p.waitForTimeout(400); } });
+await shot('74-hizli-ekle', memTalebe, '#/', { act: async (p) => { await p.fill('#hd-adet', '12'); await p.click('.hd-ekle'); await p.waitForTimeout(400); } });
+await shot('74b-hedef-tamam', memTalebe, '#/', { act: async (p) => { await p.click('.hd-tam'); await p.waitForTimeout(400); } });
+await shot('74c-hedef-yazarken', memTalebe, '#/', { act: async (p) => { await p.fill('#hd-adet', '7'); await p.waitForTimeout(200); } });
+await shot('74d-kulliyat-ekle', memTalebe, '#/kulliyat/b2', { act: async (p) => { await p.click('text=Bu kitaba okuma ekle'); await p.waitForTimeout(300); } });
 await shot('75-bildirim-kart', memTalebe, '#/', { perm: ['notifications'] });
 await shot('76-profil-bildirim', memTalebe, '#/profil', { perm: ['notifications'], act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Bildirimler'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
 await shot('77-profil-bildirim-iphone', memTalebe, '#/profil', { ua: IPHONE, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Bildirimler'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
@@ -469,6 +472,8 @@ globalThis.__kucuk = true; await shot('162-kucuk', { ...memTalebe, is_minor: tru
 await shot('163-ana-mesaj', memTalebe, '#/');
 await shot('132-ana-bahce', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
 summary.today_pages = 28; summary.week[0] = 28;
+await shot('133c-ana-hedef-tamam', memTalebe, '#/');
+await shot('133d-ana-hedef-tamam-koyu', memTalebe, '#/', { dark: true });
 await shot('133-ana-bahce-buyudu', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
 await shot('133b-bahce-buyudu', memTalebe, '#/bahce');
 summary.today_pages = 18; summary.week[0] = 18;

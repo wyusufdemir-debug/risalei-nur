@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar, LuCheck } from 'react-icons/lu';
 import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
@@ -22,19 +22,25 @@ export function useSummary() {
 const firstName = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Kardeşim';
 
 export function Home() {
-  const { mem, uid, openAdd, queued, online, refresh } = useApp();
+  const { mem, uid, queued, online, refresh } = useApp();
   const { sum, err } = useSummary();
   const toast = useToast();
   const kidx = useKulliyat();
+  const [adet, setAdet] = useState('');
+  const [busy, setBusy] = useState(false);
+  // Ana sayfadan hızlı kayıt: yalnız sayfa sayısı (kitap/bölüm okuma ekranından ya da külliyat sayfasından gelir)
   const quick = async (pages: number) => {
+    if (busy || !(pages >= 1 && pages <= 1000)) return;
+    setBusy(true);
     const s0 = store.get('nt_cache_sum'); const before = s0?.today_pages ?? 0;
-    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(0), pages, kind: 'okudum', content: 'risale', book_id: s0?.current?.book_id || null, section_id: s0?.current?.section_id || null };
+    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(0), pages, kind: 'okudum', content: 'risale', book_id: null, section_id: null };
     try {
-      const how = await db.addReading(row); bumpCache(row); refresh();
+      const how = await db.addReading(row); bumpCache(row); refresh(); setAdet('');
       const reached = before < mem.daily_target && before + pages >= mem.daily_target;
       toast({ text: `${pages} sayfa eklendi${how === 'queued' ? ' (cihazda bekliyor)' : ''} · ${reached ? cheer('hedef') : cheer('okuma')}`, ms: 5000,
         action: { label: 'Geri al', run: async () => { await db.undoReading(row.id); unbumpCache(row); refresh(); } } });
     } catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
   };
   if (!sum) return <Loading error={err} />;
   const t = sum.daily_target, today = sum.today_pages, left = Math.max(0, t - today);
@@ -64,16 +70,23 @@ export function Home() {
       <VakitStrip />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
-      <section className="hero mihrab" aria-label={`Bugünkü hedefin: ${t} sayfanın ${today} sayfası okundu`}>
+      <section className="hero mihrab hedef" aria-label={`Bugünkü hedefin: ${t} sayfanın ${today} sayfası okundu`}>
         <span className="hero-k">Bugünkü hedefin</span>
-        <Ring value={today} max={t} light size={132} stroke={6} label={fmtNum(today)} sub={`/ ${t} sayfa`} />
-        <p className="hero-msg">{left === 0 ? cheerOnce('hedef', sum.today) : `Bugün ${left} sayfa kaldı. Beraber yürüyoruz.`}</p>
-        <div className="hero-acts">
-          <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={16} /> Okuma ekle</button>
-          <div className="quick-add" role="group" aria-label="Kaldığın yerden hızlı ekle">
-            {[5, 10, 20].map((n) => <button key={n} onClick={() => quick(n)} aria-label={`Kaldığın yerden ${n} sayfa ekle`}>+{n}</button>)}
-          </div>
+        <div className="hd-ust">
+          <Ring value={today} max={t} light size={84} stroke={5} label={fmtNum(today)} sub={`/ ${t}`} />
+          <p className="hero-msg">{left === 0 ? cheerOnce('hedef', sum.today) : <><b>Bugün {left} sayfa kaldı.</b> Beraber yürüyoruz.</>}</p>
         </div>
+        {left > 0 && (
+          <button className="btn btn-gold hd-tam" disabled={busy} onClick={() => quick(left)}>
+            <LuCheck size={18} /> Bugünkü hedefimi okudum <small>+{left}</small>
+          </button>
+        )}
+        <form className="hd-giris" onSubmit={(e) => { e.preventDefault(); const n = parseInt(adet, 10); if (n >= 1 && n <= 1000) { (document.activeElement as HTMLElement)?.blur(); quick(n); } else toast({ text: '1 ile 1000 arasında bir sayfa sayısı yaz.' }); }}>
+          <label className="sr" htmlFor="hd-adet">Kaç sayfa okudun?</label>
+          <input id="hd-adet" className="hd-inp" inputMode="numeric" pattern="[0-9]*" maxLength={4} enterKeyHint="done" autoComplete="off"
+            placeholder={left === 0 ? 'Fazladan okuduğun sayfa' : 'Kaç sayfa okudun?'} value={adet} onChange={(e) => setAdet(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+          <button className="hd-ekle" type="submit" disabled={busy || !adet}><LuPlus size={16} /> Ekle</button>
+        </form>
         <button className="hero-link" onClick={() => go(readHref || (sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/oku'))}>
           <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Külliyatı aç, okumaya başla'}</span><LuChevronRight size={14} />
         </button>
@@ -140,12 +153,13 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
   const cached = store.get('nt_cache_sum');
   const [content, setContent] = useState<'risale' | 'kuran'>('risale');
   const [kind, setKind] = useState<'okudum' | 'dinledim' | 'derste'>('okudum');
-  const [book, setBook] = useState<string>(preset?.book_id || cached?.current?.book_id || '');
-  const [section, setSection] = useState<string>(preset?.section_id || (preset?.book_id ? '' : cached?.current?.section_id) || '');
+  // Kitap/bölüm seçimi yok: yalnız külliyat sayfasından "Bu bölüme okuma ekle" ile gelirse yazılır
+  const book = preset?.book_id || '', section = preset?.section_id || '';
   const [pages, setPages] = useState(10);
   const [back, setBack] = useState(0);
   const [busy, setBusy] = useState(false);
-  const secs = useMemo(() => books.find((b) => b.id === book)?.sections || [], [books, book]);
+  const bk = book ? books.find((b) => b.id === book) : null;
+  const yer = bk ? bk.name + (section ? ' · ' + ((bk.sections || []).find((x: any) => x.id === section)?.title || '') : '') : '';
   const maxBack = Math.min(3, mem.backfill_days ?? 3);
   const { online } = useApp();
   const cz = activeCuz(useHatims());
@@ -184,20 +198,7 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
       {content === 'risale' ? (
         <>
           <Seg label="Nasıl" items={[['okudum', 'Okudum'], ['dinledim', 'Dinledim'], ['derste', 'Derste']]} value={kind} set={setKind} />
-          <label className="lbl" htmlFor="kitap">Kitap</label>
-          <select id="kitap" className="inp" value={book} onChange={(e) => { setBook(e.target.value); setSection(''); }}>
-            <option value="">Seçmeden kaydet</option>
-            {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-          {secs.length > 0 && (
-            <>
-              <label className="lbl" htmlFor="bolum">Bölüm</label>
-              <select id="bolum" className="inp" value={section} onChange={(e) => setSection(e.target.value)}>
-                <option value="">Seçmeden kaydet</option>
-                {secs.map((s: any) => <option key={s.id} value={s.id}>{s.title}</option>)}
-              </select>
-            </>
-          )}
+          {yer && <div className="okbox small"><LuBookOpen size={16} /><span><b>{yer.replace(/ · $/, '')}</b> için kaydedilir.</span></div>}
         </>
       ) : cz ? <div className="okbox small"><span>Hatimdeki <b>{cz.cuz.n}. cüzüne</b> yazılır ({cz.cuz.pages}/{CUZ} sayfa){back > 0 ? '; geçmiş güne girilen okuma cüze yazılmaz' : ''}. Günlük Risale hedefine sayılmaz.</span></div>
         : <p className="note">Kur'an okuması günlük Risale hedefine sayılmaz.</p>}
