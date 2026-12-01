@@ -1,7 +1,7 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
 const CACHE = 'nur-takip-__VERSION__';
 const ASSETS = __ASSETS__;
-const KCACHE = 'nur-takip-kulliyat-1'; // metinler güncellenirse numarayı artır
+const KCACHE = 'nur-takip-kulliyat-2'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
