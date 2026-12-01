@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus } from 'react-icons/lu';
-import { whenText, ThisWeek, useHatims, activeCuz, CUZ } from './core';
+import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
@@ -25,6 +25,7 @@ export function Home() {
   const { mem, uid, openAdd, queued, online, refresh } = useApp();
   const { sum, err } = useSummary();
   const toast = useToast();
+  const kidx = useKulliyat();
   const quick = async (pages: number) => {
     const s0 = store.get('nt_cache_sum'); const before = s0?.today_pages ?? 0;
     const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(0), pages, kind: 'okudum', content: 'risale', book_id: s0?.current?.book_id || null, section_id: s0?.current?.section_id || null };
@@ -42,6 +43,8 @@ export function Home() {
   const ti = dayIndex(sum.today);
   const d = sum.dershane;
   const cur = sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : '';
+  const tf = textFor(kidx, sum.current?.book, sum.current?.section);
+  const readHref = tf ? (tf.s ? `/oku/${tf.b}/${tf.s}` : `/oku/${tf.b}`) : null;
   return (
     <div className="page">
       <header className="hello">
@@ -72,8 +75,8 @@ export function Home() {
             {[5, 10, 20].map((n) => <button key={n} onClick={() => quick(n)} aria-label={`Kaldığın yerden ${n} sayfa ekle`}>+{n}</button>)}
             <span>hızlı ekle</span>
           </div>
-          <button className="hero-link" onClick={() => go(sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/kulliyat')}>
-            <LuBookOpen size={14} /><span>{cur ? `Kaldığın yer: ${cur}` : 'Külliyattan bir kitap seç'}</span><LuChevronRight size={14} />
+          <button className="hero-link" onClick={() => go(readHref || (sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/oku'))}>
+            <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Külliyatı aç, okumaya başla'}</span><LuChevronRight size={14} />
           </button>
         </div>
         <Ring value={today} max={t} light size={104} label={`%${Math.min(100, Math.round((today / t) * 100))}`} />
@@ -216,7 +219,7 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
     </div>
   );
 }
-function bumpCache(r: ReadingRow, sign = 1) {
+export function bumpCache(r: ReadingRow, sign = 1) {
   const s = store.get('nt_cache_sum'); if (!s || r.content !== 'risale') return;
   if (r.read_on >= s.week_start) { const i = dayIndex(r.read_on); s.week[i] += sign * r.pages; s.dershane.days[i] += sign * r.pages; s.dershane.pages += sign * r.pages; }
   if (r.read_on === s.today) s.today_pages += sign * r.pages;
@@ -226,6 +229,19 @@ function bumpCache(r: ReadingRow, sign = 1) {
 const unbumpCache = (r: ReadingRow) => bumpCache(r, -1);
 
 // ---------- Külliyat ----------
+function ReadCard() {
+  const idx = useKulliyat();
+  const l = lastRead();
+  const book = l && idx ? idx.books[l.b - 1] : null, sec = book?.sections[l!.s - 1];
+  return (
+    <button className="card row-card read-card" onClick={() => go(sec ? `/oku/${l!.b}/${l!.s}` : '/oku')}>
+      <span className="row-ic gold"><LuBookOpen size={20} /></span>
+      <span className="row-t"><b>{sec ? 'Okumaya devam et' : 'Külliyatı uygulamada oku'}</b><span className="muted small">{sec ? `${book.name} · ${sec.title}` : 'Bütün kitaplar bölüm bölüm; kaldığın yeri hatırlar, okuduğunu tek dokunuşla kaydedersin.'}</span></span>
+      <LuChevronRight size={20} />
+    </button>
+  );
+}
+
 export function Kulliyat() {
   const { uid, isBaskan, mem, refresh, mode } = useApp();
   const books = useBooks();
@@ -238,6 +254,7 @@ export function Kulliyat() {
   return (
     <div className="page">
       <Header title="Külliyat" sub="Risale-i Nur Külliyatı" />
+      <ReadCard />
       <div className="list">
         {books.map((b) => {
           const n = b.sections.length, t = b.sections.filter((s: any) => touched.has(s.id)).length;
@@ -279,6 +296,9 @@ export function Fihrist({ id }: { id: string }) {
   const [editPages, setEditPages] = useState<string>('');
   const [editTitle, setEditTitle] = useState('');
   const b = books.find((x) => x.id === id);
+  const kidx = useKulliyat();
+  const kb = b ? textFor(kidx, b.name) : null;
+  const kp = pick && b ? textFor(kidx, b.name, pick.title) : null;
   const readBy = useMemo(() => { const m: Record<string, number> = {}; (mine.data || []).forEach((r: any) => { m[r.section_id] = (m[r.section_id] || 0) + r.pages; }); return m; }, [mine.data]);
   if (!b) return <Loading />;
   const admin = isBaskan && mode === 'yonetim';
@@ -295,7 +315,8 @@ export function Fihrist({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')} />
+      <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')}
+        right={kb ? <button className="btn sm" onClick={() => go(`/oku/${kb.b}`)}><LuBookOpen size={16} /> Oku</button> : undefined} />
       {b.sections.length === 0 ? (
         <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Grup yöneticisi fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}
           action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={18} /> Bu kitaba okuma ekle</button>
@@ -324,7 +345,8 @@ export function Fihrist({ id }: { id: string }) {
         {pick && (
           <div className="stack">
             <p className="muted">{readBy[pick.id] ? `Bu bölümde ${readBy[pick.id]} sayfa okudun${pick.pages ? ` (bölüm ${pick.pages} sayfa)` : ''}.` : `Bu bölüme henüz okuma girmedin${pick.pages ? ` · ${pick.pages} sayfa` : ''}.`}</p>
-            <button className="btn btn-lg" onClick={() => { setPick(null); openAdd({ book_id: b.id, section_id: pick.id }); }}><LuPlus size={18} /> Bu bölüme okuma ekle</button>
+            {kp?.s && <button className="btn btn-lg btn-gold" onClick={() => { setPick(null); go(`/oku/${kp.b}/${kp.s}`); }}><LuBookOpen size={18} /> Bu bölümü oku{(readPos()[`${kp.b}/${kp.s}`] || 0) > 0.02 ? ' (kaldığın yerden)' : ''}</button>}
+            <button className={'btn' + (kp?.s ? ' btn-ghost' : ' btn-lg')} onClick={() => { setPick(null); openAdd({ book_id: b.id, section_id: pick.id }); }}><LuPlus size={18} /> Bu bölüme okuma ekle</button>
             <button className="btn btn-ghost" onClick={async () => { await db.setCurrent(uid, b.id, pick.id).catch(() => {}); setPick(null); refresh(); toast({ text: 'Kaldığın yer güncellendi' }); }}>Kaldığım yer yap</button>
             {admin && (
               <div className="card-sub stack">

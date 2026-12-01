@@ -27,7 +27,7 @@ const css = fs.readFileSync('src/styles.css');
 const h = (b) => createHash('sha256').update(b).digest('hex').slice(0, 10);
 const jsName = rel(entry), cssName = `assets/styles-${h(css)}.css`;
 fs.writeFileSync(path.join(out, cssName), css);
-for (const f of fs.readdirSync('public')) fs.copyFileSync(path.join('public', f), path.join(out, f));
+fs.cpSync('public', out, { recursive: true }); // kulliyat/ alt klasörü dahil
 
 const html = `<!doctype html>
 <html lang="tr">

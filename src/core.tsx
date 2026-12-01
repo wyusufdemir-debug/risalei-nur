@@ -65,3 +65,32 @@ export function ThisWeek() {
   );
 }
 
+
+// ---------- Külliyat metinleri (uygulama içi okuma) ----------
+// Metin: Diyanet asıl nüsha · Hizmet Vakfı; public/kulliyat altında, tools/kulliyat.mjs ile üretilir.
+export const norm = (s: string) => (s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+let kIdx: any = null;
+let kP: Promise<any> | null = null;
+export function loadKulliyat(): Promise<any> {
+  if (!kP) kP = fetch('kulliyat/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => (kIdx = j)).catch(() => { kP = null; return null; });
+  return kP;
+}
+export function useKulliyat() {
+  const [i, setI] = useState<any>(kIdx);
+  useEffect(() => { if (!kIdx) loadKulliyat().then((x) => x && setI(x)); }, []);
+  return i;
+}
+// Vakfın kitap/bölüm adını metin kütüphanesindeki karşılığına eşle
+export function textFor(idx: any, bookName?: string | null, secTitle?: string | null): { b: number; s: number | null; book: any; sec?: any } | null {
+  if (!idx || !bookName) return null;
+  const nb = norm(bookName);
+  if (!nb) return null;
+  const book = idx.books.find((x: any) => norm(x.name) === nb) || idx.books.find((x: any) => nb.length >= 5 && (norm(x.name).startsWith(nb) || nb.startsWith(norm(x.name))));
+  if (!book) return null;
+  if (!secTitle) return { b: book.n, s: null, book };
+  const ns = norm(secTitle);
+  const sec = book.sections.find((x: any) => norm(x.title) === ns) || (ns.length >= 6 ? book.sections.find((x: any) => norm(x.title).includes(ns) || ns.includes(norm(x.title))) : null);
+  return { b: book.n, s: sec ? sec.n : null, book, sec };
+}
+export const readPos = () => (store.get('nt_oku_pos') || {}) as Record<string, number>;
+export const lastRead = () => store.get('nt_oku_last') as { b: number; s: number } | null;

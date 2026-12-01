@@ -14,7 +14,7 @@ function later(load: () => Promise<any>, name: string) {
   }));
 }
 const auth_ = () => import('./pages-auth'), admin = () => import('./pages-admin'), vazife = () => import('./pages-vazife'), ev = () => import('./pages-ev');
-const program = () => import('./pages-program'), hatim = () => import('./pages-hatim'), etkinlik = () => import('./pages-etkinlik');
+const oku = () => import('./pages-oku'), program = () => import('./pages-program'), hatim = () => import('./pages-hatim'), etkinlik = () => import('./pages-etkinlik');
 const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
 const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
@@ -23,6 +23,7 @@ const Program = later(program, 'Program'), DersSayfasi = later(program, 'DersSay
 const Hatim = later(hatim, 'Hatim'), HatimHome = later(hatim, 'HatimHome'), HatimTakip = later(hatim, 'HatimTakip'), HatimAc = later(hatim, 'HatimAc');
 const Etkinlikler = later(etkinlik, 'Etkinlikler'), EtkinlikDetay = later(etkinlik, 'EtkinlikDetay'), Anket = later(etkinlik, 'Anket'), AnketForm = later(etkinlik, 'AnketForm');
 const EtkinlikForm = later(etkinlik, 'EtkinlikForm'), EtkinlikYonetim = later(etkinlik, 'EtkinlikYonetim'), AracEslestir = later(etkinlik, 'AracEslestir'), OdemeTakip = later(etkinlik, 'OdemeTakip');
+const OkuKitaplar = later(oku, 'OkuKitaplar'), OkuKitap = later(oku, 'OkuKitap'), Oku = later(oku, 'Oku');
 const Wait = () => <div className="center-pad"><Spinner /></div>;
 
 function Root() {
@@ -87,7 +88,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
     if (firstRoute.current) { firstRoute.current = false; return; }
     if (!(isBaskan || isLead)) return;
     if (route.startsWith('/y') && mode !== 'yonetim') setMode('yonetim');
-    else if ((route === '/' || route.startsWith('/kulliyat')) && mode !== 'talebe') setMode('talebe');
+    else if ((route === '/' || route.startsWith('/kulliyat') || route.startsWith('/oku')) && mode !== 'talebe') setMode('talebe');
   }, [route]);
 
   const adminRoute = route.startsWith('/y');
@@ -98,9 +99,12 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   const m = route.match(/^\/kulliyat\/(.+)$/), md = route.match(/^\/y\/talebe\/(.+)$/), mev = route.match(/^\/ev\/(.+)$/);
   const mh = route.match(/^\/hatim\/([0-9a-f-]{36})$/), myh = route.match(/^\/y\/hatim\/([0-9a-f-]{36})(\/duzenle)?$/);
   const me_ = route.match(/^\/etkinlik\/([0-9a-f-]{36})$/), ma = route.match(/^\/anket\/([0-9a-f-]{36})$/), mey = route.match(/^\/y\/etkinlik\/([0-9a-f-]{36})(\/duzenle|\/arac|\/odeme)?$/), mnew = route.match(/^\/y\/etkinlik\/yeni(?:\/(anket|kopya)\/([0-9a-f-]{36}))?$/);
+  const mok = route.match(/^\/oku\/(\d+)(?:\/(\d+))?$/);
   const mders = route.match(/^\/ders\/([^/]+)\/(\d{4}-\d{2}-\d{2})$/), mprog = route.match(/^\/y\/program(?:\/(yeni|istisna))?$/);
   if (route === '/' || route === '') page = <Home />;
   else if (route === '/kulliyat') page = <Kulliyat />;
+  else if (route === '/oku') page = <OkuKitaplar />;
+  else if (mok) page = mok[2] ? <Oku key={route} b={Number(mok[1])} s={Number(mok[2])} /> : <OkuKitap b={Number(mok[1])} />;
   else if (m) page = <Fihrist id={m[1]} />;
   else if (route === '/dershane') page = <Dershane />;
   else if (route === '/gelen') page = <Inbox />;
@@ -155,7 +159,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
         ) : (
           <>
             <Tab to="/" icon={<LuHouse size={22} />} label="Ana sayfa" />
-            <Tab to="/kulliyat" icon={<LuBookOpen size={22} />} label="Külliyat" />
+            <Tab to="/kulliyat" match={['/kulliyat', '/oku']} icon={<LuBookOpen size={22} />} label="Külliyat" />
             <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
             <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={22} />} label="Program" />
             <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />

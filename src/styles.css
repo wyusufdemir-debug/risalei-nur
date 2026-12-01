@@ -1,3 +1,4 @@
+@font-face { font-family: 'Scheherazade New'; src: url('../fonts/ScheherazadeNew-Regular.woff') format('woff'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+25CC; }
 :root {
   --bg: #F3F5F1; --card: #FFFFFF; --text: #14231C; --muted: #55635B; --line: #E3E8E2; --line2: #EEF1EC;
   --green: #1E6A4E; --green-d: #164E3A; --green-l: #DCEEE3; --btn: #1E6A4E;
@@ -449,3 +450,25 @@ body { transition: background-color .2s ease, color .2s ease; }
 .hint-row { display: flex; align-items: center; gap: 8px; background: var(--green-l); color: var(--text); border-radius: 14px; padding: 6px 6px 6px 12px; font-size: .8125rem; font-weight: 600; }
 .hint-row > span { flex: 1; }
 .hint-row .icon-btn.sm { background: transparent; border-color: transparent; }
+
+/* Külliyat okuma */
+.read-card .row-ic { background: var(--gold); color: #3D2A05; }
+.rd { line-height: 1.8; color: var(--text); font-family: 'Plus Jakarta Sans', Georgia, serif; }
+.rd p { margin: 0 0 .9em; text-align: justify; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.rd .rd-ar { text-align: center; font-family: 'Scheherazade New', 'Amiri', 'Noto Naskh Arabic', 'Geeza Pro', 'Traditional Arabic', serif; font-size: 1.35em; line-height: 2.1; color: var(--green); margin: .4em 0 .9em; }
+[data-theme="dark"] .rd .rd-ar { color: #8FD1B0; }
+.rd-h { font-size: 1em; font-weight: 800; margin: 1.2em 0 .5em; color: var(--green); }
+.rd-sep { border: none; text-align: center; margin: 1.2em 0; }
+.rd-sep::after { content: '✻ ✻ ✻'; color: var(--gold); letter-spacing: .4em; }
+.fn-ref { background: none; border: none; color: var(--gold-t2); font-weight: 800; padding: 0 2px; font-size: .8em; min-height: 0; }
+.rd-fn { border-top: 1px solid var(--line); margin-top: 1.5em; padding-top: .5em; font-size: .9em; }
+.rd-fn-i { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px dashed var(--line2); }
+.rd-fn-i b { color: var(--gold-t2); }
+.rd-fn-i p { margin: 0 0 .4em; }
+.rd-nav { display: flex; justify-content: space-between; gap: 8px; }
+.rd-nav .btn { max-width: 49%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8125rem; }
+.rd-size { display: flex; gap: 4px; }
+.reader { padding-bottom: 76px; }
+.rd-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 456px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(20,35,28,.12); z-index: 15; display: flex; flex-direction: column; gap: 6px; }
+.rd-bar .prog { height: 5px; }
+.rd-bar .btn { white-space: nowrap; flex-shrink: 0; }

@@ -311,6 +311,16 @@ await shot('89-profil-hesap', memTalebe, '#/profil', { act: async (p) => { await
 await shot('90-hesap-sil', memBaskan, '#/profil', { mode: 'talebe', h: 900, act: async (p) => { await p.click('text=Hesabımı sil'); await p.waitForTimeout(300); await p.fill('#silo', 'sil'); await p.click('text=Hesabımı kalıcı olarak sil'); await p.waitForTimeout(500); } });
 await shot('91-profil-360', memTalebe, '#/profil', { w: 360, h: 760, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('.lbl')].find((x) => x.textContent === 'Tema'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
 await shot('92-ders-vakit-360', memBaskan, '#/y/program', { mode: 'yonetim', w: 360, h: 760, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.click('text=Namaz vaktine göre'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.vk-grid')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
+await shot('93-kulliyat-oku', memTalebe, '#/kulliyat');
+await shot('94-oku-kitaplar', memTalebe, '#/oku');
+await shot('95-oku-kitap', memTalebe, '#/oku/1', { full: false });
+await shot('96-oku-bolum', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); } });
+await shot('97-oku-koyu', memTalebe, '#/oku/1/10', { store: { nt_theme: 'dark' }, act: async (p) => { await p.waitForTimeout(500); } });
+await shot('97b-oku-hasiye', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); const n = await p.locator('.fn-ref').count(); console.log('fn-ref', n); await p.locator('.fn-ref').first().click(); await p.waitForTimeout(900); console.log('scrollY', await p.evaluate(() => [window.scrollY, document.body.scrollHeight, document.querySelector('.rd')?.offsetHeight])); await p.evaluate(() => window.scrollBy(0, 10)); await p.waitForTimeout(800); } });
+await shot('97c-oku-orta', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); await p.evaluate(() => window.scrollTo(0, 50000)); await p.waitForTimeout(900); } });
+await shot('98-oku-kaydet', memTalebe, '#/oku/1/3', { act: async (p) => { await p.waitForTimeout(500); await p.mouse.wheel(0, 2500); await p.waitForTimeout(600); await p.click('text=Okudum, kaydet'); await p.waitForTimeout(400); } });
+await shot('99-fihrist-oku', memTalebe, '#/kulliyat/b1', { act: async (p) => { await p.click('.sec >> nth=2'); await p.waitForTimeout(300); } });
+await shot('100-oku-arapca', memTalebe, '#/oku/7/4', { act: async (p) => { await p.waitForTimeout(600); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
