@@ -1,5 +1,5 @@
 -- Aşama 11: Nur Bahçesi. Kişinin hayat ağacı ve vakfın isimsiz bahçesi okumalardan hesaplanır; yeni tablo yok.
--- Hedef günü: o gün Risale okuması kişinin (bugünkü) günlük hedefine ulaştı. Basamaklar istemcide (src/agac.tsx stageOf).
+-- Hedef günü: o gün Risale okuması kişinin O GÜNKÜ hedefine ulaştı (hedef_gecmis, asama12_rapor.sql). Basamaklar istemcide (src/agac.tsx stageOf).
 create or replace function public.bahce() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me uuid := auth.uid(); v uuid := my_vakif(); tgt int; today date := tr_today(); wk0 date := date_trunc('week', tr_today())::date;
@@ -8,7 +8,7 @@ begin
   if me is null or v is null then raise exception 'Giriş gerekli'; end if;
   select greatest(coalesce(daily_target, 1), 1) into tgt from profiles where id = me;
   with d as (select read_on, sum(pages) p from reading_logs where user_id = me and content = 'risale' group by read_on),
-  g as (select read_on, row_number() over (order by read_on) rn from d where p >= tgt),
+  g as (select read_on, row_number() over (order by read_on) rn from d where p >= hedef_on(me, read_on)),
   w as (select date_trunc('week', read_on)::date wkd, sum(p) p from d group by 1),
   sp as (select s.id, s.book_id, s.pages, coalesce((select sum(l.pages) from reading_logs l where l.user_id = me and l.section_id = s.id), 0) got
          from sections s where s.vakif_id = v),
@@ -31,7 +31,7 @@ begin
   with m as (select id, greatest(coalesce(daily_target, 1), 1) t from profiles where vakif_id = v and status = 'active'),
   d as (select l.user_id, l.read_on, sum(l.pages) p from reading_logs l join m on m.id = l.user_id where l.content = 'risale' group by 1, 2),
   x as (select m.id,
-          (select count(*) from d where d.user_id = m.id and d.p >= m.t) gd,
+          (select count(*) from d where d.user_id = m.id and d.p >= hedef_on(m.id, d.read_on)) gd,
           coalesce((select sum(p) from d where d.user_id = m.id and d.read_on >= wk0), 0) >= m.t * 7 fr,
           (select count(*) from hatim_cuz c where c.user_id = m.id and c.done_at is not null) cz
         from m)

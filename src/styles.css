@@ -6,6 +6,7 @@
   --gold: #E3B04B; --gold-l: #F7EBCF; --gold-t: #3D2A05; --gold-t2: #7A5410;
   --blue: #2F5F8A; --blue-l: #E2ECF5; --blue-t: #1C3349;
   --red: #A3261A; --red-l: #FBEAE7;
+  --c-tam: #1F7A57; --c-kismi: #B9852A; /* rapor: veri renkleri (renk körlüğü denetiminden geçti) */
   --shadow: 0 6px 24px rgba(20, 35, 28, .06);
   color-scheme: light;
 }
@@ -14,6 +15,7 @@
   --green: #3FA37C; --green-d: #0F3B2B; --green-l: #1B3A2D; --btn: #2D8463;
   --gold-l: #3A2F14; --gold-t: #F7EBCF; --gold-t2: #E9C77E;
   --blue-l: #1A2B3B; --blue-t: #CFE0F0; --red: #F08A7E; --red-l: #3A1D19;
+  --c-tam: #3FA37C; --c-kismi: #B98A30;
   --shadow: none;
   color-scheme: dark;
 }
@@ -907,3 +909,77 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .bh-stats b { display: block; font-family: var(--serif); font-size: 1.375rem; font-weight: 600; color: var(--gold); }
 .bh-stats span { font-size: .75rem; color: rgba(255,255,255,.8); }
 .bh-vakif + .quote { margin-top: 12px; }
+
+/* ---------- Okuma raporu ---------- */
+.rp-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.rp-nav b { font-size: .9375rem; text-align: center; }
+.rp-nav .icon-btn:disabled { opacity: .35; }
+.rp-hero { margin-bottom: 12px; }
+.rp-k { font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.rp-hero .hero-num { font-family: var(--serif); font-weight: 600; font-size: 2.5rem; }
+.rp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .75rem; color: var(--muted); }
+.rp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.rp-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.rp-sw.tam { background: var(--c-tam); }
+.rp-sw.kismi { background: linear-gradient(to top, var(--c-kismi) 55%, transparent 55%); box-shadow: inset 0 0 0 1px var(--line); }
+.rp-sw.hic { box-shadow: inset 0 0 0 1px var(--muted); opacity: .7; }
+.rp-sw.bugun { border: 1px dashed var(--text); }
+.rp-read { margin: 0; display: flex; flex-direction: column; gap: 1px; min-height: 40px; }
+.rp-read b { font-size: .875rem; }
+.rp-read span { font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.rp-chart g { cursor: pointer; }
+.rp-grid { stroke: var(--line); stroke-width: 1; }
+.rp-ax { font-size: 9px; fill: var(--muted); font-family: inherit; font-variant-numeric: tabular-nums; }
+.rp-ax.on { fill: var(--text); font-weight: 800; }
+.rp-ax-m { font-weight: 800; fill: var(--text); }
+.rp-val { font-size: 10px; font-weight: 800; fill: var(--text); }
+.rp-s-tam { fill: var(--c-tam); }
+.rp-s-tam.dim { opacity: .55; }
+.rp-s-kismi { fill: var(--c-kismi); }
+.rp-s-hic { fill: var(--line); }
+.rp-s-bugun { fill: none; stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 2; }
+.rp-sel { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.rp-dot { fill: var(--text); }
+.rp-tip { font-size: .8125rem; color: var(--muted); min-height: 20px; font-variant-numeric: tabular-nums; }
+.rp-matrix { display: flex; border-top: 1px solid var(--line2); }
+.rp-names { flex: none; width: 118px; border-right: 1px solid var(--line2); }
+.rp-names button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; border: none; background: none; color: var(--text); padding: 0 6px 0 0; text-align: left; font-size: .8125rem; font-weight: 700; }
+.rp-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-names small { color: var(--muted); font-weight: 600; font-size: .6875rem; font-variant-numeric: tabular-nums; }
+.rp-scroll { overflow-x: auto; flex: 1; min-width: 0; padding-left: 6px; scrollbar-width: thin; }
+.rp-scroll svg { display: block; }
+.rp-c-tam { fill: var(--c-tam); }
+.rp-c-kismi { fill: var(--c-kismi); }
+.rp-c-bos { fill: none; stroke: var(--muted); stroke-opacity: .45; stroke-width: 1; }
+.rp-c-bugun { fill: none; stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 2; }
+.rp-c-once { fill: var(--line); }
+.rp-today { fill: none; stroke: var(--gold); stroke-width: 1.5; }
+.rp-table { display: flex; flex-direction: column; }
+.rp-tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 56px; gap: 10px; align-items: center; padding: 9px 0; border: none; border-bottom: 1px solid var(--line2); background: none; color: var(--text); text-align: left; width: 100%; }
+.rp-th { font-size: .6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding-top: 0; }
+.rp-th span:last-child, .rp-num { text-align: right; }
+.rp-nm, .rp-dist, .rp-num { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rp-nm b { font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-tr small { font-size: .6875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-num b { font-family: var(--serif); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-bar { display: flex; gap: 2px; height: 10px; }
+.rp-bar i { display: block; border-radius: 3px; min-width: 3px; }
+.rp-bar i.tam { background: var(--c-tam); }
+.rp-bar i.kismi { background: var(--c-kismi); }
+.rp-bar i.hic { box-shadow: inset 0 0 0 1px var(--muted); opacity: .55; }
+.rp-bar.empty { box-shadow: inset 0 0 0 1px var(--line); border-radius: 3px; }
+.rp-kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: .875rem; }
+.rp-kv span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.rp-kv b { text-align: right; font-variant-numeric: tabular-nums; }
+.rp-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.rp-cal-h { text-align: center; font-size: .6875rem; font-weight: 800; color: var(--muted); }
+.rp-cal-c { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.rp-cal-c > i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c-kismi); }
+.rp-cal-c b, .rp-cal-c small { position: relative; line-height: 1.1; }
+.rp-cal-c b { font-size: .75rem; }
+.rp-cal-c small { font-size: .625rem; font-weight: 700; opacity: .85; margin-top: 1px; }
+.rp-cal-c.tam { background: var(--c-tam); color: #fff; box-shadow: none; }
+.rp-cal-c.kismi { color: var(--text); }
+.rp-cal-c.bugun { box-shadow: inset 0 0 0 1px var(--text); border: 1px dashed var(--text); }
+.rp-cal-c.once { opacity: .35; }

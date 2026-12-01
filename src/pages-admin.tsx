@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote, LuChartColumn } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES } from './lib';
@@ -58,6 +58,12 @@ export function Panel() {
         <span className="small">Bu hafta {fmtNum(o.pages)} sayfa okundu · süren hafta, bugüne kadarki hedefe göre hesaplanır.</span>
       </section>
 
+      <button className="card row-card" onClick={() => go('/y/rapor')}>
+        <span className="row-ic"><LuChartColumn size={20} /></span>
+        <span className="row-t"><b>Okuma raporu</b><span className="muted small">Kim ne kadar, hangi gün tam, kısmi ya da hiç okumadı</span></span>
+        <LuChevronRight size={20} />
+      </button>
+
       {groups.length > 0 && (
         <section className="card stack">
           <div className="row-between"><h2 className="h2">Gruplara göre</h2>{isBaskan && <button className="link" onClick={() => go('/y/gruplar')}>Grupları yönet</button>}</div>
@@ -115,6 +121,7 @@ export function Members() {
     <div className="page">
       <Header title="Talebeler" sub={q.data ? `${q.data.count} kardeş · hedefe en uzak olan üstte` : ''}
         right={isBaskan ? <button className="btn sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuUserPlus size={16} /> Davet et</button> : undefined} />
+      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={18} /><span>Okuma raporu: gün gün, kişi kişi</span><LuChevronRight size={18} /></button>
       <div className="search"><LuSearch size={18} /><input aria-label="Ara" placeholder="İsimle ara" value={qtext} onChange={(e) => setQ(e.target.value)} /></div>
       {(groups.data || []).length > 0 && (
         <div className="chips scroll">

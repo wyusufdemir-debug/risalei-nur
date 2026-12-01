@@ -17,6 +17,7 @@ const auth_ = () => import('./pages-auth'), admin = () => import('./pages-admin'
 const oku = () => import('./pages-oku'), program = () => import('./pages-program'), hatim = () => import('./pages-hatim'), etkinlik = () => import('./pages-etkinlik');
 const vakit_ = () => import('./pages-vakit');
 const bahce_ = () => import('./pages-bahce');
+const rapor_ = () => import('./pages-rapor');
 const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
 const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
@@ -26,7 +27,7 @@ const Hatim = later(hatim, 'Hatim'), HatimHome = later(hatim, 'HatimHome'), Hati
 const Etkinlikler = later(etkinlik, 'Etkinlikler'), EtkinlikDetay = later(etkinlik, 'EtkinlikDetay'), Anket = later(etkinlik, 'Anket'), AnketForm = later(etkinlik, 'AnketForm');
 const EtkinlikForm = later(etkinlik, 'EtkinlikForm'), EtkinlikYonetim = later(etkinlik, 'EtkinlikYonetim'), AracEslestir = later(etkinlik, 'AracEslestir'), OdemeTakip = later(etkinlik, 'OdemeTakip');
 const Vakit = later(vakit_, 'Vakit'), Kible = later(vakit_, 'Kible');
-const Bahce = later(bahce_, 'Bahce');
+const Bahce = later(bahce_, 'Bahce'), Rapor = later(rapor_, 'Rapor');
 const Isaretler = later(oku, 'Isaretler'), OkuKitaplar = later(oku, 'OkuKitaplar'), OkuKitap = later(oku, 'OkuKitap'), Oku = later(oku, 'Oku');
 const Wait = () => <div className="center-pad"><Spinner /></div>;
 
@@ -136,6 +137,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/y/vazifeler' && isBaskan) page = <VazifeTanim />;
   else if (route === '/y') page = <Panel />;
   else if (route === '/y/talebeler') page = <Members />;
+  else if (route === '/y/rapor') page = <Rapor />;
   else if (md) page = <MemberDetail id={md[1]} />;
   else if (route === '/y/onaylar' && isBaskan) page = <Approvals />;
   else if (route === '/y/gruplar' && isBaskan) page = <Groups />;
@@ -159,7 +161,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
         {showAdminNav ? (
           <>
             <Tab to="/y" icon={<LuChartColumn size={22} />} label="Panel" badge={isBaskan ? pending : 0} />
-            <Tab to="/y/talebeler" match={['/y/talebe']} icon={<LuUsers size={22} />} label="Talebeler" />
+            <Tab to="/y/talebeler" match={['/y/talebe', '/y/rapor']} icon={<LuUsers size={22} />} label="Talebeler" />
             <div className="fab-slot"><button className="fab" aria-label={isBaskan ? 'Oluştur' : 'Okuma ekle'} onClick={() => isBaskan ? setCreate(true) : setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
             {isBaskan ? <Tab to="/y/program" match={['/y/program', '/ders/', '/program', '/y/hatim', '/hatim', '/y/etkinlik', '/etkinlik', '/anket', '/y/anket']} icon={<LuCalendarDays size={22} />} label="Program" /> : <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={22} />} label="Program" />}
             {isBaskan ? <Tab to="/vazife" match={['/vazife', '/y/vazifeler', '/ev/']} icon={<LuHandHeart size={22} />} label="Vazifeler" /> : <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />}

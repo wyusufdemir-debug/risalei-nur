@@ -180,6 +180,16 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/setup_status')) return json({ members: 1, pending: 0, groups: 0, lessons: 0, duties: 2, sections: 0, empty_books: [{ id: 'b1', name: 'Sözler' }, { id: 'b2', name: 'Mektubat' }, { id: 'b3', name: "Lem'alar" }] });
     if (p.endsWith('/rpc/program_feed')) return json(feed(mem));
     if (p.endsWith('/rpc/program_admin')) return json(progAdmin);
+    if (p.endsWith('/rpc/okuma_raporu')) { const b = JSON.parse(route.request().postData() || '{}'); const t = b.p_to > today ? today : b.p_to, f = b.p_from;
+      const days = []; for (let d = f; d <= t; d = addD(d, 1)) days.push(d);
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const names = ['Ahmet Demir', 'Hasan Kaya', 'Ömer Taş', 'Bekir Tunç', 'Yunus Arslan', 'Yusuf Demir', 'Mehmet Ali Yıldırımoğlu', 'Osman Kılıç', 'Mustafa Er', 'İbrahim Çelik', 'Kerem Aydın', 'Emre Şahin'];
+      const prof = [0.95, 0.8, 0.55, 0.35, 0.15, 0.9, 0.7, 0, 0.6, 0.85, 0.5, 0.75];
+      const members = names.map((name, j) => { const tg = [25, 20, 15, 10, 20, 30, 15, 10, 20, 25, 15, 20][j]; const joined = j === 10 ? addD(today, -9) : '2026-06-01';
+        const p = days.map((d) => { if (d < joined) return 0; const x = rnd(); if (x > prof[j] + 0.05) return 0; if (d === today && x > 0.5) return 0; return x < prof[j] * 0.75 ? tg + Math.round(rnd() * 8) : Math.max(1, Math.round(tg * rnd() * 0.8)); });
+        return { id: 'u' + (j + 1), name, group: j % 3 === 0 ? 'Üniversite' : 'Merkez', role: j === 5 ? 'baskan' : 'talebe', phone: j % 2 ? null : '0555123000' + j, joined, target: tg,
+          p, t: days.map((d) => (j === 1 && d < addD(today, -10) ? 15 : tg)), k: j % 4 === 0 ? 40 : 0, last: j === 7 ? addD(today, -40) : addD(today, -(j % 3)) }; });
+      return json({ from: f, to: t, today, is_baskan: true, members, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }] }); }
     if (p.endsWith('/rpc/bahce')) { const g = globalThis.__bahceG ?? 13, rich = g >= 40;
       const tr = Array.from({ length: 23 }, (_, i) => [[0, 2, 5, 9, 15, 22, 33, 41, 7, 1, 12, 27][i % 12] + (i > 11 ? 3 : 0), i % 3 === 0, i % 5 === 0 ? 2 : i % 4 === 0 ? 1 : 0]);
       return json({ target: 25, goal_days_before: g, today_pages: 18, cycles: rich ? ['2026-10-02'] : [], week_pages: 18, weeks_met: 3, cuz_done: rich ? 3 : 1,
@@ -376,6 +386,13 @@ await shot('127-kible', memTalebe, '#/vakit/kible', { store: { nt_vakit: { mode:
 await shot('128-ana-serit', memTalebe, '#/', { store: { nt_vakit_open: false } });
 await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vk-next').click(); await p.waitForTimeout(600); } });
 await shot('130-ana-kisayol', memTalebe, '#/', { store: { nt_vakit_open: true }, act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(900); console.log('rota', await p.evaluate(() => location.hash)); } });
+await shot('140-rapor', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true });
+await shot('141-rapor-7', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true, act: async (p) => { await p.getByRole('button', { name: '7 gün' }).click(); await p.waitForTimeout(500); } });
+await shot('142-rapor-3ay', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.getByRole('button', { name: '3 ay' }).click(); await p.waitForTimeout(500); await p.locator('.rp-matrix').scrollIntoViewIfNeeded(); } });
+await shot('143-rapor-kisi', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.locator('.rp-names button').nth(1).click(); await p.waitForTimeout(600); } });
+await shot('144-rapor-koyu', memBaskan, '#/y/rapor', { mode: 'yonetim', dark: true, full: true });
+await shot('145-rapor-360', memBaskan, '#/y/rapor', { mode: 'yonetim', w: 360, h: 760, full: true });
+await shot('146-panel-rapor', memBaskan, '#/y', { mode: 'yonetim' });
 await shot('132-ana-bahce', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
 summary.today_pages = 28; summary.week[0] = 28;
 await shot('133-ana-bahce-buyudu', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
