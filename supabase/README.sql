@@ -16,3 +16,9 @@
 --          lesson_when metni; vakitler() RPC; lesson_save/lesson_event/lesson_remind_tomorrow/program_feed/program_admin yamalandı).
 -- Aşama 8: asama8_hesap.sql (my_data_export: kişinin bütün kayıtları JSON; delete_my_account('SİL'): auth.users silinir,
 --          kişisel kayıtlar zincirleme silinir; vakfın tek grup yöneticisi başka üyeler varken silemez).
+-- Aşama 9: asama9_lugat.sql (lugat_duzeltme; lugat_list/lugat_save). Aşama 10: asama10_vakit_bildirim.sql (vakit_bildirim, vakit_push cron).
+-- Aşama 11: asama11_bahce.sql (bahce() — Nur Bahçesi). Aşama 12: asama12_rapor.sql (hedef_gecmis + tetikleyici, hedef_on, okuma_raporu).
+-- Aşama 13: asama13_sohbet.sql (sohbet, mesaj, tepki, sohbet_okundu, sohbet_ayar, sikayet; sohbet_* / mesaj_* RPC'leri;
+--          duyuru_odaya tetikleyicisi; mesaj tablosu supabase_realtime yayınında, okuma kuralı sohbet_gorur;
+--          my_data_export'a 'mesajlarim'). Yamalar: asama13b_sohbet_gorur_null (NULL izin açığı kapatıldı),
+--          asama13c_sohbet_ic_islevler (iç yardımcı işlevler authenticated'a kapalı).
