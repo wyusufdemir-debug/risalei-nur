@@ -153,12 +153,45 @@ export function VakitCard({ y, now, onPanel, collapsible }: { y: Yer; now: Date;
     </section>
   );
 }
-// Ana sayfa: açılır vakit kartı (kısayollar Namaz vakitleri sayfasında ilgili pencereyi açar)
+// Ana sayfa: sade vakit satırı (1 Aralık gece, grup yöneticisi "çok yer kaplıyor" dedi). Kapalıyken tek satır:
+// sıradaki vakit ve kalan süre; açınca altı vakit tek sırada, altında konum, hicrî tarih, Kıble ve Tümü bağlantısı.
+// Büyük kart (VakitCard) yalnızca Namaz vakitleri sayfasında.
 export function VakitStrip() {
   const y = useYer(), now = useNow();
+  const [open, setOpen] = useState(() => store.get('nt_vakit_open') === true);
   if (!y.home) return null;
-  const toPanel = (p: VPanel) => { if (p) sessionStorage.setItem('nt_vakit_panel', p); go('/vakit'); };
-  return <VakitCard y={y} now={now} onPanel={toPanel} collapsible />;
+  const toggle = () => { const v = !open; setOpen(v); store.set('nt_vakit_open', v); };
+  const today = dayOf(now), n = nextPrayer(y.lat, y.lng, now), l = left(n.at.getTime() - now.getTime()), t = n.today;
+  const yarin = dayOf(n.at).d !== today.d;
+  const I = VICON[n.kind];
+  return (
+    <section className={'vk-mini' + (open ? ' open' : '')}>
+      <button className="vkm-bas" onClick={toggle} aria-expanded={open} aria-controls="vkm-govde"
+        aria-label={`Sıradaki vakit ${yarin ? 'yarın ' : ''}${KNAME[n.kind]} ${hm(n.at)}, ${l.text} kaldı. ${open ? 'Daralt' : 'Bütün vakitleri göster'}`}>
+        <span className="vkm-ic" aria-hidden="true"><I size={17} /></span>
+        <span className="vkm-ad"><b>{KNAME[n.kind]}</b> {hm(n.at)}{yarin && <small> yarın</small>}</span>
+        <span className="vkm-kalan">{l.text}<i> kaldı</i></span>
+        <LuChevronDown size={17} className="vkm-chev" aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="vkm-govde" id="vkm-govde">
+          <div className="vkm-saatler" role="list">
+            {KINDS.map((k) => { const on = k === n.cur; return (
+              <div key={k} role="listitem" className={'vkm-s' + (on ? ' on' : '') + (t[k] < now && !on ? ' past' : '')} aria-current={on ? 'true' : undefined}>
+                <span>{KNAME[k]}</span><b>{hm(t[k])}</b>
+              </div>); })}
+          </div>
+          <div className="vkm-alt">
+            <span className="vkm-yer"><LuMapPin size={13} /> {y.label} · {hijriText(today)}</span>
+            <span className="vkm-link">
+              <button onClick={() => go('/vakit/kible')}><LuCompass size={14} /> Kıble</button>
+              <button onClick={() => go('/vakit')}>Tümü <LuChevronRight size={14} /></button>
+            </span>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }
 
 // ---------- Nur Bahçesi: ana sayfa kartı ----------

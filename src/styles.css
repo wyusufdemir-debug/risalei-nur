@@ -1255,3 +1255,31 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .yt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .yt-t b { overflow-wrap: anywhere; }
 .anahtar:disabled { opacity: .5; }
+
+/* Ana sayfa vakit satırı (sade; 1 Aralık gece) */
+.vk-mini { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; container-type: inline-size; }
+.vkm-kalan i { font-style: normal; }
+@container (max-width: 23em) { .vkm-kalan i { display: none; } }
+@container (max-width: 21em) { .vkm-ad small { display: none; } }
+.vkm-bas { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px 6px 8px; background: none; border: 0; color: var(--text); text-align: left; }
+.vkm-ic { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px 12px 8px 8px; background: var(--green-l); color: var(--green); }
+.vkm-ad { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.vkm-ad b { font-weight: 600; }
+.vkm-ad small { font-family: var(--font, inherit); font-size: .75rem; color: var(--muted); }
+.vkm-kalan { flex: none; font-size: .8125rem; font-weight: 800; color: var(--gold-t2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vkm-chev { flex: none; color: var(--muted); transition: transform .2s ease; }
+.vk-mini.open .vkm-chev { transform: rotate(180deg); }
+.vkm-govde { padding: 0 8px 4px; border-top: 1px solid var(--line); }
+.vkm-saatler { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 8px 0 4px; }
+.vkm-s { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 0; border-radius: 10px; min-width: 0; }
+.vkm-s span { font-size: .6875rem; color: var(--muted); white-space: nowrap; }
+.vkm-s b { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.vkm-s.past { opacity: .5; }
+.vkm-s.on { background: var(--green-l); }
+.vkm-s.on span { color: var(--green); font-weight: 800; }
+.vkm-alt { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; padding-left: 4px; }
+.vkm-yer { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: .75rem; color: var(--muted); }
+.vkm-yer svg { flex: none; }
+.vkm-link { display: flex; margin-left: auto; }
+.vkm-link button { min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--green); font-weight: 800; font-size: .8125rem; display: inline-flex; align-items: center; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .vkm-chev { transition: none; } }

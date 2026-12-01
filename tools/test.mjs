@@ -488,8 +488,11 @@ await shot('125-dini', memTalebe, '#/vakit', { act: async (p) => { await p.getBy
 await shot('126-ayar', memTalebe, '#/vakit', { act: async (p) => { await p.locator('.vk-gear').click(); await p.waitForTimeout(600); } });
 await shot('127-kible', memTalebe, '#/vakit/kible', { store: { nt_vakit: { mode: 'gps', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir yakını', acc: 13, home: true } }, act: async (p) => { await p.waitForTimeout(3000); } });
 await shot('128-ana-serit', memTalebe, '#/', { store: { nt_vakit_open: false } });
-await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vk-next').click(); await p.waitForTimeout(600); } });
-await shot('130-ana-kisayol', memTalebe, '#/', { store: { nt_vakit_open: true }, act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(900); console.log('rota', await p.evaluate(() => location.hash)); } });
+await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vkm-bas').click(); await p.waitForTimeout(300); } });
+await shot('130-ana-kisayol', memTalebe, '#/', { store: { nt_vakit_open: true }, act: async (p) => { await p.locator('.vkm-link button >> nth=1').click(); await p.waitForTimeout(900); console.log('rota', await p.evaluate(() => location.hash)); } });
+await shot('130b-ana-vakit-360', memTalebe, '#/', { w: 360, h: 760, store: { nt_vakit_open: true } });
+await shot('130c-ana-vakit-koyu-buyuk', memTalebe, '#/', { dark: true, store: { nt_vakit_open: true, nt_font: 1.25 } });
+await shot('130d-ana-vakit-412-buyuk', memTalebe, '#/', { w: 412, h: 900, store: { nt_vakit_open: false, nt_font: 1.12 } });
 await shot('140-rapor', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true });
 await shot('141-rapor-7', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true, act: async (p) => { await p.getByRole('button', { name: '7 gün', exact: true }).click(); await p.waitForTimeout(500); await p.locator('.rp-strip').first().click({ position: { x: 200, y: 10 } }); await p.waitForTimeout(200); } });
 await shot('142-rapor-3ay', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.getByRole('button', { name: '3 ay', exact: true }).click(); await p.waitForTimeout(500); await p.locator('.rp-list').scrollIntoViewIfNeeded(); await p.locator('.rp-strip').nth(2).click({ position: { x: 120, y: 8 } }); await p.locator('.rp-ic.off').first().click(); await p.waitForTimeout(300); } });
