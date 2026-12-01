@@ -37,11 +37,12 @@ function evEvent(id, mem) {
   const host = id === 's12' ? 'u1' : 'u2'; const mgr = mem.role === 'baskan' || mem.duty_manager;
   const list = id === 's11' ? [{ name: 'Bekir Tunç', status: 'geliyor', guests: 2 }, { name: 'Ömer Taş', status: 'geliyor', guests: 0 }, { name: 'Yusuf Demir', status: 'geliyor', guests: 1 }, { name: 'Yunus Arslan', status: 'gelmiyor', guests: 0 }] : [{ name: 'Hasan Kaya', status: 'geliyor', guests: 0 }];
   const coming = list.filter((x) => x.status === 'geliyor');
-  return { id, date: id === 's12' ? addD(fri, 7) : fri, today, duty_id: 'd4', duty: 'Ev dersi', note: null, has_place: true, has_rsvp: true, active: true,
-    host_id: host, host: nm[host], host_phone: mgr ? '05551230002' : null, status: 'kabul', is_host: host === 'u1', can_manage: mgr, can_place: host === 'u1' || mgr,
-    start: id === 's11' ? '20:30' : '21:00', start_override: id === 's12', default_start: '20:30', program: evProgram.items,
-    place: id === 's11' ? { address: 'Yunus Emre Mah. Gül Sk. No: 5, Odunpazarı/Eskişehir', detail: 'Kat 3, Daire 7 · zilde "Kaya" yazıyor', lat: 39.7667, lng: 30.5256 } : null,
-    place_hidden: false, last_place: id === 's12' ? { address: 'Vişnelik Mah. Lale Sk. No: 12, Odunpazarı/Eskişehir', detail: 'Kat 1, Daire 2', lat: null, lng: null } : null,
+  return { id, date: id === 's12' ? addD(fri, 7) : fri, today, duty_id: 'd4', duty: 'Ev dersi · Merkez', note: null, has_place: true, has_rsvp: true, active: true,
+    group_id: 'g1', group: 'Merkez', is_group: true, mazeret: globalThis.__mazeret ? 'Evde hasta var' : null,
+    host_id: host, host: nm[host], host_phone: mgr ? '05551230002' : null, status: globalThis.__mazeret ? 'degisim' : 'kabul', is_host: host === 'u1', can_manage: mgr, can_place: host === 'u1' || mgr,
+    start: id === 's11' ? '20:30' : '21:00', end: id === 's11' ? '21:45' : null, start_override: id === 's12', default_start: '20:30', default_end: '21:45', program: evProgram.items,
+    place: id === 's11' ? { address: 'Yunus Emre Mah. Gül Sk. No: 5, Odunpazarı/Eskişehir', detail: '3. kat, daire 7 · zilde "Kaya" yazıyor', note: 'Kapı şifresi 2580 · asansör yok, merdivenden çıkın', lat: 39.7667, lng: 30.5256 } : null,
+    place_hidden: false, last_place: id === 's12' ? { address: 'Vişnelik Mah. Lale Sk. No: 12, Odunpazarı/Eskişehir', detail: '1. kat, daire 2', note: 'Bahçe kapısı açık', lat: null, lng: null } : null,
     announced_at: id === 's11' ? new Date().toISOString() : null,
     rsvp_deadline: '17:00', rsvp_closed: false, show_phone: true, reading: { text: 'Sözler · Yirmi Üçüncü Söz · sayfa 348', finished: false, book_id: 'b1' },
     queue: [{ id: 's11', date: fri, name: 'Hasan Kaya', mine: false }, { id: 's12', date: addD(fri, 7), name: 'Ahmet Demir', mine: true }, { id: 's13', date: addD(fri, 14), name: 'Bekir Tunç', mine: false }],
@@ -49,6 +50,17 @@ function evEvent(id, mem) {
     rsvp: { mine: null, coming: coming.length, guests: coming.reduce((a, x) => a + x.guests, 0), not_coming: list.length - coming.length, silent: 2, list } };
 }
 const reads = { s10: 'Kastamonu Lâhikası · 13. Mektup' };
+function evYonet() {
+  const bos = !!globalThis.__evBos, mz = !!globalThis.__mazeret;
+  const hosts = bos ? [] : [['u2', 'Hasan Kaya'], ['u1', 'Ahmet Demir'], ['u4', 'Bekir Tunç'], ['u3', 'Ömer Taş']].map(([id, name]) => ({ id, name }));
+  const sira = bos ? [] : Array.from({ length: 6 }, (_, i) => { const h = hosts[i % 4]; return { id: i === 0 ? 's11' : i === 1 ? 's12' : 'sx' + i, date: addD(fri, 7 * i), host_id: h.id, host: h.name,
+    status: mz && i === 0 ? 'degisim' : 'atandi', mazeret: mz && i === 0 ? 'Evde hasta var' : null, place: i === 0, start: '20:30', logged: false, heads: i === 0 ? 6 : i === 1 ? 1 : 0 }; });
+  return { id: 'd4', name: 'Ev dersi · Merkez', group_id: 'g1', group: 'Merkez', today, is_baskan: true,
+    start: bos ? '20:30' : '20:30', end: bos ? '21:30' : '21:45', items: bos ? [] : [{ t: 'Ders', m: 45 }, { t: 'İkram', m: 20 }, { t: 'Dua', m: 10 }], deadline: bos ? null : '17:00',
+    gun: bos ? null : 5, siklik: 1, hosts,
+    members: [['u1', 'Ahmet Demir'], ['u2', 'Hasan Kaya'], ['u3', 'Ömer Taş'], ['u4', 'Bekir Tunç'], ['u5', 'Yunus Arslan'], ['u6', 'Kerem Aydın'], ['u7', 'Osman Kılıç']].map(([id, name]) => ({ id, name })),
+    managers: [{ id: 'u1', name: 'Ahmet Demir' }], sira, gecmis: bos ? [] : [{ id: 'sg1', date: addD(fri, -7), host_id: 'u3', host: 'Ömer Taş' }, { id: 'sg2', date: addD(fri, -14), host_id: 'u4', host: 'Bekir Tunç' }] };
+}
 function dutyOverview(mem) {
   const mgr = mem.role === 'baskan' || mem.duty_manager;
   const slots = rawSlots.map(([id, duty_id, date, user_id, status]) => ({ id, duty_id, date, user_id, name: nm[user_id], status, swap_to: null, swap_to_name: null, swap_note: status === 'degisim' ? 'O gün şehir dışındayım' : null, mine: user_id === 'u1' }))
@@ -57,12 +69,12 @@ function dutyOverview(mem) {
     duties: [
       { id: 'd1', name: 'Çay ve ikram', note: 'Ders bitiminde çay demlenir, bardaklar yıkanır.', per_day: 2, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
       { id: 'd2', name: 'Temizlik', note: null, per_day: 1, i_manage: mem.role === 'baskan', managers: [{ id: 'u3', name: 'Ömer Taş' }] },
-      { id: 'd4', name: 'Ev dersi', note: null, per_day: 1, has_place: true, has_rsvp: true, program: evProgram, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
+      { id: 'd4', name: 'Ev dersi · Merkez', note: null, per_day: 1, has_place: true, has_rsvp: true, program: evProgram, group_id: 'g1', group: 'Merkez', i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
       { id: 'd3', name: 'Lahika nöbeti', note: 'Derse Lahika okunarak başlanır.', per_day: 1, ask_reading: true, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }],
         recent: [{ date: addD(today, -2), name: 'Hasan Kaya', text: 'Kastamonu Lâhikası · 12. Mektup', book_id: 'b11', section_id: null }, { date: addD(today, -9), name: 'Bekir Tunç', text: 'Kastamonu Lâhikası · 11. Mektup', book_id: 'b11', section_id: null }] }],
     slots,
-    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: { d1: 'Çay ve ikram', d2: 'Temizlik', d3: 'Lahika nöbeti', d4: 'Ev dersi' }[x.duty_id], date: x.date, status: x.status, swap_to_name: null, swap_note: null, ask_reading: x.duty_id === 'd3', has_place: x.duty_id === 'd4', has_rsvp: x.duty_id === 'd4', place: x.place, start: x.start, read: x.read, note: x.duty_id === 'd2' ? 'Ders sonrası salon süpürülür.' : null })).concat([{ id: 's15', duty_id: 'd1', duty: 'Çay ve ikram', date: addD(today, -3), status: 'tamam', thanked: true }]),
-    swaps: mgr ? [{ id: 's2', duty_id: 'd1', duty: 'Çay ve ikram', date: thu, user_id: 'u2', name: 'Hasan Kaya', swap_to: null, swap_to_name: null, swap_note: 'O gün şehir dışındayım' }] : [],
+    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: { d1: 'Çay ve ikram', d2: 'Temizlik', d3: 'Lahika nöbeti', d4: 'Ev dersi · Merkez' }[x.duty_id], date: x.date, status: x.status, is_group: x.duty_id === 'd4', swap_to_name: null, swap_note: null, ask_reading: x.duty_id === 'd3', has_place: x.duty_id === 'd4', has_rsvp: x.duty_id === 'd4', place: x.place, start: x.start, read: x.read, note: x.duty_id === 'd2' ? 'Ders sonrası salon süpürülür.' : null })).concat([{ id: 's15', duty_id: 'd1', duty: 'Çay ve ikram', date: addD(today, -3), status: 'tamam', thanked: true }]),
+    swaps: mgr ? [{ id: 's2', duty_id: 'd1', duty: 'Çay ve ikram', date: thu, user_id: 'u2', name: 'Hasan Kaya', swap_to: null, swap_to_name: null, swap_note: 'O gün şehir dışındayım' }].concat(globalThis.__mazeret ? [{ id: 's11', duty_id: 'd4', duty: 'Ev dersi · Merkez', date: fri, user_id: 'u2', name: 'Hasan Kaya', is_group: true, swap_to: null, swap_to_name: null, swap_note: 'Evde hasta var' }] : []) : [],
     members: people.map(([id, name, phone]) => mgr ? { id, name, phone, minor: id === 'u5' } : { id, name }) };
 }
 const summary = { today, week_start: ws, days_elapsed: 1, daily_target: 25, week: [18, 0, 0, 0, 0, 0, 0], today_pages: 18, quran_today: 0, streak: 12, longest: 31, total_pages: 1284,
@@ -261,11 +273,17 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/lesson_event')) { const b = JSON.parse(route.request().postData()); return json(lessonEvent(mem, b.p_lesson, b.p_date)); }
     if (p.endsWith('/rpc/lesson_log_save')) return json({ id: 'x', logged: 3 });
     if (p.includes('/rpc/lesson_')) return json(null);
+    if (p.endsWith('/rpc/ev_dersi_yonet')) return json(evYonet());
+    if (p.endsWith('/rpc/ev_dersi_ayarla')) return json('d4');
+    if (p.endsWith('/rpc/ev_sira_olustur')) return json({ created: 6, last: addD(fri, 35) });
+    if (p.includes('/rpc/ev_')) return json(null);
     if (p.includes('/rpc/duty_')) return json({ created: 6, short: 0, dates: 3, people: 6 });
     if (p.endsWith('/rpc/pending_requests')) return json(pending);
     if (p.endsWith('/rpc/lookup_invite')) return json({ vakif_name: 'Merkez Medrese' });
     if (p.endsWith('/rest/v1/books')) return json(books);
-    if (p.endsWith('/rest/v1/groups')) return json([]);
+    if (p.endsWith('/rest/v1/groups')) return json(globalThis.__gruplar ? [{ id: 'g1', name: 'Merkez', lead_id: 'u3', is_minor_group: false, has_home_lesson: true }, { id: 'g2', name: 'Üniversite', lead_id: null, is_minor_group: false, has_home_lesson: false }] : []);
+    if (p.endsWith('/rest/v1/duties')) return json([{ id: 'd4', group_id: 'g1' }]);
+    if (p.endsWith('/rest/v1/duty_managers')) return json([{ duty_id: 'd4', user_id: 'u1' }]);
     if (p.endsWith('/rest/v1/inbox')) return json([{ id: 'i1', kind: 'hosgeldin', title: 'Hoş geldin kardeşim', body: 'Katılımın onaylandı.', read: false, created_at: new Date().toISOString() }]);
     if (p.endsWith('/rest/v1/reading_logs')) return m === 'GET' ? json([{ section_id: 's0', pages: 8 }, { section_id: 's1', pages: 3 }]) : route.fulfill({ status: 201, body: '' });
     if (p.endsWith('/rest/v1/requests')) return json([]);
@@ -325,7 +343,7 @@ await shot('28-lahika-bildir', memTalebe, '#/vazife', { act: async (p) => { awai
 await shot('29-ev-dersi', memTalebe, '#/ev/s11', { full: true });
 await shot('30-ev-katilim', memTalebe, '#/ev/s11', { act: async (p) => { await p.click('text=Geliyorum'); await p.click('button[aria-label="Artır"]'); await p.click('button[aria-label="Artır"]'); await p.evaluate(() => document.querySelector('.choice')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
 await shot('31-ev-sahibi', memSorumlu, '#/ev/s12', { full: true });
-await shot('32-adres-ekle', memSorumlu, '#/ev/s12', { h: 1000, act: async (p) => { await p.click('text=Adresini ekle'); await p.waitForTimeout(300); } });
+await shot('32-adres-ekle', memSorumlu, '#/ev/s12', { h: 1000, act: async (p) => { await p.click('text=Konumunu ve adresini paylaş'); await p.waitForTimeout(300); } });
 await shot('33-akis', memSorumlu, '#/ev/s11', { h: 1000, act: async (p) => { await p.click('.card >> text=Düzenle >> nth=1'); await p.waitForTimeout(300); } });
 await shot('34-takvim-ev', memTalebe, '#/vazife', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Takvim'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 70); }); await p.waitForTimeout(200); } });
 await shot('35-program', memTalebe, '#/program', { full: true });
@@ -492,6 +510,29 @@ await shot('116-lugat-yonetici', memBaskan, '#/oku/1/10', { act: async (p) => { 
 await shot('117-lugat-gece', memTalebe, '#/oku/1/10', { store: { nt_oku_ayar: { zemin: 'gece' } }, act: tapWord(/kudret/) });
 await shot('111-hasiye-uzun', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(500); await p.locator('.fn-ref').nth(1).scrollIntoViewIfNeeded(); await p.locator('.fn-ref').nth(1).click(); await p.waitForTimeout(400); } });
 await shot('17-olustur', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
+// Grup ev dersi (1 Aralık akşam)
+globalThis.__gruplar = true;
+await shot('170-grup-ev-sorusu', memBaskan, '#/y/gruplar', { mode: 'yonetim', act: async (p) => { await p.locator('header button:has-text("Grup")').first().click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Evet, var' }).click(); await p.waitForTimeout(200); } });
+await shot('171-grup-duzenle', memBaskan, '#/y/gruplar', { mode: 'yonetim', act: async (p) => { await p.locator('.row-card').first().click(); await p.waitForTimeout(300); } });
+globalThis.__gruplar = false;
+globalThis.__evBos = true;
+await shot('172-evsira-bos', memSorumlu, '#/evsira/d4', { full: true });
+await shot('173-evsira-zaman', memSorumlu, '#/evsira/d4', { act: async (p) => { await p.getByText('Günü ve saati belirle').click(); await p.waitForTimeout(300); } });
+await shot('174-evsira-evler', memSorumlu, '#/evsira/d4', { act: async (p) => { await p.getByText('Kardeşleri seç').click(); await p.waitForTimeout(200); await p.locator('.sheet .pick-row').nth(1).click(); await p.locator('.sheet .pick-row').nth(0).click(); await p.locator('.sheet .pick-row').nth(1).click(); await p.waitForTimeout(200); } });
+globalThis.__evBos = false;
+await shot('175-evsira', memSorumlu, '#/evsira/d4', { full: true });
+await shot('176-evsira-olustur', memSorumlu, '#/evsira/d4', { act: async (p) => { await p.getByText('Baştan oluştur').click(); await p.waitForTimeout(300); } });
+await shot('177-evsira-satir', memSorumlu, '#/evsira/d4', { act: async (p) => { await p.locator('.ev-satir').nth(1).click(); await p.waitForTimeout(300); } });
+globalThis.__mazeret = true;
+await shot('178-evsira-mazeret', memSorumlu, '#/evsira/d4');
+await shot('179-ev-mazeret-sorumlu', memSorumlu, '#/ev/s11');
+await shot('180-vazife-mazeret', memSorumlu, '#/vazife');
+globalThis.__mazeret = false;
+await shot('181-ev-not', memTalebe, '#/ev/s11', { full: true });
+await shot('182-ev-sahibi-adres', memTalebe, '#/ev/s12', { act: async (p) => { await p.getByText('Konumunu ve adresini paylaş').click(); await p.waitForTimeout(300); } });
+await shot('183-ev-yapamiyorum', memTalebe, '#/ev/s12', { act: async (p) => { await p.getByText('Bu dersi yapamıyorum').click(); await p.waitForTimeout(300); } });
+await shot('184-ev-koyu', memTalebe, '#/ev/s11', { dark: true });
+await shot('185-evsira-koyu', memSorumlu, '#/evsira/d4', { dark: true });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
 console.log(errors.length ? 'HATALAR:\n' + errors.join('\n') : 'Hata yok');

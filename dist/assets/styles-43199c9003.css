@@ -1193,3 +1193,34 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .hd-ekle { flex: none; min-height: 42px; padding: 0 14px; border-radius: 12px; border: 0; background: #F3EBD8; color: #164E3A; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
 .hd-ekle:disabled { opacity: .5; }
 .hero.mihrab.hedef .hero-link { padding-top: 2px; }
+
+/* Grup ev dersi (1 Aralık akşam): grup formu sorusu, sıra ekranı, adres notu */
+.ev-soru { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--green-l); }
+.ev-soru .lbl { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.ev-soru .choice { min-height: 44px; }
+.ev-not { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--gold-l); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.ev-not svg { flex: none; margin-top: 3px; color: var(--gold-t2); }
+.tl-bas { margin: 0; }
+.tl-bas b { font-family: var(--serif); font-weight: 600; font-size: 1.125rem; }
+.ev-adim { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.ev-adim li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.ev-adim li.ok { color: var(--green); }
+.ev-no { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 800; color: var(--text); background: var(--line); clip-path: var(--star-clip); }
+.ev-adim li.ok .ev-no, .ev-list .ev-no, .ev-sec .ev-no { background: var(--gold); color: #3D2A05; }
+.ev-list, .ev-sec { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ev-list li { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.ev-sec li { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 4px 2px 8px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.ev-sec-n { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.ev-sira { display: flex; flex-direction: column; }
+.ev-satir { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); text-align: left; width: 100%; }
+.ev-satir:last-child { border-bottom: 0; }
+.ev-satir > svg { flex: none; color: var(--muted); }
+.ev-satir.uyari { background: var(--gold-l); border-radius: 12px; padding: 6px 8px; border-bottom-color: transparent; }
+.ev-tarih { flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.ev-tarih b { font-family: var(--serif); font-weight: 600; font-size: 1.3rem; }
+.ev-tarih small { font-size: .6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ev-st { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ev-st b { overflow-wrap: anywhere; }
+.chips.gunler { flex-wrap: nowrap; gap: 4px; }
+.chips.gunler .chip { flex: 1; min-width: 0; padding: 0 2px; justify-content: center; }
+.center { text-align: center; }

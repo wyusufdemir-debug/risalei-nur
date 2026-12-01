@@ -29,6 +29,7 @@ export function Vazifeler() {
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = () => { setSheet(null); q.reload(); refresh(); };
   const managed = o.duties.filter((d: any) => d.i_manage);
+  const managedPlain = managed.filter((d: any) => !d.group_id), managedEv = managed.filter((d: any) => d.group_id);
   const dutyById: Record<string, any> = Object.fromEntries(o.duties.map((d: any) => [d.id, d]));
 
   if (o.duties.length === 0) {
@@ -75,17 +76,22 @@ export function Vazifeler() {
       {managed.length > 0 && (
         <section className="card stack">
           <div><h2 className="h2">Sorumlu olduğun vazifeler</h2><span className="muted small">{managed.map((d: any) => d.name).join(' · ')}</span></div>
-          <div className="grid2 duo">
-            <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={15} /> Kişi ata</button>
-            <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={15} /> Sırayla dağıt</button>
-          </div>
-          {managed.filter((d: any) => d.has_rsvp || d.has_place).map((d: any) => (
+          {managedEv.map((d: any) => (
+            <button key={d.id} className="read-line" onClick={() => go(`/evsira/${d.id}`)}><LuHouse size={15} /><span><span className="muted small">{d.group} · ev dersi</span><b>Gün, saat, ev sahipleri ve sıra</b></span><LuChevronRight size={14} /></button>
+          ))}
+          {managedPlain.length > 0 && (
+            <div className="grid2 duo">
+              <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={15} /> Kişi ata</button>
+              <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={15} /> Sırayla dağıt</button>
+            </div>
+          )}
+          {managedPlain.filter((d: any) => d.has_rsvp || d.has_place).map((d: any) => (
             <button key={d.id} className="read-line" onClick={() => setSheet({ kind: 'program', duty: d })}><LuClock size={15} /><span><span className="muted small">{d.name} akışı</span><b>{d.program?.items?.length ? `${d.program.start || ''} · ${d.program.items.map((x: any) => x.t).join(', ')}` : 'Akışı belirle'}</b></span><LuPencil size={14} /></button>
           ))}
           {o.swaps.length > 0 && (
             <div className="card-sub stack-s">
               <b>Değişim istekleri</b>
-              {o.swaps.map((w: any) => <SwapReq key={w.id} w={w} onPick={() => setSheet({ kind: 'decide', swap: w })} done={done} />)}
+              {o.swaps.map((w: any) => <SwapReq key={w.id} w={w} onPick={() => w.is_group ? go(`/evsira/${w.duty_id}`) : setSheet({ kind: 'decide', swap: w })} done={done} />)}
             </div>
           )}
         </section>
@@ -184,14 +190,16 @@ function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; o
       ))}
       {s.status === 'degisim' ? (
         <div className="row-between">
-          <span className="muted small">İsteğin sorumluya iletildi{s.swap_to_name ? ` · yerine: ${s.swap_to_name}` : ''}</span>
+          <span className="muted small">{s.is_group ? 'Mazeretin sorumluya iletildi; yeni ev sahibini o belirleyecek' : `İsteğin sorumluya iletildi${s.swap_to_name ? ` · yerine: ${s.swap_to_name}` : ''}`}</span>
           <button className="btn btn-ghost sm" disabled={busy} onClick={() => act('vazgec')}>Vazgeç</button>
         </div>
       ) : (
         <div className="row-gap wrap">
           {canDone && <button className="btn sm" disabled={busy} onClick={finish}><LuCircleCheck size={15} /> Yaptım</button>}
           {!past && s.status !== 'kabul' && !s.ask_reading && <button className={'btn sm' + (canDone ? ' btn-ghost' : '')} disabled={busy} onClick={() => act('kabul')}><LuCheck size={15} /> Kabul ettim</button>}
-          {!past && <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={15} /> {canDone ? 'Mazeret bildir' : 'Değişim iste'}</button>}
+          {!past && (s.is_group
+            ? <button className="btn btn-ghost sm" disabled={busy} onClick={() => go(`/ev/${s.id}`)}>Yapamıyorum</button>
+            : <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={15} /> {canDone ? 'Mazeret bildir' : 'Değişim iste'}</button>)}
         </div>
       )}
     </div>
@@ -208,11 +216,11 @@ function SwapReq({ w, onPick, done }: { w: any; onPick: () => void; done: () => 
   return (
     <div className="swap">
       <span><b>{w.name}</b> · {w.duty}</span>
-      <span className="muted small">{longDate(w.date)}{w.swap_to_name ? ` · yerine: ${w.swap_to_name}` : ' · yerine kimse önerilmedi'}</span>
+      <span className="muted small">{longDate(w.date)}{w.is_group ? ' · yapamayacağını bildirdi' : w.swap_to_name ? ` · yerine: ${w.swap_to_name}` : ' · yerine kimse önerilmedi'}</span>
       {w.swap_note && <span className="small">“{w.swap_note}”</span>}
       <div className="row-gap">
-        <button className="btn sm" onClick={() => decide(true)}><LuCheck size={15} /> {w.swap_to ? 'Onayla' : 'Kişi seç'}</button>
-        <button className="btn btn-ghost sm" onClick={() => decide(false)}>Reddet</button>
+        <button className="btn sm" onClick={() => w.is_group ? onPick() : decide(true)}><LuCheck size={15} /> {w.is_group ? 'Yeni ev sahibi seç' : w.swap_to ? 'Onayla' : 'Kişi seç'}</button>
+        <button className="btn btn-ghost sm" onClick={() => decide(false)}>{w.is_group ? 'Ders onda kalsın' : 'Reddet'}</button>
       </div>
     </div>
   );
@@ -249,7 +257,7 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
                   {d.ask_reading && <span className={'slot-r' + (s.read ? '' : ' none')}>{s.read ? <><LuBookOpen size={13} /> {s.read}</> : 'bölüm henüz bildirilmedi'}</span>}
                 </span>
                 )}
-                <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : s.status === 'tamam' ? 'yapıldı' : ''}</span>
+                <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? (d.group_id ? 'mazeret' : 'değişim') : s.status === 'tamam' ? 'yapıldı' : ''}</span>
                 {d.i_manage && s.status === 'tamam' && !s.mine && (s.thanked ? <span className="icon-btn sm thanked" aria-label="Teşekkür edildi"><LuHeart size={15} /></span>
                   : <button className="icon-btn sm" aria-label={`${s.name} kardeşe teşekkür et`} onClick={async () => { try { await db.dutyThank(s.id); toast({ text: 'Teşekkürün iletildi.' }); done(); } catch (e: any) { toast({ text: e.message }); } }}><LuHeart size={15} /></button>)}
                 {d.i_manage && phones[s.user_id] && !s.mine && (
@@ -305,7 +313,7 @@ function DutySelect({ duties, value, set }: { duties: any[]; value: string; set:
 
 function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; date?: string }; done: () => void }) {
   const toast = useToast();
-  const managed = o.duties.filter((d: any) => d.i_manage);
+  const managed = o.duties.filter((d: any) => d.i_manage && !d.group_id);
   const [duty, setDuty] = useState<string>(preset.duty || managed[0]?.id);
   const [date, setDate] = useState<string>(preset.date || o.today);
   const [user, setUser] = useState('');
@@ -332,7 +340,7 @@ function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; dat
 
 function RotateSheet({ o, done }: { o: any; done: () => void }) {
   const toast = useToast();
-  const managed = o.duties.filter((d: any) => d.i_manage);
+  const managed = o.duties.filter((d: any) => d.i_manage && !d.group_id);
   const [duty, setDuty] = useState<string>(managed[0]?.id);
   const d = managed.find((x: any) => x.id === duty);
   const [from, setFrom] = useState<string>(o.today);

@@ -241,7 +241,18 @@ export const db = {
   dutyEvent: (slot: string) => rpc('duty_event', { p_slot: slot }),
   dutySetPlace: (slot: string, address: string | null, detail: string | null, lat: number | null, lng: number | null, showPhone: boolean | null = null) =>
     rpc('duty_set_place', { p_slot: slot, p_address: address, p_detail: detail, p_lat: lat, p_lng: lng, p_show_phone: showPhone }),
-  dutyHostCancel: (slot: string, reason: string, mode: 'sira' | 'dershane') => rpc('duty_host_cancel', { p_slot: slot, p_reason: reason, p_mode: mode }),
+  dutyHostCancel: (slot: string, reason: string, mode: 'sira' | 'dershane' | 'bildir') => rpc('duty_host_cancel', { p_slot: slot, p_reason: reason, p_mode: mode }),
+  // Grup ev dersi
+  grupEvDersleri: () => sel('duties', 'select=id,group_id&group_id=not.is.null&active=is.true'),
+  evSorumlulari: () => sel('duty_managers', 'select=duty_id,user_id'),
+  evDersiAyarla: (group: string, on: boolean, sorumlu: string[]) => rpc('ev_dersi_ayarla', { p_group: group, p_on: on, p_sorumlu: sorumlu }),
+  evDersiYonet: (duty: string) => rpc('ev_dersi_yonet', { p_duty: duty }),
+  evDersiKaydet: (duty: string, p: any) => rpc('ev_dersi_kaydet', { p_duty: duty, p }),
+  evSiraOlustur: (duty: string, from: string, count: number, first: string | null) => rpc('ev_sira_olustur', { p_duty: duty, p_from: from, p_count: count, p_first: first }),
+  evSiraDegistir: (slot: string, user: string) => rpc('ev_sira_degistir', { p_slot: slot, p_user: user }),
+  evSiraTakas: (a: string, b: string) => rpc('ev_sira_takas', { p_a: a, p_b: b }),
+  evAdresKaydet: (slot: string, address: string | null, detail: string | null, note: string | null, lat: number | null, lng: number | null, showPhone: boolean | null) =>
+    rpc('ev_adres_kaydet', { p_slot: slot, p_address: address, p_detail: detail, p_note: note, p_lat: lat, p_lng: lng, p_show_phone: showPhone }),
   dutyRemindRsvp: (slot: string) => rpc('duty_remind_rsvp', { p_slot: slot }),
   dutyDone: (slot: string) => rpc('duty_done', { p_slot: slot }),
   dutyThank: (slot: string) => rpc('duty_thank', { p_slot: slot }),

@@ -1,24 +1,31 @@
 // Ev dersi: ev sahibi adres/konum girer, sorumlu akışı belirler, cemaat katılımını ve yanında kaç kişi geleceğini bildirir.
 import { useState } from 'react';
-import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBookOpen, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks } from 'react-icons/lu';
+import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBookOpen, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks, LuKeyRound, LuChevronRight, LuChevronUp, LuChevronDown, LuArrowLeftRight, LuRefreshCw, LuCalendarDays } from 'react-icons/lu';
 import { db, navLink, mapShareLink, addMin, shareText, waLink, fmtDate, Place } from './lib';
 import { useApp } from './ctx';
-import { Header, Sheet, Stepper, useAsync, Loading, Empty, useToast, back } from './ui';
+import { Header, Sheet, Stepper, Seg, useAsync, Loading, Empty, useToast, back, go } from './ui';
+import { addDays, isoDow } from './core';
 import { longDate, whenText } from './pages-vazife';
 import { LogForm, ReadingCard } from './pages-program';
 
 type Item = { t: string; m: number };
 const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 
-export function Timeline({ start, items }: { start: string | null; items: Item[] }) {
-  if (!items?.length) return <p className="muted small">Akış henüz belirlenmedi.</p>;
+const okT = (t: string | null | undefined) => !!t && /^\d{1,2}:\d{2}$/.test(t);
+const dakika = (a: string, b: string) => { const [h1, m1] = a.split(':').map(Number), [h2, m2] = b.split(':').map(Number); return h2 * 60 + m2 - (h1 * 60 + m1); };
+
+export function Timeline({ start, items, end }: { start: string | null; items: Item[]; end?: string | null }) {
+  if (!items?.length) {
+    if (start && end) return <p className="tl-bas"><b>{start}–{end}</b><span className="muted small"> · {dakika(start, end)} dk</span></p>;
+    return <p className="muted small">Akış henüz belirlenmedi.</p>;
+  }
   let t = start || '';
   return (
     <ol className="tl">
       {items.map((it, i) => { const at = t; if (t) t = addMin(t, Number(it.m) || 0); return (
         <li key={i}><b className="tl-t">{at || '—'}</b><span className="tl-n">{it.t}</span><span className="muted small">{it.m} dk</span></li>
       ); })}
-      {start && <li className="end"><b className="tl-t">{t}</b><span className="tl-n muted">Bitiş</span></li>}
+      {start && <li className="end"><b className="tl-t">{end || t}</b><span className="tl-n muted">Bitiş</span></li>}
     </ol>
   );
 }
@@ -50,29 +57,40 @@ export function EvDersi({ id }: { id: string }) {
   };
   return (
     <div className="page">
-      <Header title={e.duty} sub={`${longDate(e.date)}${e.start ? ' · ' + e.start : ''}`} onBack={() => back('/vazife')} />
+      <Header title={e.is_group ? 'Ev dersi' : e.duty} sub={`${longDate(e.date)}${e.start ? ' · ' + e.start + (e.end ? '–' + e.end : '') : ''}`} onBack={() => back('/vazife')} />
 
       <section className="hero col">
-        <span className="small">{past ? 'Geçmiş ders' : whenText(e.date, e.today)}</span>
+        <span className="small">{past ? 'Geçmiş ders' : whenText(e.date, e.today)}{e.group ? ` · ${e.group}` : ''}</span>
         <b className="hero-num ev-host">{e.is_host ? 'Ders senin evinde' : `${e.host} kardeşimizin evinde`}</b>
         {e.has_rsvp && <span className="small">{total > 0 ? `${total} kişi geliyor${r.guests ? ` (${r.guests} misafir dahil)` : ''}` : 'Henüz katılım bildiren yok'}</span>}
       </section>
 
+      {e.is_host && e.status === 'degisim' && !past && (
+        <div className="warnbox"><span>Mazeretini sorumluya bildirdin{e.mazeret ? ` (“${e.mazeret}”)` : ''}. Yeni ev sahibini o belirleyecek; değişince bildirim gelir.</span>
+          <button className="btn btn-ghost sm" onClick={async () => { try { await db.dutyRespond(e.id, 'vazgec'); toast({ text: 'Ders sende kaldı; Allah kolaylık versin.' }); done(); } catch (err: any) { toast({ text: err.message }); } }}>Vazgeç, ders bende</button>
+        </div>
+      )}
+      {e.can_manage && !e.is_host && e.status === 'degisim' && !past && (
+        <button className="band gold" onClick={() => go(`/evsira/${e.duty_id}`)}><span>{e.host} bu dersi yapamayacağını bildirdi{e.mazeret ? `: “${e.mazeret}”` : ''}. Yeni ev sahibini seç.</span><LuChevronRight size={16} /></button>
+      )}
+
       {e.has_place && (
         <section className="card stack">
-          <div className="row-between"><h2 className="h2"><LuMapPin size={15} /> Adres</h2>
+          <div className="row-between"><h2 className="h2"><LuMapPin size={15} /> Adres ve konum</h2>
             {e.can_place && p && <button className="link" onClick={() => setSheet('place')}><LuPencil size={14} /> Düzenle</button>}</div>
           {e.place_hidden ? <p className="muted small">Ders geçtiği için adres gizlendi.</p> : p ? (<>
             {p.address && <p className="addr">{p.address}</p>}
             {p.detail && <p className="addr-d">{p.detail}</p>}
+            {p.note && <p className="ev-not"><LuKeyRound size={15} /><span>{p.note}</span></p>}
             {p.lat != null && <span className="ok-t small"><LuLocateFixed size={13} /> Haritada kesin konum eklendi</span>}
             <div className="grid2 duo">
               <a className="btn" href={navLink(p)} target="_blank" rel="noreferrer"><LuNavigation size={15} /> Yol tarifi</a>
               <button className="btn btn-ghost" onClick={async () => { const t = [p.address, p.detail].filter(Boolean).join(' · ') || mapShareLink(p); try { await navigator.clipboard.writeText(t); toast({ text: 'Adres kopyalandı' }); } catch { toast({ text: t }); } }}><LuCopy size={15} /> Kopyala</button>
             </div>
-          </>) : e.can_place ? (
-            <button className="btn btn-gold" onClick={() => setSheet('place')}><LuHouse size={16} /> Adresini ekle</button>
-          ) : <p className="muted small">Ev sahibi adresi henüz eklemedi.</p>}
+          </>) : e.can_place ? (<>
+            {e.is_host && <span className="muted small">Ders senin evinde. Konumunu, kat-daire bilgisini ve gerekirse bir not (ör. kapı şifresi) paylaş; kardeşler yolu buradan bulur.</span>}
+            <button className="btn btn-gold" onClick={() => setSheet('place')}><LuHouse size={16} /> {e.is_host ? 'Konumunu ve adresini paylaş' : 'Adresi ekle'}</button>
+          </>) : <p className="muted small">Ev sahibi adresi henüz paylaşmadı.</p>}
           {!e.is_host && !e.can_manage && e.host_phone && !past && (
             <div className="grid2 duo">
               <a className="btn btn-ghost" href={`tel:${e.host_phone}`}><LuPhone size={15} /> Ev sahibini ara</a>
@@ -84,8 +102,8 @@ export function EvDersi({ id }: { id: string }) {
 
       <section className="card stack">
         <div className="row-between"><h2 className="h2"><LuClock size={15} /> Akış</h2>
-          {e.can_manage && <button className="link" onClick={() => setSheet('program')}><LuPencil size={14} /> Düzenle</button>}</div>
-        <Timeline start={e.start} items={e.program} />
+          {e.can_manage && <button className="link" onClick={() => e.is_group ? go(`/evsira/${e.duty_id}`) : setSheet('program')}><LuPencil size={14} /> Düzenle</button>}</div>
+        <Timeline start={e.start} items={e.program} end={e.end} />
         {e.can_manage && !past && (
           <button className="link left" onClick={() => setSheet('start')}>{e.start_override ? `Bu derse özel saat: ${e.start} · değiştir` : 'Yalnızca bu dersin saatini değiştir'}</button>
         )}
@@ -135,9 +153,10 @@ export function EvDersi({ id }: { id: string }) {
         </section>
       )}
 
-      {e.queue?.length > 1 && (
+      {(e.queue?.length > 1 || (e.is_group && e.can_manage)) && (
         <section className="card stack-s">
-          <h2 className="h2"><LuHouse size={15} /> Ev sırası</h2>
+          <div className="row-between"><h2 className="h2"><LuHouse size={15} /> Ev sırası</h2>
+            {e.is_group && e.can_manage && <button className="link" onClick={() => go(`/evsira/${e.duty_id}`)}><LuPencil size={14} /> Sırayı düzenle</button>}</div>
           {e.queue.map((x: any) => (
             <div key={x.id} className={'att' + (x.mine ? ' mine' : '')}>
               <span className={'dot ' + (x.id === e.id ? 'kabul' : 'no')} aria-hidden="true" />
@@ -162,7 +181,7 @@ export function EvDersi({ id }: { id: string }) {
         </section>
       )}
 
-      {e.is_host && !past && (
+      {e.is_host && !past && e.status !== 'degisim' && (
         <button className="btn btn-ghost wide" onClick={() => setSheet('cancel')}><LuCalendarX size={15} /> Bu dersi yapamıyorum</button>
       )}
 
@@ -221,6 +240,7 @@ function PlaceForm({ e, done }: { e: any; done: () => void }) {
   const init = e.place || e.last_place || {};
   const [addr, setAddr] = useState<string>(init.address || '');
   const [det, setDet] = useState<string>(init.detail || '');
+  const [note, setNote] = useState<string>(init.note || '');
   const [lat, setLat] = useState<number | null>(init.lat ?? null);
   const [lng, setLng] = useState<number | null>(init.lng ?? null);
   const [busy, setBusy] = useState(false);
@@ -236,33 +256,60 @@ function PlaceForm({ e, done }: { e: any; done: () => void }) {
   };
   const save = async () => {
     setBusy(true);
-    try { await db.dutySetPlace(e.id, addr.trim() || null, det.trim() || null, lat, lng, phone); toast({ text: 'Adres kaydedildi; kardeşler yol tarifini buradan alacak.' }); done(); }
+    try { await db.evAdresKaydet(e.id, addr.trim() || null, det.trim() || null, note.trim() || null, lat, lng, phone); toast({ text: 'Kaydedildi; kardeşler yol tarifini buradan alacak.' }); done(); }
     catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
   };
   return (
     <div className="stack">
-      {!e.place && e.last_place && <div className="okbox small"><span>Geçen sefer girilen adres dolduruldu. Değiştiysen düzelt.</span></div>}
-      <label className="lbl" htmlFor="paddr">Açık adres</label>
-      <textarea id="paddr" className="inp" rows={3} maxLength={200} placeholder="Mahalle, sokak, bina no, ilçe/il" value={addr} onChange={(ev) => setAddr(ev.target.value)} />
-      <label className="lbl" htmlFor="pdet">Kat, daire, zil</label>
-      <input id="pdet" className="inp" maxLength={120} placeholder="Örnek: Kat 3, Daire 7 · zilde soyadı yazıyor" value={det} onChange={(ev) => setDet(ev.target.value)} />
-      <span className="lbl">Haritada kesin konum</span>
+      {!e.place && e.last_place && <div className="okbox small"><span>Geçen sefer girdiğin bilgiler dolduruldu. Değiştiyse düzelt.</span></div>}
+      <span className="lbl">Evin konumu</span>
       {lat != null ? (
         <div className="row-between"><span className="ok-t small"><LuLocateFixed size={14} /> Konum eklendi</span>
           <div className="row-gap"><a className="link" href={navLink({ lat, lng })} target="_blank" rel="noreferrer">Haritada gör</a><button className="link muted" onClick={() => { setLat(null); setLng(null); }}>Kaldır</button></div></div>
       ) : (
         <>
-          <button className="btn btn-ghost" disabled={locating} onClick={locate}><LuLocateFixed size={15} /> {locating ? 'Konum alınıyor…' : 'Şu an evdeyim, konumumu ekle'}</button>
-          <span className="muted small">Yazılı adres haritada bazen yanlış yere düşer; evdeyken konum eklersen yol tarifi kapıya kadar doğru olur.</span>
+          <button className="btn" disabled={locating} onClick={locate}><LuLocateFixed size={15} /> {locating ? 'Konum alınıyor…' : 'Şu an evdeyim, konumumu paylaş'}</button>
+          <span className="muted small">Evdeyken konum eklersen yol tarifi kapıya kadar doğru olur; yazılı adres haritada bazen yanlış yere düşer.</span>
         </>
       )}
-      <label className="check"><input type="checkbox" checked={phone} onChange={(ev) => setPhone(ev.target.checked)} /> Telefonum katılanlara görünsün (yolu bulamayan arayabilsin)</label>
+      <label className="lbl" htmlFor="paddr">Açık adres</label>
+      <textarea id="paddr" className="inp" rows={2} maxLength={200} placeholder="Mahalle, sokak, bina no, ilçe" value={addr} onChange={(ev) => setAddr(ev.target.value)} />
+      <label className="lbl" htmlFor="pdet">Kat ve daire</label>
+      <input id="pdet" className="inp" maxLength={120} placeholder="Örnek: 3. kat, daire 7 · zilde Demir yazıyor" value={det} onChange={(ev) => setDet(ev.target.value)} />
+      <label className="lbl" htmlFor="pnot">Not <span className="muted small">(isteğe bağlı)</span></label>
+      <textarea id="pnot" className="inp" rows={2} maxLength={300} placeholder="Örnek: Kapı şifresi 1234 · asansör yok, merdivenden çıkın" value={note} onChange={(ev) => setNote(ev.target.value)} />
+      <span className="muted small">Adres ve not yalnızca {e.group ? `${e.group} kardeşlerine` : 'derse katılacak kardeşlere'} görünür, ders ertesi gün gizlenir. Not WhatsApp paylaşımına eklenmez.</span>
+      <label className="check"><input type="checkbox" checked={phone} onChange={(ev) => setPhone(ev.target.checked)} /> Telefonum görünsün (yolu bulamayan arayabilsin)</label>
       <button className="btn btn-lg" disabled={busy || (!addr.trim() && lat == null)} onClick={save}>Kaydet</button>
     </div>
   );
 }
 
 function CancelForm({ e, done }: { e: any; done: () => void }) {
+  if (e.is_group) return <GrupMazeret e={e} done={done} />;
+  return <EskiCancelForm e={e} done={done} />;
+}
+
+function GrupMazeret({ e, done }: { e: any; done: () => void }) {
+  const toast = useToast();
+  const [why, setWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { await db.dutyHostCancel(e.id, why.trim(), 'bildir'); toast({ text: 'Mazeretin sorumluya iletildi; yeni ev sahibini o belirleyecek.' }); done(); }
+    catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted small">Mazeretin olabilir; sıkıntı etme. Ev dersi sırası kardeşler arasında değiştirilmez: mazeretini sorumluya bildir, yeni ev sahibini o belirlesin.</span>
+      <label className="lbl" htmlFor="cwhy">Mazeret (isteğe bağlı)</label>
+      <input id="cwhy" className="inp" maxLength={200} placeholder="Örnek: evde hasta var" value={why} onChange={(ev) => setWhy(ev.target.value)} />
+      <button className="btn btn-lg" disabled={busy} onClick={save}>Sorumluya bildir</button>
+    </div>
+  );
+}
+
+function EskiCancelForm({ e, done }: { e: any; done: () => void }) {
   const toast = useToast();
   const [mode, setMode] = useState<'sira' | 'dershane'>('sira');
   const [why, setWhy] = useState('');
@@ -358,6 +405,289 @@ function StartForm({ e, done }: { e: any; done: () => void }) {
       <input type="time" className="inp" aria-label="Başlama saati" value={st} onChange={(ev) => setSt(ev.target.value)} />
       <button className="btn btn-lg" disabled={!/^\d{1,2}:\d{2}$/.test(st)} onClick={() => save(st)}>Kaydet</button>
       {e.start_override && <button className="btn btn-ghost" onClick={() => save(null)}>Her zamanki saate dön</button>}
+    </div>
+  );
+}
+
+// ---------- Grup ev dersi: sorumlunun ekranı (/evsira/:duty) ----------
+const GUN: [number, string, string][] = [[1, 'Pzt', 'Pazartesi'], [2, 'Sal', 'Salı'], [3, 'Çar', 'Çarşamba'], [4, 'Per', 'Perşembe'], [5, 'Cum', 'Cuma'], [6, 'Cmt', 'Cumartesi'], [7, 'Paz', 'Pazar']];
+const SIKLIK: Record<number, string> = { 1: 'Her hafta', 2: 'İki haftada bir', 4: 'Dört haftada bir' };
+const gunAdi = (n: number) => GUN.find((g) => g[0] === n)?.[2] || '';
+const ilkGun = (from: string, gun: number) => addDays(from, (gun - isoDow(from) + 7) % 7);
+const kisaT = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short' });
+type SiraSheet = null | { k: 'zaman' } | { k: 'ev' } | { k: 'olustur'; mode: 'yeni' | 'uzat' | 'bastan' } | { k: 'satir'; s: any };
+
+export function EvSira({ id }: { id: string }) {
+  const { bump, refresh } = useApp();
+  const q = useAsync(() => db.evDersiYonet(id), [id, bump]);
+  const [sheet, setSheet] = useState<SiraSheet>(null);
+  const o = q.data;
+  if (q.loading && !o) return <Loading />;
+  if (!o) return <div className="page"><Header title="Ev dersi" onBack={() => back('/vazife')} /><Empty title="Ev dersi bulunamadı" text={q.error || 'Kapatılmış olabilir.'} /></div>;
+  const done = () => { setSheet(null); q.reload(); refresh(); };
+  const sira: any[] = o.sira, hosts: any[] = o.hosts;
+  const next = sira[0];
+  const mazeret = sira.filter((s) => s.status === 'degisim');
+  const zamanOk = !!o.gun && okT(o.start) && okT(o.end);
+  const evOk = hosts.length > 0;
+  return (
+    <div className="page">
+      <Header title="Ev dersi" sub={o.group || o.name} onBack={() => back('/vazife')} />
+
+      <section className="hero col">
+        {next ? (<>
+          <span className="small">Sıradaki ders · {whenText(next.date, o.today)}</span>
+          <b className="hero-num ev-host">{next.host} kardeşimizin evinde</b>
+          <span className="small">{longDate(next.date)}{next.start ? ` · ${next.start}` : ''} · {next.place ? 'adres paylaşıldı' : 'adres bekleniyor'}</span>
+        </>) : (<>
+          <span className="small">{o.group}</span>
+          <b className="hero-num ev-host">Sıra henüz oluşturulmadı</b>
+          <span className="small">Üç adım: dersin günü ve saati, ev açacak kardeşler, sıra.</span>
+        </>)}
+      </section>
+
+      {mazeret.map((s) => (
+        <button key={s.id} className="band gold" onClick={() => setSheet({ k: 'satir', s })}>
+          <span><b>{s.host}</b>, {fmtDate(s.date, { day: 'numeric', month: 'long' })} dersini yapamayacağını bildirdi{s.mazeret ? `: “${s.mazeret}”` : ''}. Yeni ev sahibini seç.</span><LuChevronRight size={16} />
+        </button>
+      ))}
+
+      {!sira.length && (
+        <ol className="ev-adim">
+          <li className={zamanOk ? 'ok' : ''}><span className="ev-no">{zamanOk ? <LuCheck size={13} /> : 1}</span>Dersin günü ve saati</li>
+          <li className={evOk ? 'ok' : ''}><span className="ev-no">{evOk ? <LuCheck size={13} /> : 2}</span>Ev açacak kardeşler</li>
+          <li><span className="ev-no">3</span>Sırayı oluştur</li>
+        </ol>
+      )}
+
+      <section className="card stack-s">
+        <div className="row-between"><h2 className="h2"><LuClock size={15} /> Dersin zamanı</h2>
+          {zamanOk && <button className="link" onClick={() => setSheet({ k: 'zaman' })}><LuPencil size={14} /> Düzenle</button>}</div>
+        {zamanOk ? (<>
+          <b>{SIKLIK[o.siklik] || 'Her hafta'} {gunAdi(o.gun)} · {o.start}–{o.end}</b>
+          <span className="muted small">{dakika(o.start, o.end)} dakika{o.items.length ? ' · ' + o.items.map((x: Item) => `${x.t} ${x.m} dk`).join(' · ') : ''}{o.deadline ? ` · katılım bildirimi en geç ${o.deadline}` : ''}</span>
+        </>) : <button className="btn btn-gold" onClick={() => setSheet({ k: 'zaman' })}><LuClock size={16} /> Günü ve saati belirle</button>}
+      </section>
+
+      <section className="card stack-s">
+        <div className="row-between"><h2 className="h2"><LuHouse size={15} /> Ev açacak kardeşler</h2>
+          {evOk && <button className="link" onClick={() => setSheet({ k: 'ev' })}><LuPencil size={14} /> Düzenle</button>}</div>
+        <span className="muted small">Gruptaki {o.members.length} kardeşin hepsi derse katılır; ders yalnızca seçtiklerinin evinde, bu sırayla yapılır.</span>
+        {evOk ? (
+          <ol className="ev-list">{hosts.map((h, i) => <li key={h.id}><span className="ev-no">{i + 1}</span><span>{h.name}</span></li>)}</ol>
+        ) : <button className="btn btn-gold" onClick={() => setSheet({ k: 'ev' })}><LuUsers size={16} /> Kardeşleri seç</button>}
+      </section>
+
+      <section className="card stack-s">
+        <div className="row-between"><h2 className="h2"><LuCalendarDays size={15} /> Sıra</h2>
+          {sira.length > 0 && <span className="muted small">{sira.length} ders · son {kisaT(sira[sira.length - 1].date)}</span>}</div>
+        {sira.length > 0 && (
+          <div className="ev-sira">{sira.map((s) => (
+            <button key={s.id} className={'ev-satir' + (s.status === 'degisim' ? ' uyari' : '')} onClick={() => setSheet({ k: 'satir', s })}>
+              <span className="ev-tarih"><b>{fmtDate(s.date, { day: 'numeric' })}</b><small>{fmtDate(s.date, { month: 'short' })}</small></span>
+              <span className="ev-st"><b>{s.host}</b>
+                <span className="muted small">{s.status === 'degisim' ? `Mazeret bildirdi${s.mazeret ? ': ' + s.mazeret : ''}` : [fmtDate(s.date, { weekday: 'long' }), s.start, s.place ? 'adres var' : 'adres bekleniyor', s.heads ? `${s.heads} kişi geliyor` : null].filter(Boolean).join(' · ')}</span></span>
+              <LuChevronRight size={16} />
+            </button>
+          ))}</div>
+        )}
+        {sira.length === 0
+          ? (<>
+            <button className="btn btn-lg" disabled={!zamanOk || !evOk} onClick={() => setSheet({ k: 'olustur', mode: 'yeni' })}><LuListChecks size={16} /> Sırayı oluştur</button>
+            {(!zamanOk || !evOk) && <span className="muted small">Önce {!zamanOk ? 'dersin gününü ve saatini belirle' : 'ev açacak kardeşleri seç'}.</span>}
+          </>)
+          : (
+            <div className="grid2 duo">
+              <button className="btn" disabled={!evOk} onClick={() => setSheet({ k: 'olustur', mode: 'uzat' })}><LuPlus size={15} /> Sırayı uzat</button>
+              <button className="btn btn-ghost" disabled={!evOk} onClick={() => setSheet({ k: 'olustur', mode: 'bastan' })}><LuRefreshCw size={15} /> Baştan oluştur</button>
+            </div>
+          )}
+        {o.gecmis.length > 0 && <span className="muted small">Geçen dersler: {o.gecmis.map((g: any) => `${kisaT(g.date)} ${first(g.host)}`).join(' · ')}</span>}
+      </section>
+
+      <div className="infobox"><span>Kardeşler sırayı kendi aralarında değiştiremez. Mazereti olan ev sahibi ders sayfasından “Bu dersi yapamıyorum” der; bildirim sana gelir, yeni ev sahibini sen seçersin.</span></div>
+      <p className="muted small center">Sorumlu: {o.managers.length ? o.managers.map((m: any) => m.name).join(', ') : 'atanmadı (grup yöneticisi düzenler)'}{o.is_baskan ? ' · Gruplar sayfasından değiştirilir' : ''}</p>
+
+      <Sheet open={sheet?.k === 'zaman'} onClose={() => setSheet(null)} title="Dersin zamanı">{sheet?.k === 'zaman' && <ZamanForm o={o} done={done} />}</Sheet>
+      <Sheet open={sheet?.k === 'ev'} onClose={() => setSheet(null)} title="Ev açacak kardeşler">{sheet?.k === 'ev' && <EvSahipForm o={o} done={done} />}</Sheet>
+      <Sheet open={sheet?.k === 'olustur'} onClose={() => setSheet(null)} title={sheet?.k === 'olustur' ? (sheet.mode === 'uzat' ? 'Sırayı uzat' : sheet.mode === 'bastan' ? 'Sırayı baştan oluştur' : 'Sırayı oluştur') : ''}>
+        {sheet?.k === 'olustur' && <OlusturForm o={o} mode={sheet.mode} done={done} />}
+      </Sheet>
+      <Sheet open={sheet?.k === 'satir'} onClose={() => setSheet(null)} title={sheet?.k === 'satir' ? longDate(sheet.s.date) : ''}>
+        {sheet?.k === 'satir' && <SatirForm o={o} s={sheet.s} done={done} />}
+      </Sheet>
+    </div>
+  );
+}
+
+const evKaydet = (o: any, patch: any) => db.evDersiKaydet(o.id, {
+  start: o.start || '20:30', end: o.end || '21:30', gun: o.gun, siklik: o.siklik || 1, deadline: o.deadline || null,
+  items: o.items || [], hosts: (o.hosts || []).map((h: any) => h.id), ...patch });
+
+function ZamanForm({ o, done }: { o: any; done: () => void }) {
+  const toast = useToast();
+  const [gun, setGun] = useState<number | null>(o.gun ?? null);
+  const [sik, setSik] = useState<string>(String(o.siklik || 1));
+  const [st, setSt] = useState<string>(o.start || '20:30');
+  const [en, setEn] = useState<string>(o.end || '21:30');
+  const [akis, setAkis] = useState<boolean>((o.items || []).length > 0);
+  const [list, setList] = useState<Item[]>(o.items?.length ? o.items.map((x: Item) => ({ t: x.t, m: Number(x.m) })) : [{ t: 'Ders', m: 45 }, { t: 'İkram', m: 15 }]);
+  const [dl, setDl] = useState<string>(o.deadline || '');
+  const [busy, setBusy] = useState(false);
+  const sure = okT(st) && okT(en) ? dakika(st, en) : 0;
+  const top = list.reduce((a, y) => a + (Number(y.m) || 0), 0);
+  const ok = !!gun && sure > 0 && (!akis || (programOk(st, list) && top <= sure));
+  const save = async () => {
+    setBusy(true);
+    try { await evKaydet(o, { start: st, end: en, gun, siklik: Number(sik), deadline: dl || null, items: akis ? cleanProgram(list) : [] }); toast({ text: 'Dersin zamanı kaydedildi.' }); done(); }
+    catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="lbl">Hangi gün?</span>
+      <div className="chips gunler" role="group" aria-label="Ders günü">
+        {GUN.map(([n, k, l]) => <button key={n} className={'chip' + (gun === n ? ' on' : '')} aria-pressed={gun === n} aria-label={l} onClick={() => setGun(n)}>{k}</button>)}
+      </div>
+      <Seg label="Ne sıklıkla?" items={[['1', 'Her hafta'], ['2', '2 haftada bir'], ['4', '4 haftada bir']]} value={sik} set={setSik} />
+      <div className="grid2">
+        <div className="stack-s"><label className="lbl" htmlFor="est">Başlama</label><input id="est" type="time" className="inp" value={st} onChange={(ev) => setSt(ev.target.value)} /></div>
+        <div className="stack-s"><label className="lbl" htmlFor="een">Bitiş</label><input id="een" type="time" className="inp" value={en} onChange={(ev) => setEn(ev.target.value)} /></div>
+      </div>
+      {sure > 0 ? <span className="muted small">Ders {sure} dakika sürer.</span> : <span className="warn-t small">Bitiş saati başlamadan sonra olmalı.</span>}
+      <label className="check"><input type="checkbox" checked={akis} onChange={(ev) => setAkis(ev.target.checked)} /> Akışı da yaz (ders, ikram, sohbet…)</label>
+      {akis && (<>
+        <ProgramEditor start={st} list={list} setList={setList} />
+        {sure > 0 && top > sure && <span className="warn-t small">Akış {top} dakika; ders {sure} dakika. Süreleri kısalt ya da bitişi uzat.</span>}
+      </>)}
+      <label className="lbl" htmlFor="edl">Katılım bildirimi son saati (ders günü, isteğe bağlı)</label>
+      <input id="edl" type="time" className="inp" value={dl} onChange={(ev) => setDl(ev.target.value)} />
+      <button className="btn btn-lg" disabled={!ok || busy} onClick={save}>Kaydet</button>
+    </div>
+  );
+}
+
+function EvSahipForm({ o, done }: { o: any; done: () => void }) {
+  const toast = useToast();
+  const [sec, setSec] = useState<string[]>(o.hosts.map((h: any) => h.id));
+  const [busy, setBusy] = useState(false);
+  const ad: Record<string, string> = Object.fromEntries([...o.members, ...o.hosts].map((m: any) => [m.id, m.name]));
+  const move = (i: number, d: number) => { const a = [...sec], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setSec(a); };
+  const rest = o.members.filter((m: any) => !sec.includes(m.id));
+  const save = async () => {
+    setBusy(true);
+    try { await evKaydet(o, { hosts: sec }); toast({ text: sec.length ? `${sec.length} kardeşin evi sıraya alındı.` : 'Liste boşaltıldı.' }); done(); }
+    catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted small">Gruptaki herkes derse katılır. Burada yalnızca evinde ders yapılacak kardeşleri seç; ders bu sırayla onların evinde olur. Sırayı oklarla değiştirebilirsin.</span>
+      {sec.length > 0 && (
+        <ol className="ev-sec">{sec.map((uid, i) => (
+          <li key={uid}>
+            <span className="ev-no">{i + 1}</span><span className="ev-sec-n">{ad[uid] || 'Gruptan ayrılmış kardeş'}</span>
+            <button className="icon-btn sm" aria-label={`${ad[uid]} yukarı`} disabled={i === 0} onClick={() => move(i, -1)}><LuChevronUp size={16} /></button>
+            <button className="icon-btn sm" aria-label={`${ad[uid]} aşağı`} disabled={i === sec.length - 1} onClick={() => move(i, 1)}><LuChevronDown size={16} /></button>
+            <button className="icon-btn sm" aria-label={`${ad[uid]} listeden çıkar`} onClick={() => setSec(sec.filter((x) => x !== uid))}><LuX size={16} /></button>
+          </li>
+        ))}</ol>
+      )}
+      {rest.length > 0 && (<>
+        <span className="lbl">{sec.length ? 'Evinde ders olmayacak kardeşler' : 'Gruptaki kardeşler'}</span>
+        <div className="pick" role="group" aria-label="Eklenebilecek kardeşler">
+          {rest.map((m: any) => (
+            <button key={m.id} className="pick-row" onClick={() => setSec([...sec, m.id])}>
+              <span className="pick-box"><LuPlus size={13} /></span><span className="pick-n">{m.name}</span><span className="muted small">derse katılır</span>
+            </button>
+          ))}
+        </div>
+      </>)}
+      {o.members.length === 0 && <p className="muted small">Bu grupta henüz kardeş yok. Kardeşleri gruba Talebe detayından yerleştir.</p>}
+      <button className="btn btn-lg" disabled={busy} onClick={save}>Kaydet{sec.length ? ` (${sec.length} ev)` : ''}</button>
+    </div>
+  );
+}
+
+function OlusturForm({ o, mode, done }: { o: any; mode: 'yeni' | 'uzat' | 'bastan'; done: () => void }) {
+  const toast = useToast();
+  const hosts: any[] = o.hosts, n = hosts.length, step = 7 * (o.siklik || 1);
+  const sira: any[] = o.sira, last = sira[sira.length - 1];
+  const after = (uid: string | undefined) => { const i = hosts.findIndex((h) => h.id === uid); return hosts[i < 0 ? 0 : (i + 1) % n]?.id; };
+  const defFrom = mode === 'uzat' && last ? addDays(last.date, step) : ilkGun(o.today, o.gun);
+  const defFirst = mode === 'uzat' && last ? after(last.host_id) : mode === 'bastan' && o.gecmis[0] ? after(o.gecmis[0].host_id) : hosts[0]?.id;
+  const [from, setFrom] = useState<string>(defFrom);
+  const [count, setCount] = useState<number>(Math.min(52, Math.max(n, 4)));
+  const [firstH, setFirstH] = useState<string>(defFirst || '');
+  const [busy, setBusy] = useState(false);
+  const start = ilkGun(from < o.today ? o.today : from, o.gun);
+  const fi = Math.max(0, hosts.findIndex((h) => h.id === firstH));
+  const plan = Array.from({ length: count }, (_, i) => ({ date: addDays(start, i * step), host: hosts[(fi + i) % n] }));
+  const silinecek = mode === 'bastan' ? sira.filter((s) => s.date >= from && !s.logged).length : 0;
+  const save = async () => {
+    setBusy(true);
+    try { const r = await db.evSiraOlustur(o.id, from, count, firstH || null); toast({ text: `${r?.created ?? count} ders sıraya yazıldı; ev sahiplerine tarihleri bildirildi.`, ms: 5000 }); done(); }
+    catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      {mode === 'uzat' ? <span className="muted small">Sıra, son dersten ({kisaT(last.date)}) sonra kaldığı yerden devam eder.</span> : (<>
+        <label className="lbl" htmlFor="efr">Başlangıç</label>
+        <input id="efr" type="date" className="inp" min={o.today} value={from} onChange={(ev) => setFrom(ev.target.value || o.today)} />
+      </>)}
+      <span className="lbl">Kaç ders?</span>
+      <Stepper value={count} set={setCount} min={1} max={52} unit="ders" />
+      <label className="lbl" htmlFor="eilk">İlk ev sahibi</label>
+      <select id="eilk" className="inp" value={firstH} onChange={(ev) => setFirstH(ev.target.value)}>
+        {hosts.map((h, i) => <option key={h.id} value={h.id}>{i + 1}. {h.name}</option>)}
+      </select>
+      <div className="card-sub stack-s">
+        <b className="small">Önizleme</b>
+        {plan.slice(0, 8).map((x) => <div key={x.date} className="row-between small"><span>{fmtDate(x.date, { day: 'numeric', month: 'long', weekday: 'short' })}</span><b>{x.host?.name}</b></div>)}
+        {plan.length > 8 && <span className="muted small">… ve {plan.length - 8} ders daha (son: {kisaT(plan[plan.length - 1].date)})</span>}
+      </div>
+      {silinecek > 0 && <div className="warnbox"><span>{fmtDate(from, { day: 'numeric', month: 'long' })} ve sonrasındaki {silinecek} ders silinip yeniden yazılır; o derslere girilen adres ve katılım bildirimleri de silinir.</span></div>}
+      <span className="muted small">Ev sahiplerine tarihleri bildirim olarak gider.</span>
+      <button className="btn btn-lg" disabled={busy || !n || !o.gun} onClick={save}><LuListChecks size={16} /> Sırayı oluştur ({count} ders)</button>
+    </div>
+  );
+}
+
+function SatirForm({ o, s, done }: { o: any; s: any; done: () => void }) {
+  const toast = useToast();
+  const [host, setHost] = useState<string>(s.host_id);
+  const [other, setOther] = useState('');
+  const [busy, setBusy] = useState(false);
+  const hostIds = new Set(o.hosts.map((h: any) => h.id));
+  const diger = o.members.filter((m: any) => !hostIds.has(m.id));
+  const known = hostIds.has(s.host_id) || diger.some((m: any) => m.id === s.host_id);
+  const others = o.sira.filter((x: any) => x.id !== s.id && x.host_id !== s.host_id);
+  const run = async (f: () => Promise<any>, msg: string) => { setBusy(true); try { await f(); toast({ text: msg }); done(); } catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); } };
+  return (
+    <div className="stack">
+      <span className="muted small">{s.start ? `${s.start} · ` : ''}{s.place ? 'adres paylaşıldı' : 'adres henüz paylaşılmadı'}{s.heads ? ` · ${s.heads} kişi geliyor` : ''}</span>
+      {s.status === 'degisim' && <div className="warnbox"><span><b>{s.host}</b> bu dersi yapamayacağını bildirdi{s.mazeret ? `: “${s.mazeret}”` : '.'} Yeni ev sahibini seç ya da ders onda kalsın.</span></div>}
+      <label className="lbl" htmlFor="evh">Ev sahibi</label>
+      <select id="evh" className="inp" value={host} onChange={(ev) => setHost(ev.target.value)}>
+        {!known && <option value={s.host_id}>{s.host}</option>}
+        <optgroup label="Ev açan kardeşler">{o.hosts.map((h: any) => <option key={h.id} value={h.id}>{h.name}</option>)}</optgroup>
+        {diger.length > 0 && <optgroup label="Gruptaki diğer kardeşler">{diger.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>}
+      </select>
+      <button className="btn" disabled={busy || (host === s.host_id && s.status !== 'degisim')}
+        onClick={() => run(() => db.evSiraDegistir(s.id, host), host === s.host_id ? 'Ders onda kaldı.' : 'Ev sahibi değişti; ikisine de bildirim gitti.')}>
+        {host === s.host_id ? (s.status === 'degisim' ? 'Ders onda kalsın' : 'Ev sahibi aynı') : 'Ev sahibini değiştir'}
+      </button>
+      {others.length > 0 && (<>
+        <label className="lbl" htmlFor="evt">Başka bir tarihle yer değiştir</label>
+        <select id="evt" className="inp" value={other} onChange={(ev) => setOther(ev.target.value)}>
+          <option value="">Tarih seç</option>
+          {others.map((x: any) => <option key={x.id} value={x.id}>{fmtDate(x.date, { day: 'numeric', month: 'long', weekday: 'short' })} · {x.host}</option>)}
+        </select>
+        <button className="btn btn-ghost" disabled={!other || busy} onClick={() => run(() => db.evSiraTakas(s.id, other), 'Tarihler yer değiştirdi; iki ev sahibine de bildirim gitti.')}><LuArrowLeftRight size={15} /> Yer değiştir</button>
+      </>)}
+      <div className="grid2 duo">
+        <button className="btn btn-ghost" onClick={() => go(`/ev/${s.id}`)}><LuHouse size={15} /> Ders sayfası</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => confirm(`${longDate(s.date)} dersi sıradan kaldırılsın mı? ${s.host} kardeşe bildirim gider.`) && run(() => db.dutyUnassign(s.id), 'Bu tarihte ders yok; ev sahibine bildirildi.')}><LuCalendarX size={15} /> Ders olmasın</button>
+      </div>
+      <span className="muted small">Ev sahibi değişince eski adres silinir; yeni ev sahibi kendi bilgilerini paylaşır.</span>
     </div>
   );
 }

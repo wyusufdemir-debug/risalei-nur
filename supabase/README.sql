@@ -22,3 +22,7 @@
 --          duyuru_odaya tetikleyicisi; mesaj tablosu supabase_realtime yayınında, okuma kuralı sohbet_gorur;
 --          my_data_export'a 'mesajlarim'). Yamalar: asama13b_sohbet_gorur_null (NULL izin açığı kapatıldı),
 --          asama13c_sohbet_ic_islevler (iç yardımcı işlevler authenticated'a kapalı).
+-- Aşama 14: asama14_ev_dersi_grup.sql (grup ev dersi: duties.group_id/hosts/ev_gun/ev_siklik, duty_slots.place_note;
+--          ev_dersi_ayarla (grup formu), ev_dersi_yonet/kaydet, ev_sira_olustur/degistir/takas, ev_adres_kaydet;
+--          grup ev dersinde katılım/duyuru/hatırlatma/program yalnızca grup üyelerine; duty_respond 'degisim' ve
+--          duty_host_cancel 'sira/dershane' grup ev dersinde yasak (yalnız 'bildir' → sorumluya mazeret); grup silinince ev dersi kapanır).

@@ -305,24 +305,44 @@ export function Groups() {
   const { mem, refresh, bump } = useApp();
   const q = useAsync(() => db.groups(), [bump]);
   const people = useAsync(() => db.overview(null), [bump]);
+  const evq = useAsync(async () => { const [d, m] = await Promise.all([db.grupEvDersleri(), db.evSorumlulari()]); return { d: d as any[], m: m as any[] }; }, [bump]);
   const toast = useToast();
   const [edit, setEdit] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const evOf = (gid: string) => (evq.data?.d || []).find((x: any) => x.group_id === gid);
+  const open = (g: any) => {
+    const ev = g.id ? evOf(g.id) : null;
+    const mg = ev ? (evq.data?.m || []).filter((x: any) => x.duty_id === ev.id).map((x: any) => x.user_id) : [];
+    setEdit({ ...g, ev_on: g.id ? !!g.has_home_lesson : null, ev_id: ev?.id || null, sorumlu: mg[0] || g.lead_id || '' });
+  };
   const save = async () => {
-    const row = { name: edit.name.trim(), lead_id: edit.lead_id || null, is_minor_group: !!edit.is_minor_group, has_home_lesson: !!edit.has_home_lesson };
+    const row = { name: edit.name.trim(), lead_id: edit.lead_id || null, is_minor_group: !!edit.is_minor_group };
     if (!row.name) return toast({ text: 'Grup adını yaz' });
-    try { if (edit.id) await db.updateGroup(edit.id, row); else await db.addGroup({ ...row, vakif_id: mem.vakif_id }); setEdit(null); q.reload(); refresh(); toast({ text: 'Grup kaydedildi' }); }
-    catch (e: any) { toast({ text: e.message }); }
+    if (edit.ev_on === null) return toast({ text: 'Bu grupta ev dersi olup olmadığını seç' });
+    setBusy(true);
+    try {
+      let id = edit.id;
+      if (id) await db.updateGroup(id, row); else { const r: any = await db.addGroup({ ...row, vakif_id: mem.vakif_id }); id = (Array.isArray(r) ? r[0] : r)?.id; }
+      let evId: string | null = null;
+      if (id && (edit.ev_on || edit.has_home_lesson)) evId = await db.evDersiAyarla(id, !!edit.ev_on, edit.ev_on && edit.sorumlu ? [edit.sorumlu] : []);
+      setEdit(null); q.reload(); evq.reload(); refresh();
+      toast(edit.ev_on && evId
+        ? { text: edit.ev_id ? 'Grup kaydedildi' : 'Grup kaydedildi; ev dersi açıldı. Sorumlu günü, saati ve sırayı belirleyecek.', ms: 6000, action: { label: 'Ev dersi', run: () => go(`/evsira/${evId}`) } }
+        : { text: 'Grup kaydedildi' });
+    } catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
   };
   const members = people.data?.members || [];
+  const inGroup = (gid: string) => members.filter((m: any) => m.group_id === gid);
   return (
     <div className="page">
-      <Header title="Gruplar" sub="İsteğe bağlı" onBack={() => go('/y/ayarlar')} right={<button className="btn sm" onClick={() => setEdit({ name: '' })}><LuPlus size={15} /> Grup</button>} />
+      <Header title="Gruplar" sub="İsteğe bağlı" onBack={() => go('/y/ayarlar')} right={<button className="btn sm" onClick={() => open({ name: '' })}><LuPlus size={15} /> Grup</button>} />
       <div className="infobox">Gruplar isteğe bağlıdır. Grup yokken herkes vakıf olarak birlikte görünür. Grup açarsan kardeşleri gruplara Talebe detayından ya da onay sırasında yerleştirirsin.</div>
-      {!q.data ? <Loading error={q.error} /> : q.data.length === 0 ? <Empty title="Henüz grup yok" action={<button className="btn" onClick={() => setEdit({ name: '' })}><LuPlus size={15} /> Grup oluştur</button>} /> : (
+      {!q.data ? <Loading error={q.error} /> : q.data.length === 0 ? <Empty title="Henüz grup yok" action={<button className="btn" onClick={() => open({ name: '' })}><LuPlus size={15} /> Grup oluştur</button>} /> : (
         <div className="list">{q.data.map((g: any) => (
-          <button key={g.id} className="card row-card" onClick={() => setEdit({ ...g })}>
+          <button key={g.id} className="card row-card" onClick={() => open(g)}>
             <span className="row-ic"><LuUsers size={18} /></span>
-            <span className="row-t"><b>{g.name}</b><span className="muted small">{members.filter((m: any) => m.group_id === g.id).length} kişi · rehber {members.find((m: any) => m.id === g.lead_id)?.name || 'yok'}{g.is_minor_group ? ' · 18 yaş altı' : ''}</span></span>
+            <span className="row-t"><b>{g.name}</b><span className="muted small">{inGroup(g.id).length} kişi · rehber {members.find((m: any) => m.id === g.lead_id)?.name || 'yok'}{g.is_minor_group ? ' · 18 yaş altı' : ''}{g.has_home_lesson ? ' · ev dersi var' : ''}</span></span>
             <LuChevronRight size={18} />
           </button>
         ))}</div>
@@ -333,13 +353,30 @@ export function Groups() {
             <label className="lbl" htmlFor="gad">Grup adı</label>
             <input id="gad" className="inp" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
             <label className="lbl" htmlFor="gso">Grup rehberi</label>
-            <select id="gso" className="inp" value={edit.lead_id || ''} onChange={(e) => setEdit({ ...edit, lead_id: e.target.value })}>
+            <select id="gso" className="inp" value={edit.lead_id || ''} onChange={(e) => setEdit({ ...edit, lead_id: e.target.value, sorumlu: edit.sorumlu || e.target.value })}>
               <option value="">Rehber yok</option>{members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <label className="check"><input type="checkbox" checked={!!edit.is_minor_group} onChange={(e) => setEdit({ ...edit, is_minor_group: e.target.checked })} /> 18 yaş altı grup (veli onayı zorunlu)</label>
-            <label className="check"><input type="checkbox" checked={!!edit.has_home_lesson} onChange={(e) => setEdit({ ...edit, has_home_lesson: e.target.checked })} /> Bu grupta ev dersi var</label>
-            <button className="btn btn-lg" onClick={save}>Kaydet</button>
-            {edit.id && <button className="btn btn-danger" onClick={async () => { if (!confirm('Grup silinsin mi? Üyeler grupsuz kalır.')) return; try { await db.deleteGroup(edit.id); setEdit(null); q.reload(); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={15} /> Grubu sil</button>}
+            <div className="ev-soru">
+              <span className="lbl"><LuHouse size={15} /> Bu grupta ev dersi var mı?</span>
+              <div className="grid2">
+                <button className={'choice' + (edit.ev_on === true ? ' on' : '')} aria-pressed={edit.ev_on === true} onClick={() => setEdit({ ...edit, ev_on: true, sorumlu: edit.sorumlu || edit.lead_id || '' })}><LuCheck size={16} /> Evet, var</button>
+                <button className={'choice' + (edit.ev_on === false ? ' on no' : '')} aria-pressed={edit.ev_on === false} onClick={() => setEdit({ ...edit, ev_on: false })}><LuX size={16} /> Hayır</button>
+              </div>
+              {edit.ev_on && (<>
+                <span className="muted small">Gruptaki herkes ev dersine katılır. Dersin kimlerin evinde yapılacağını, gününü, saatini ve sırasını sorumlu belirler; kardeşler sırayı kendi aralarında değiştiremez.</span>
+                <label className="lbl" htmlFor="gev">Ev dersi sorumlusu</label>
+                <select id="gev" className="inp" value={edit.sorumlu || ''} onChange={(e) => setEdit({ ...edit, sorumlu: e.target.value })}>
+                  <option value="">Sorumlu yok (grup yöneticisi düzenler)</option>
+                  {edit.id && inGroup(edit.id).length > 0 && <optgroup label="Bu gruptan">{inGroup(edit.id).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>}
+                  <optgroup label={edit.id ? 'Diğer kardeşler' : 'Kardeşler'}>{members.filter((m: any) => !edit.id || m.group_id !== edit.id).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
+                </select>
+                {edit.ev_id && <button className="link left" onClick={() => go(`/evsira/${edit.ev_id}`)}>Ev dersi gününü, saatini ve sırasını aç <LuChevronRight size={14} /></button>}
+              </>)}
+              {edit.ev_on === false && edit.has_home_lesson && <span className="warn-t small">Kaydedince bu grubun ev dersi kapanır; sıradaki dersler takvimden kalkar.</span>}
+            </div>
+            <button className="btn btn-lg" disabled={busy} onClick={save}>Kaydet</button>
+            {edit.id && <button className="btn btn-danger" onClick={async () => { if (!confirm('Grup silinsin mi? Üyeler grupsuz kalır' + (edit.has_home_lesson ? ', ev dersi kapanır.' : '.'))) return; try { await db.deleteGroup(edit.id); setEdit(null); q.reload(); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={15} /> Grubu sil</button>}
           </div>
         )}
       </Sheet>
