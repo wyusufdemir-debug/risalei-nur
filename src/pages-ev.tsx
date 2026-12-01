@@ -1,5 +1,5 @@
 // Ev dersi: ev sahibi adres/konum girer, sorumlu akışı belirler, cemaat katılımını ve yanında kaç kişi geleceğini bildirir.
-import { useState } from 'react';
+import { useState, ReactNode } from 'react';
 import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBookOpen, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks, LuKeyRound, LuChevronRight, LuChevronUp, LuChevronDown, LuArrowLeftRight, LuRefreshCw, LuCalendarDays } from 'react-icons/lu';
 import { db, navLink, mapShareLink, addMin, shareText, waLink, fmtDate, Place } from './lib';
 import { useApp } from './ctx';
@@ -14,7 +14,7 @@ const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 const okT = (t: string | null | undefined) => !!t && /^\d{1,2}:\d{2}$/.test(t);
 const dakika = (a: string, b: string) => { const [h1, m1] = a.split(':').map(Number), [h2, m2] = b.split(':').map(Number); return h2 * 60 + m2 - (h1 * 60 + m1); };
 
-export function Timeline({ start, items, end }: { start: string | null; items: Item[]; end?: string | null }) {
+export function Timeline({ start, items, end, alt }: { start: string | null; items: Item[]; end?: string | null; alt?: Record<number, ReactNode> }) {
   if (!items?.length) {
     if (start && end) return <p className="tl-bas"><b>{start}–{end}</b><span className="muted small"> · {dakika(start, end)} dk</span></p>;
     return <p className="muted small">Akış henüz belirlenmedi.</p>;
@@ -23,7 +23,7 @@ export function Timeline({ start, items, end }: { start: string | null; items: I
   return (
     <ol className="tl">
       {items.map((it, i) => { const at = t; if (t) t = addMin(t, Number(it.m) || 0); return (
-        <li key={i}><b className="tl-t">{at || '—'}</b><span className="tl-n">{it.t}</span><span className="muted small">{it.m} dk</span></li>
+        <li key={i}><b className="tl-t">{at || '—'}</b><span className="tl-n">{it.t}{alt?.[i]}</span><span className="muted small">{it.m} dk</span></li>
       ); })}
       {start && <li className="end"><b className="tl-t">{end || t}</b><span className="tl-n muted">Bitiş</span></li>}
     </ol>

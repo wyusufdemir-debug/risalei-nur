@@ -110,7 +110,7 @@ const lessonEvent = (mem, id, date) => { const mgr = mem.role === 'baskan'; retu
   start: '20:00', end: '21:45', program: [{ t: "Kur'an-ı Kerim tilaveti", m: 15 }, { t: 'Risale-i Nur dersi', m: 45 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Müzakere ve soru-cevap', m: 20 }, { t: 'Tesbihat ve dua', m: 10 }],
   exception: null, place: { address: 'Merkez Medrese, Yunus Emre Mah. Gül Sk. No: 5', detail: '2. kat salon', lat: 39.77, lng: 30.52 }, rsvp_on: true, rsvp_deadline: '17:00', rsvp_closed: false,
   is_member: true, can_manage: mgr, is_baskan: mgr, can_record: mgr && date <= today, recorder: 'Ömer Taş',
-  reading: { text: 'Mektubat · Yirmi Dokuzuncu Mektup', book_id: 'b2', section_id: null, page: null },
+  reading: { text: 'Sözler · Üçüncü Söz · 2. sayfa', book_id: 'b1', section_id: 's2', page: 2 },
   duties: [{ duty: 'Çay ve ikram', names: 'Ahmet Demir, Hasan Kaya' }],
   rsvp: { mine: null, coming: 14, guests: 3, not_coming: 2, list: mgr ? [{ id: 'u2', name: 'Hasan Kaya', status: 'geliyor', guests: 1 }, { id: 'u3', name: 'Ömer Taş', status: 'geliyor', guests: 0 }, { id: 'u4', name: 'Bekir Tunç', status: 'gelmiyor', guests: 0 }] : null },
   members: mgr ? people.map(([id, name]) => ({ id, name })) : null, log: null,
@@ -272,6 +272,7 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/vakitler')) return json({ ok: true, own: true, city: 'Eskişehir', date: today, imsak: '06:24', gunes: '07:53', ogle: '12:52', ikindi: '15:20', aksam: '17:41', yatsi: '19:05' });
     if (p.endsWith('/rpc/lesson_event')) { const b = JSON.parse(route.request().postData()); return json(lessonEvent(mem, b.p_lesson, b.p_date)); }
     if (p.endsWith('/rpc/lesson_log_save')) return json({ id: 'x', logged: 3 });
+    if (p.endsWith('/rpc/lesson_remind_rsvp')) return json(2);
     if (p.includes('/rpc/lesson_')) return json(null);
     if (p.endsWith('/rpc/oneri_listem')) return json(globalThis.__oneriBos ? [] : [
       { id: 'o1', tur: 'oneri', alan: 'Program ve dersler', metin: 'Ders sayfasında kitabın kaldığımız sayfası da yazsa hazırlanmak kolay olur.', isimsiz: false, durum: 'planlandi', cevap: 'Güzel fikir, önümüzdeki hafta ekliyoruz inşallah.', cevap_at: new Date().toISOString(), at: new Date(Date.now() - 86400000 * 2).toISOString() },
@@ -310,6 +311,7 @@ async function setup(page, mem) {
     if (p.endsWith('/rest/v1/groups')) return json(globalThis.__gruplar ? [{ id: 'g1', name: 'Merkez', lead_id: 'u3', is_minor_group: false, has_home_lesson: true }, { id: 'g2', name: 'Üniversite', lead_id: null, is_minor_group: false, has_home_lesson: false }] : []);
     if (p.endsWith('/rest/v1/duties')) return json([{ id: 'd4', group_id: 'g1' }]);
     if (p.endsWith('/rest/v1/duty_managers')) return json([{ duty_id: 'd4', user_id: 'u1' }]);
+    if (p.endsWith('/rest/v1/inbox') && globalThis.__dersBitti) return json([{ id: 'i9', kind: 'program', title: 'Ders bitti: Medrese dersi', body: 'Nerede kaldınız, kimler geldi? Kaydı girince kaldığınız yer bir sonraki derste herkese görünür.', read: false, created_at: new Date().toISOString(), link: '/ders/l1/' + today }, { id: 'i8', kind: 'program', title: 'Medrese dersi: katılımını bildir', body: '3 Aralık Perşembe 20:00. Gelip gelmeyeceğini ve yanında misafir olup olmadığını bildirir misin?', read: true, created_at: new Date(Date.now() - 3600e3 * 5).toISOString(), link: '/ders/l1/' + today }]);
     if (p.endsWith('/rest/v1/inbox')) return json([{ id: 'i1', kind: 'hosgeldin', title: 'Hoş geldin kardeşim', body: 'Katılımın onaylandı.', read: false, created_at: new Date().toISOString() }]);
     if (p.endsWith('/rest/v1/reading_logs')) return m === 'GET' ? json([{ section_id: 's0', pages: 8 }, { section_id: 's1', pages: 3 }]) : route.fulfill({ status: 201, body: '' });
     if (p.endsWith('/rest/v1/requests')) return json([]);
@@ -387,11 +389,22 @@ await shot('34-takvim-ev', memTalebe, '#/vazife', { act: async (p) => { await p.
 await shot('35-program', memTalebe, '#/program', { full: true });
 await shot('36-ana-bu-hafta', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Senin için bu hafta'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 200); }); await p.waitForTimeout(200); } });
 await shot('37-medrese-dersi', memTalebe, '#/ders/l1/' + tue, { full: true });
+await shot('37b-medrese-yonetici', memBaskan, '#/ders/l1/' + tue, { full: true, mode: 'yonetim' });
+await shot('37c-ders-yonetici-ust', memBaskan, '#/ders/l1/' + thu, { mode: 'yonetim' });
+await shot('37d-ders-akis', memBaskan, '#/ders/l1/' + thu, { mode: 'yonetim', act: async (p) => { await p.evaluate(() => document.querySelector('.tl')?.scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -70)); await p.waitForTimeout(200); } });
+await shot('37e-ders-bildirmeyen', memBaskan, '#/ders/l1/' + thu, { mode: 'yonetim', act: async (p) => { await p.evaluate(() => document.querySelector('.bekleyen')?.scrollIntoView({ block: 'center' })); await p.click('text=Bildirmeyenlere hatırlat'); await p.waitForTimeout(400); } });
+await shot('37f-ders-bitti', memBaskan, '#/ders/l1/' + addD(today, -2), { mode: 'yonetim' });
+await shot('37g-ders-bitti-form', memBaskan, '#/ders/l1/' + addD(today, -2), { mode: 'yonetim', act: async (p) => { await p.click('.band.gold'); await p.waitForTimeout(400); } });
+globalThis.__dersBitti = true;
+await shot('37h-gelen-ders-bitti', memBaskan, '#/gelen', { mode: 'yonetim' });
+globalThis.__dersBitti = false;
+await shot('37i-ders-talebe-ust', memTalebe, '#/ders/l1/' + thu, { act: async (p) => { await p.evaluate(() => document.querySelector('.tl')?.scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -70)); await p.waitForTimeout(200); } });
+await shot('37j-ders-okuma', memTalebe, '#/ders/l1/' + thu, { act: async (p) => { await p.click('.tl-oku'); await p.waitForTimeout(800); } });
 await shot('38-medrese-katilim', memTalebe, '#/ders/l1/' + tue, { act: async (p) => { await p.click('text=Geliyorum'); await p.click('button[aria-label="Artır"]'); await p.evaluate(() => document.querySelector('.choice')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
 await shot('39-program-yonetim', memBaskan, '#/y/program', { mode: 'yonetim', full: true });
 await shot('40-ders-duzenle', memBaskan, '#/y/program', { mode: 'yonetim', h: 1400, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); } });
 await shot('41-istisna', memBaskan, '#/y/program/istisna', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('text=Özel program'); await p.waitForTimeout(200); } });
-await shot('42-ders-sonu', memBaskan, '#/ders/l1/' + addD(today, -2), { h: 1400, act: async (p) => { await p.click('text=Nerede kaldık, kimler geldi?'); await p.waitForTimeout(400); } });
+await shot('42-ders-sonu', memBaskan, '#/ders/l1/' + addD(today, -2), { h: 1400, act: async (p) => { await p.click('.band.gold'); await p.waitForTimeout(400); } });
 await shot('43-panel-yeni', memBaskan, '#/y', { mode: 'yonetim', full: true });
 await shot('44-ev-dersi-yeni', memSorumlu, '#/ev/s11', { full: true });
 await shot('45-ev-yapamiyorum', memSorumlu, '#/ev/s12', { h: 900, act: async (p) => { await p.click('text=Bu dersi yapamıyorum'); await p.waitForTimeout(300); } });

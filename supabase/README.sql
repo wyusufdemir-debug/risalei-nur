@@ -35,3 +35,4 @@
 --          etkinlik_sorumlulari(), etkinlik_sorumlularini_kaydet(uuid[]) (yalnız grup yöneticisi); my_membership'e etkinlik_sorumlusu).
 -- Aşama 17: asama17_uye_yetki.sql (uye_listesi: grup yöneticisi bütün vakfı, rehber kendi grubunu, okuma sayısı olmadan görevlerle;
 --          uye_yetkileri(p_user) ve uye_yetki_ver(p_user, tur, ref, on): yonetici | rehber | etkinlik | vazife (ev dersi dahil) | ders; bildirim gider).
+-- asama18_ders_sayfasi.sql: lesson_remind_rsvp (bildirmeyenlere hatırlat, 6 saatte bir) ve lesson_log_remind + cron nur-takip-ders-kayit (*/5; ders bitince kayıt sorumlusuna ya da grup yöneticilerine "Ders bitti").

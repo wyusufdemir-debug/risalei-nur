@@ -1,8 +1,8 @@
 // Program: dersler (medrese, sohbet), ev dersi ve vazifeler tek akışta.
 // Dersleri grup yöneticisi tanımlar; ders sorumlusu tarihe özel değişiklik ve ders sonu kaydını girer.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, ReactNode } from 'react';
 import { LuChevronRight, LuUsers, LuHandHeart, LuNavigation, LuCopy, LuMapPin, LuClock, LuBookOpen, LuCheck, LuX, LuPlus, LuPencil, LuTrash2,
-  LuCalendarDays, LuCalendarPlus, LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles } from 'react-icons/lu';
+  LuCalendarDays, LuCalendarPlus, LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles, LuBellRing } from 'react-icons/lu';
 import { db, store, fmtDate, fmtNum, navLink, mapShareLink, DAYS, Place } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
@@ -11,7 +11,7 @@ import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { HatimRow } from './pages-hatim';
 import { Yorumlar } from './pages-sohbet';
-import { useHatims, CUZ, KC, GUN, isoDow, shortWhen } from './core';
+import { useHatims, CUZ, KC, GUN, isoDow, shortWhen, useKulliyat, textFor } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number };
@@ -100,14 +100,31 @@ export function Program() {
 }
 
 // ---------- Ortak parçalar ----------
-export function ReadingCard({ label, text, next, bookId }: { label: string; text: string; next?: string | null; bookId?: string | null }) {
+// Vakfın kitabı/bölümü uygulamadaki metne eşlenirse okuma ekranının adresi (yoksa null)
+export function useOkuHref(bookId?: string | null, sectionId?: string | null): string | null {
+  const books = useBooks(), idx = useKulliyat();
+  const b = bookId ? books.find((x: any) => x.id === bookId) : null;
+  if (!b) return null;
+  const sec = sectionId ? b.sections.find((x: any) => x.id === sectionId) : null;
+  const t = textFor(idx, b.name, sec?.title);
+  return t ? (t.s ? `/oku/${t.b}/${t.s}` : `/oku/${t.b}`) : null;
+}
+
+export function ReadingCard({ label, text, next, bookId, sectionId }: { label: string; text: string; next?: string | null; bookId?: string | null; sectionId?: string | null }) {
+  const href = useOkuHref(bookId, sectionId);
   return (
-    <button className="card row-card" onClick={() => go(bookId ? `/kulliyat/${bookId}` : '/kulliyat')}>
+    <button className="card row-card" onClick={() => go(href || (bookId ? `/kulliyat/${bookId}` : '/kulliyat'))}>
       <span className="row-ic gold"><LuBookOpen size={18} /></span>
-      <span className="row-t"><span className="muted small">{label}</span><b>{text}</b>{next && <span className="ok-t">Bölüm bitti · sıradaki: {next}</span>}</span>
+      <span className="row-t"><span className="muted small">{label}</span><b>{text}</b>{next && <span className="ok-t">Bölüm bitti · sıradaki: {next}</span>}{href && <span className="rc-oku">Metni aç, derse hazırlan</span>}</span>
       <LuChevronRight size={18} />
     </button>
   );
+}
+
+// Akış satırının altında: bu derste okunacak yer; metin varsa okuma ekranına açar
+function OkuLink({ text, bookId, sectionId }: { text: string; bookId?: string | null; sectionId?: string | null }) {
+  const href = useOkuHref(bookId, sectionId);
+  return <button className="tl-oku" onClick={() => go(href || (bookId ? `/kulliyat/${bookId}` : '/kulliyat'))}><LuBookOpen size={14} /><span>{text}</span>{href && <LuChevronRight size={14} />}</button>;
 }
 
 export function PlaceCard({ p, title = 'Nerede?' }: { p: Place; title?: string }) {
@@ -234,8 +251,12 @@ function addCeil5(hhmm: string, d: number) {
 const cap = (s: string) => (s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : s);
 
 // ---------- Ders sayfası ----------
+const simdiHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
 export function DersSayfasi({ id, date }: { id: string; date: string }) {
-  const { bump, refresh } = useApp();
+  const { bump, refresh, uid } = useApp();
+  const toast = useToast();
+  const [hbusy, setHbusy] = useState(false);
   const q = useAsync(() => db.lessonEvent(id, date), [id, date, bump]);
   const [sheet, setSheet] = useState<null | 'log' | 'exc'>(null);
   const e = q.data;
@@ -249,6 +270,13 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
   const total = r.coming + r.guests;
   const title = x?.kind === 'ozel' && x.title ? x.title : e.name;
   const sched = `${dayList(e.weekdays)}${e.freq !== 'hafta' ? ' · ' + FREQ[e.freq].toLocaleLowerCase('tr') : ''} · ${e.vakit ? e.when : e.default_start}`;
+  // Ders bitti, kayıt yok: kayıt girebilen kişiye üstte hatırlat
+  const bitti = !off && e.can_record && !e.log && (past || (e.date === e.today && !!e.end && simdiHM() >= e.end));
+  // Katılım bildirmeyenler (yalnız yönetene; kendisi hariç)
+  const bekleyen = e.can_manage && e.rsvp_on && !past && !e.rsvp_closed ? (e.members || []).filter((m: any) => m.id !== uid && !(r.list || []).some((y: any) => y.id === m.id)) : [];
+  const hatirlat = async () => { setHbusy(true); try { const n = await db.lessonRemindRsvp(e.id, e.date); toast({ text: n ? `${n} kardeşe hatırlatma gönderildi.` : 'Hatırlatılacak kimse kalmadı (son 6 saatte gönderildi).' }); } catch (err: any) { toast({ text: err.message }); } finally { setHbusy(false); } };
+  // Okunacak yer, akıştaki Risale dersinin altında da görünsün
+  const ri = (e.program || []).findIndex((it: any) => /risale/i.test(it.t)) >= 0 ? (e.program || []).findIndex((it: any) => /risale/i.test(it.t)) : (e.program || []).findIndex((it: any) => /ders|okuma|kitap/i.test(it.t));
   return (
     <div className="page">
       <Header title={title} sub={sched} onBack={() => back('/program')} />
@@ -260,6 +288,12 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
         {!off && e.place?.address && <span className="small">{e.place.address}</span>}
         {!off && e.rsvp_on && <span className="small">{total > 0 ? `${total} kişi geliyor${r.guests ? ` (${r.guests} misafir dahil)` : ''}` : 'Henüz katılım bildiren yok'}</span>}
       </section>
+
+      {bitti && (
+        <button className="band gold" onClick={() => setSheet('log')}>
+          <LuListChecks size={20} /><span>Ders bitti · nerede kaldınız, kimler geldi?<span className="band-sub">Kaydı girince kaldığınız yer bir sonraki derste herkese görünür.</span></span><LuChevronRight size={18} />
+        </button>
+      )}
 
       {x && x.kind !== 'iptal' && (
         <div className="warnbox"><b>{x.kind === 'ozel' ? 'Bu tarihe özel program' : 'Bu tarihte değişiklik var'}</b>
@@ -273,11 +307,11 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
       {!off && (
         <section className="card stack">
           <h2 className="h2"><LuClock size={15} /> Program akışı</h2>
-          <Timeline start={e.start} items={e.program} />
+          <Timeline start={e.start} items={e.program} alt={e.reading?.text && ri >= 0 ? { [ri]: <OkuLink text={e.reading.text} bookId={e.reading.book_id} sectionId={e.reading.section_id} /> } : undefined} />
         </section>
       )}
 
-      {e.reading?.text && !off && <ReadingCard label="Derse hazırlık · kaldığımız yer" text={e.reading.text} bookId={e.reading.book_id} />}
+      {e.reading?.text && !off && <ReadingCard label="Derse hazırlık · kaldığımız yer" text={e.reading.text} bookId={e.reading.book_id} sectionId={e.reading.section_id} />}
 
       {e.duties?.length > 0 && !off && (
         <section className="card stack-s">
@@ -290,14 +324,21 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
         <section className="card stack">
           <h2 className="h2"><LuUsers size={15} /> Katılım</h2>
           <div className="stats3"><div><b>{total}</b><span>toplam kişi</span></div><div><b>{r.coming}</b><span>kardeş</span></div><div><b>{r.guests}</b><span>misafir</span></div></div>
-          <span className="muted small">{r.not_coming} gelemiyor</span>
+          <span className="muted small">{r.not_coming} gelemiyor{bekleyen.length ? ` · ${bekleyen.length} kardeş henüz bildirmedi` : ''}</span>
           {r.list?.length > 0 && <div className="stack-s">{r.list.map((y: any) => (
             <div key={y.id} className="att"><span className={'dot ' + (y.status === 'geliyor' ? 'kabul' : 'no')} aria-hidden="true" /><span className="slot-n">{y.name}</span><span className="muted small">{y.status === 'geliyor' ? (y.guests ? `+${y.guests} misafir` : 'geliyor') : 'gelemiyor'}</span></div>
           ))}</div>}
+          {bekleyen.length > 0 && (
+            <div className="bekleyen">
+              <span className="small"><b>Henüz bildirmeyenler ({bekleyen.length})</b></span>
+              <span className="muted small">{bekleyen.map((m: any) => m.name).join(', ')}</span>
+              <button className="btn btn-ghost" disabled={hbusy} onClick={hatirlat}><LuBellRing size={15} /> Bildirmeyenlere hatırlat</button>
+            </div>
+          )}
         </section>
       )}
 
-      {e.can_record && !off && (
+      {e.can_record && !off && !bitti && (
         <section className="card stack">
           <h2 className="h2"><LuListChecks size={15} /> Ders sonu kaydı</h2>
           {e.log ? (<>

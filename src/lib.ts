@@ -310,6 +310,7 @@ export const db = {
   vakitler: (lat?: number | null, lng?: number | null, date?: string | null) => rpc('vakitler', { p_date: date || null, p_lat: lat ?? null, p_lng: lng ?? null }),
   lessonRemove: (id: string) => rpc('lesson_remove', { p_id: id }),
   lessonEvent: (id: string, date: string) => rpc('lesson_event', { p_lesson: id, p_date: date }),
+  lessonRemindRsvp: (id: string, date: string) => rpc('lesson_remind_rsvp', { p_lesson: id, p_date: date }),
   lessonRsvp: (id: string, date: string, status: 'geliyor' | 'gelmiyor', guests: number) => rpc('lesson_rsvp', { p_lesson: id, p_date: date, p_status: status, p_guests: guests }),
   lessonException: (id: string, date: string, p: any) => rpc('lesson_exception_save', { p_lesson: id, p_date: date, p }),
   lessonExceptionRemove: (id: string, date: string) => rpc('lesson_exception_remove', { p_lesson: id, p_date: date }),
