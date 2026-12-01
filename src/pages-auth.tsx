@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LuMail, LuShare2, LuCheck, LuBookOpen } from 'react-icons/lu';
-import { auth, db, googleEnabled, CITIES, shareText, store } from './lib';
+import { auth, db, getSession, googleEnabled, CITIES, shareText, store, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useToast } from './ui';
 
 function Brand() {
@@ -98,12 +98,13 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
     setBusy(false);
   }
   async function submit() {
-    if (name.trim().length < 2) return setErr('Adını ve soyadını yaz.');
+    if (!adTamam(name)) return setErr('Adını ve soyadını birlikte yaz.');
+    if (!telGecerli(phone)) return setErr('Telefonunu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).');
     if (!minor) return setErr('Yaş grubunu seç.');
-    if (minor === 'kucuk' && parent.replace(/\D/g, '').length < 10) return setErr('Velinin telefonunu yaz.');
+    if (minor === 'kucuk' && !telGecerli(parent)) return setErr('Velinin telefonunu 0 ile başlayan 11 haneli yaz.');
     if (!ok) return setErr('Aydınlatma metnini onayla.');
     setBusy(true); setErr(null);
-    try { await db.requestJoin(code.trim(), name.trim(), phone.trim(), minor === 'kucuk', parent.trim()); reload(); }
+    try { await db.requestJoin(code.trim(), adDuzelt(name), telDuzelt(phone), minor === 'kucuk', telDuzelt(parent)); reload(); }
     catch (x: any) { setErr(x.message); }
     setBusy(false);
   }
@@ -123,10 +124,7 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
       ) : (
         <section className="card stack">
           <div className="okbox"><LuCheck size={16} /><span>Kod doğru: <b>{vakif}</b></span></div>
-          <label className="lbl" htmlFor="ad">Adın ve soyadın</label>
-          <input id="ad" className="inp" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-          <label className="lbl" htmlFor="tel">Telefonun (isteğe bağlı, hâl-hatır için)</label>
-          <input id="tel" className="inp" type="tel" inputMode="tel" placeholder="05xx xxx xx xx" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <AdTel name={name} setName={setName} phone={phone} setPhone={setPhone} />
           <span className="lbl">Yaşın</span>
           <div className="seg" role="group" aria-label="Yaş">
             <button aria-pressed={minor === 'yetiskin'} className={minor === 'yetiskin' ? 'on' : ''} onClick={() => setMinor('yetiskin')}>18 ve üzeri</button>
@@ -135,7 +133,7 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
           {minor === 'kucuk' && (
             <>
               <label className="lbl" htmlFor="veli">Velinin telefonu</label>
-              <input id="veli" className="inp" type="tel" inputMode="tel" value={parent} onChange={(e) => setParent(e.target.value)} />
+              <input id="veli" className="inp" type="tel" inputMode="tel" autoComplete="off" placeholder="0555 123 45 67" value={parent} onChange={(e) => setParent(e.target.value)} onBlur={() => telGecerli(parent) && setParent(telGoster(parent))} />
               <p className="note">Grup yöneticisi velinle konuşup onay aldıktan sonra hesabın açılır.</p>
             </>
           )}
@@ -159,7 +157,8 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
 export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
-  const [me, setMe] = useState(mem?.full_name || '');
+  const [me, setMe] = useState(mem?.full_name ? adDuzelt(mem.full_name) : '');
+  const [tel, setTel] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<{ invite_code: string } | null>(null);
@@ -168,9 +167,15 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
   async function submit() {
     if (name.trim().length < 2) return setErr('Vakfın adını yaz.');
     if (!city) return setErr('Şehri seç.');
-    if (me.trim().length < 2) return setErr('Adını yaz.');
+    if (!adTamam(me)) return setErr('Adını ve soyadını birlikte yaz.');
+    if (!telGecerli(tel)) return setErr('Telefonunu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).');
     setBusy(true); setErr(null);
-    try { setDone(await db.createVakif(name.trim(), city, me.trim())); } catch (x: any) { setErr(x.message); }
+    try {
+      const r = await db.createVakif(name.trim(), city, adDuzelt(me));
+      const uid = getSession()?.user?.id;
+      if (uid) await db.updateProfile(uid, { phone: telDuzelt(tel) }).catch(() => {});
+      setDone(r);
+    } catch (x: any) { setErr(x.message); }
     setBusy(false);
   }
   const shareMsg = (c: string) => `Selamün aleyküm. Nur Takip'te ${name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${c} · Davet kodu: ${c}`;
@@ -188,8 +193,7 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
           <select id="sh" className="inp" value={city} onChange={(e) => setCity(e.target.value)}>
             <option value="">Seç</option>{CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <label className="lbl" htmlFor="me">Senin adın</label>
-          <input id="me" className="inp" value={me} onChange={(e) => setMe(e.target.value)} />
+          <AdTel name={me} setName={setMe} phone={tel} setPhone={setTel} label="Senin adın ve soyadın" />
           <button className="btn btn-lg" disabled={busy} onClick={submit}>Vakfı kur</button>
           {err && <p className="err" role="alert">{err}</p>}
         </section>
@@ -219,6 +223,57 @@ export function Pending({ mem, reload }: { mem: any; reload: () => void }) {
         {mem.is_minor && <p className="note">18 yaş altı olduğun için grup yöneticisi önce velinle konuşacak.</p>}
         <button className="btn btn-lg" onClick={reload}>Yenile</button>
         <button className="link" onClick={async () => { await db.cancelJoin(); reload(); }}>İsteği geri çek</button>
+      </section>
+      <div className="auth-foot"><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>
+    </main>
+  );
+}
+
+// Ad soyad + telefon alanları (katılım, vakıf kurma, bilgileri tamamla)
+export function AdTel({ name, setName, phone, setPhone, label = 'Adın ve soyadın' }: { name: string; setName: (s: string) => void; phone: string; setPhone: (s: string) => void; label?: string }) {
+  const duz = adDuzelt(name);
+  const telHata = phone.trim() && !telGecerli(phone);
+  return (<>
+    <label className="lbl" htmlFor="ad">{label}</label>
+    <input id="ad" className="inp" autoComplete="name" autoCapitalize="words" placeholder="Örnek: Ahmet Yılmaz" value={name}
+      onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && setName(duz)} />
+    {name.trim() && duz !== name.trim() && <span className="muted small">Şöyle kaydedilecek: <b>{duz}</b></span>}
+    {name.trim() && !adTamam(name) && <span className="warn-t small">Adını ve soyadını birlikte yaz.</span>}
+    <label className="lbl" htmlFor="tel">Telefonun</label>
+    <input id="tel" className="inp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0555 123 45 67" value={phone}
+      onChange={(e) => setPhone(e.target.value)} onBlur={() => telGecerli(phone) && setPhone(telGoster(phone))} />
+    {telHata ? <span className="warn-t small">0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).</span>
+      : <span className="muted small">Hâl-hatır ve ev dersi için. Grup yöneticisi, rehberin, vazife sorumluları ve özelden yazıştığın kardeşler görebilir; herkese açık listelerde görünmez.</span>}
+  </>);
+}
+
+// Telefonu ya da soyadı eksik olan kardeş uygulamaya girmeden önce tamamlar
+export function Tamamla({ mem, reload }: { mem: any; reload: () => void }) {
+  const [name, setName] = useState(adDuzelt(mem.full_name || ''));
+  const [phone, setPhone] = useState(mem.phone ? telGoster(mem.phone) : '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function save() {
+    if (!adTamam(name)) return setErr('Adını ve soyadını birlikte yaz.');
+    if (!telGecerli(phone)) return setErr('Telefonunu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).');
+    setBusy(true); setErr(null);
+    try {
+      const uid = getSession()?.user?.id;
+      if (!uid) throw new Error('Oturum bulunamadı; yeniden giriş yap.');
+      await db.updateProfile(uid, { full_name: adDuzelt(name), phone: telDuzelt(phone) });
+      reload();
+    } catch (x: any) { setErr(x.message); }
+    setBusy(false);
+  }
+  return (
+    <main className="auth">
+      <Brand />
+      <section className="card stack">
+        <h2 className="h2">Bilgilerini tamamla</h2>
+        <p className="note">Kardeşlerinle irtibat kopmasın diye ad soyad ve telefon artık zorunlu. Bir kez yazman yeter.</p>
+        <AdTel name={name} setName={setName} phone={phone} setPhone={setPhone} />
+        <button className="btn btn-lg" disabled={busy} onClick={save}>Kaydet ve devam et</button>
+        {err && <p className="err" role="alert">{err}</p>}
       </section>
       <div className="auth-foot"><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>
     </main>

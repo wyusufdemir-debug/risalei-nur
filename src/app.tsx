@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
-import { auth, db, getSession, onAuth, queue, store } from './lib';
+import { auth, db, getSession, onAuth, queue, store, profilEksik } from './lib';
 import { AppCtx, AddPreset } from './ctx';
 import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook, MihrabIcon } from './ui';
 import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
@@ -19,7 +19,9 @@ const vakit_ = () => import('./pages-vakit');
 const bahce_ = () => import('./pages-bahce');
 const rapor_ = () => import('./pages-rapor');
 const sohbet_ = () => import('./pages-sohbet');
-const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending');
+const oneri_ = () => import('./pages-oneri');
+const Oneri = later(oneri_, 'Oneri'), OneriYonetim = later(oneri_, 'OneriYonetim');
+const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending'), Tamamla = later(auth_, 'Tamamla');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
 const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
 const Vazifeler = later(vazife, 'Vazifeler'), VazifeTanim = later(vazife, 'VazifeTanim'), EvDersi = later(ev, 'EvDersi'), EvSira = later(ev, 'EvSira');
@@ -57,6 +59,7 @@ function Member({ uid }: { uid: string }) {
   if (!mem) return err ? <div className="center-full stack"><p className="err">{err}</p><button className="btn" onClick={reloadMem}>Tekrar dene</button></div> : <div className="center-full"><Spinner /></div>;
   if (mem.status === 'pending') return <Suspense fallback={<div className="center-full"><Spinner /></div>}><Pending mem={mem} reload={reloadMem} /></Suspense>;
   if (mem.status !== 'active') return <Suspense fallback={<div className="center-full"><Spinner /></div>}>{route === '/kurulum' ? <Setup mem={mem} reload={reloadMem} /> : <Join mem={mem} reload={reloadMem} />}</Suspense>;
+  if (profilEksik(mem)) return <Suspense fallback={<div className="center-full"><Spinner /></div>}><Tamamla mem={mem} reload={reloadMem} /></Suspense>;
   return <Shell mem={mem} uid={uid} reloadMem={reloadMem} />;
 }
 
@@ -125,6 +128,8 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/y/sohbet' && isBaskan) page = <SohbetAyar />;
   else if (route === '/profil') page = <Profile />;
   else if (route === '/hedef') page = <Target />;
+  else if (route === '/oneri') page = <Oneri />;
+  else if (route === '/y/oneriler' && isBaskan) page = <OneriYonetim />;
   else if (route === '/vazife') page = <Vazifeler />;
   else if (route === '/program') page = <Program />;
   else if (route === '/etkinlik') page = <Etkinlikler />;

@@ -27,3 +27,6 @@
 --          grup ev dersinde katılım/duyuru/hatırlatma/program yalnızca grup üyelerine; duty_respond 'degisim' ve
 --          duty_host_cancel 'sira/dershane' grup ev dersinde yasak (yalnız 'bildir' → sorumluya mazeret); grup silinince ev dersi kapanır).
 --          Yama asama14b_ev_dersi_silme_korumasi: duty_remove grup ev dersini kaldırmaz (Gruplar sayfasından kapanır).
+-- Aşama 15: asama15_profil_oneri.sql (ad_duzelt/tel_duzelt/tel_gecerli; profiles tetikleyicisi profil_duzelt: ad soyad baş harfler büyük,
+--          en az iki kelime; telefon 0 ile başlayan 11 hane, silinemez; request_join telefonu zorunlu tutar; my_membership'e phone;
+--          öneri kutusu: tablo oneri (RLS kapalı, yalnız RPC), oneri_gonder/listem/yonetim/sayac/cevapla; yeni öneri grup yöneticilerine bildirim).

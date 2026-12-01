@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote, LuChartColumn } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { MesajBtn } from './core';
@@ -15,6 +15,7 @@ export function Panel() {
   const { mem, isBaskan, setMode, bump } = useApp();
   const q = useAsync(() => db.overview(null), [bump]);
   const feed = useAsync(() => db.programFeed(1).catch(() => null), [bump]);
+  const oneri = useAsync(() => (isBaskan ? db.oneriSayac().catch(() => 0) : Promise.resolve(0)), [bump, isBaskan]);
   const { sum } = useSummary();
   const toast = useToast();
   const o = q.data;
@@ -47,6 +48,10 @@ export function Panel() {
       {todays.map((it: any, i: number) => (
         <button key={i} className="band" onClick={() => go(it.href)}><LuHouse size={16} /><span>Bugün {it.time} · <b>{it.title}</b>{it.sub ? ` · ${it.sub}` : ''}</span><LuChevronRight size={16} /></button>
       ))}
+
+      {isBaskan && (oneri.data || 0) > 0 && (
+        <button className="band" onClick={() => go('/y/oneriler')}><LuLightbulb size={16} /><span>Kardeşlerden {oneri.data} yeni öneri var</span><b className="count">{oneri.data}</b><LuChevronRight size={16} /></button>
+      )}
 
       {isBaskan && <SetupChecklist />}
 
@@ -433,6 +438,7 @@ export function Settings() {
         <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">İsteğe bağlı</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/kulliyat')}><span className="row-ic"><LuBookOpen size={18} /></span><span className="row-t"><b>Külliyat ve fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/program')}><span className="row-ic"><LuCalendarDays size={18} /></span><span className="row-t"><b>Program ve dersler</b><span className="muted small">Medrese dersi, sohbet, özel tarihler</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/oneriler')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneriler</b><span className="muted small">Kardeşlerin uygulamayla ilgili önerileri, bildirdikleri sorunlar ve teşekkürleri</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/sohbet')}><span className="row-ic"><LuMessageCircle size={18} /></span><span className="row-t"><b>Sohbet ayarları</b><span className="muted small">Grup ve vakıf sohbeti, yorumlar, özel mesaj, bildirilen mesajlar</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={18} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/vazifeler')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifeler ve sorumlular</b><span className="muted small">Çay-ikram, temizlik, nöbet…</span></span><LuChevronRight size={18} /></button>

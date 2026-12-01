@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar, LuCheck } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb } from 'react-icons/lu';
 import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
-import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
+import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS, Orn, Star } from './ui';
 
@@ -421,6 +421,14 @@ export function Profile() {
   const sum = store.get('nt_cache_sum');
   const toast = useToast();
   const [name, setName] = useState(mem.full_name);
+  const [tel, setTel] = useState(telGoster(mem.phone || ''));
+  const kisiDegisti = adDuzelt(name) !== mem.full_name || telDuzelt(tel) !== (mem.phone || '');
+  const kisiKaydet = async () => {
+    if (!adTamam(name)) return toast({ text: 'Adını ve soyadını birlikte yaz.' });
+    if (!telGecerli(tel)) return toast({ text: 'Telefonunu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).' });
+    try { await db.updateProfile(uid, { full_name: adDuzelt(name), phone: telDuzelt(tel) }); setName(adDuzelt(name)); setTel(telGoster(tel)); await reloadMem(); toast({ text: 'Kaydedildi' }); }
+    catch (e: any) { toast({ text: e.message }); }
+  };
   const look = useLook();
   const ins = useInstall();
   const [guide, setGuide] = useState(false);
@@ -443,12 +451,16 @@ export function Profile() {
         <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={18} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={18} /></button>
         {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={18} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={18} /></button>}
+        <button className="card row-card" onClick={() => go('/oneri')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneri ve görüş</b><span className="muted small">Uygulamayı birlikte güzelleştirelim</span></span><LuChevronRight size={18} /></button>
         {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={18} /></button>}
       </div>
       <section className="card stack">
-        <label className="lbl" htmlFor="pad">Adın</label>
-        <div className="row-gap"><input id="pad" className="inp" value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="btn" onClick={async () => { try { await db.updateProfile(uid, { full_name: name.trim() }); await reloadMem(); toast({ text: 'Kaydedildi' }); } catch (e: any) { toast({ text: e.message }); } }}>Kaydet</button></div>
+        <label className="lbl" htmlFor="pad">Adın ve soyadın</label>
+        <input id="pad" className="inp" autoComplete="name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && setName(adDuzelt(name))} />
+        <label className="lbl" htmlFor="ptel">Telefonun</label>
+        <input id="ptel" className="inp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0555 123 45 67" value={tel} onChange={(e) => setTel(e.target.value)} onBlur={() => telGecerli(tel) && setTel(telGoster(tel))} />
+        {tel.trim() && !telGecerli(tel) && <span className="warn-t small">0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).</span>}
+        {kisiDegisti && <button className="btn" onClick={kisiKaydet}>Kaydet</button>}
         <span className="lbl">Tema</span>
         <Seg label="Tema" items={[['light', 'Açık'], ['dark', 'Koyu'], ['system', 'Telefona göre']]} value={look.theme} set={(v) => setLook({ theme: v })} />
         <span className="lbl">Yazı boyutu</span>

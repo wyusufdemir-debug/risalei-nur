@@ -202,6 +202,12 @@ export const db = {
   undoReading: async (id: string) => { queue.remove(id); try { await del('reading_logs', `id=${eq(id)}`); } catch {} },
   setCurrent: (uid: string, book: string | null, section: string | null) => upd('profiles', `id=${eq(uid)}`, { current_book_id: book, current_section_id: section }),
   updateProfile: (uid: string, patch: any) => upd('profiles', `id=${eq(uid)}`, patch),
+  // Öneri kutusu
+  oneriGonder: (tur: string, alan: string | null, metin: string, isimsiz: boolean) => rpc('oneri_gonder', { p_tur: tur, p_alan: alan, p_metin: metin, p_isimsiz: isimsiz }),
+  oneriListem: () => rpc('oneri_listem', {}),
+  oneriYonetim: () => rpc('oneri_yonetim', {}),
+  oneriSayac: () => rpc('oneri_sayac', {}),
+  oneriCevapla: (id: string, durum: string, cevap: string | null) => rpc('oneri_cevapla', { p_id: id, p_durum: durum, p_cevap: cevap }),
 
   inbox: () => sel('inbox', 'select=id,kind,title,body,link,read,created_at&order=created_at.desc&limit=100'),
   markRead: (uid: string, id?: string) => upd('inbox', id ? `id=${eq(id)}` : `user_id=${eq(uid)}&read=eq.false`, { read: true }),
@@ -362,6 +368,22 @@ export function cheer(kind: keyof typeof pools | string) {
   LS.set('nt_last_cheer_' + kind, i); return p[i];
 }
 export const CITIES = 'Adana,Adıyaman,Afyonkarahisar,Ağrı,Aksaray,Amasya,Ankara,Antalya,Ardahan,Artvin,Aydın,Balıkesir,Bartın,Batman,Bayburt,Bilecik,Bingöl,Bitlis,Bolu,Burdur,Bursa,Çanakkale,Çankırı,Çorum,Denizli,Diyarbakır,Düzce,Edirne,Elazığ,Erzincan,Erzurum,Eskişehir,Gaziantep,Giresun,Gümüşhane,Hakkari,Hatay,Iğdır,Isparta,İstanbul,İzmir,Kahramanmaraş,Karabük,Karaman,Kars,Kastamonu,Kayseri,Kilis,Kırıkkale,Kırklareli,Kırşehir,Kocaeli,Konya,Kütahya,Malatya,Manisa,Mardin,Mersin,Muğla,Muş,Nevşehir,Niğde,Ordu,Osmaniye,Rize,Sakarya,Samsun,Siirt,Sinop,Sivas,Şanlıurfa,Şırnak,Tekirdağ,Tokat,Trabzon,Tunceli,Uşak,Van,Yalova,Yozgat,Zonguldak'.split(',');
+// Ad soyad: her kelimenin baş harfi büyük, kalanı küçük (Türkçe i/İ, ı/I); tire ile birleşik adlar da
+export const adDuzelt = (s: string) => (s || '').trim().replace(/\s+/g, ' ').split(' ')
+  .map((w) => w.split('-').map((h) => h ? h[0].toLocaleUpperCase('tr') + h.slice(1).toLocaleLowerCase('tr') : h).join('-')).join(' ');
+export const adTamam = (s: string) => { const w = adDuzelt(s).split(' ').filter(Boolean); return w.length >= 2 && adDuzelt(s).length >= 4; };
+// Telefon: 0 ile başlayan 11 hane (05551234567); +90 / 90 / başında 0 olmayan 10 hane düzeltilir
+export const telDuzelt = (s: string | null | undefined) => {
+  const d = (s || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (/^90\d{10}$/.test(d)) return '0' + d.slice(2);
+  if (/^[1-9]\d{9}$/.test(d)) return '0' + d;
+  return d;
+};
+export const telGecerli = (s: string | null | undefined) => /^0[2-5]\d{9}$/.test(telDuzelt(s));
+export const telGoster = (s: string | null | undefined) => { const d = telDuzelt(s); return /^0\d{10}$/.test(d) ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : (s || ''); };
+export const profilEksik = (mem: any) => !!mem && mem.status === 'active' && 'phone' in mem && (!telGecerli(mem.phone) || !adTamam(mem.full_name || ''));
+
 export const waLink = (phone: string | null | undefined, text: string) => {
   let p = (phone || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '90' + p.slice(1); if (p.length === 10) p = '90' + p;
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;

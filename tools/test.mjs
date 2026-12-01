@@ -273,6 +273,16 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/lesson_event')) { const b = JSON.parse(route.request().postData()); return json(lessonEvent(mem, b.p_lesson, b.p_date)); }
     if (p.endsWith('/rpc/lesson_log_save')) return json({ id: 'x', logged: 3 });
     if (p.includes('/rpc/lesson_')) return json(null);
+    if (p.endsWith('/rpc/oneri_listem')) return json(globalThis.__oneriBos ? [] : [
+      { id: 'o1', tur: 'oneri', alan: 'Program ve dersler', metin: 'Ders sayfasında kitabın kaldığımız sayfası da yazsa hazırlanmak kolay olur.', isimsiz: false, durum: 'planlandi', cevap: 'Güzel fikir, önümüzdeki hafta ekliyoruz inşallah.', cevap_at: new Date().toISOString(), at: new Date(Date.now() - 86400000 * 2).toISOString() },
+      { id: 'o2', tur: 'sorun', alan: 'Namaz vakitleri', metin: 'Kıble pusulası telefonumda biraz geç dönüyor.', isimsiz: true, durum: 'yeni', cevap: null, cevap_at: null, at: new Date().toISOString() }]);
+    if (p.endsWith('/rpc/oneri_yonetim')) return json({ yeni: 2, list: [
+      { id: 'o3', tur: 'oneri', alan: 'Ana sayfa ve okuma kaydı', metin: 'Haftalık özet bildirimi gelse, cuma akşamı kaç sayfa okuduğumuzu görsek güzel olur. Bir de bayram günlerinde hedef düşürülebilse.', durum: 'yeni', cevap: null, at: new Date().toISOString(), mine: false, kim: 'Hasan Kaya', silinmis: false },
+      { id: 'o4', tur: 'sorun', alan: 'Namaz vakitleri', metin: 'Kıble pusulası telefonumda biraz geç dönüyor.', durum: 'yeni', cevap: null, at: new Date().toISOString(), mine: false, kim: null, silinmis: false },
+      { id: 'o5', tur: 'tesekkur', alan: null, metin: 'Nur Bahçesi çok güzel olmuş, çocuklar da çok sevdi. Allah razı olsun.', durum: 'okundu', cevap: 'Allah sizden de razı olsun.', at: new Date(Date.now() - 86400000 * 3).toISOString(), mine: false, kim: 'Bekir Tunç', silinmis: false },
+      { id: 'o6', tur: 'oneri', alan: 'Ev dersi', metin: 'Ev dersinde ikram sırası da tutulabilir mi?', durum: 'planlandi', cevap: 'İnşallah bakacağız.', at: new Date(Date.now() - 86400000 * 6).toISOString(), mine: false, kim: 'Ömer Taş', silinmis: false }] });
+    if (p.endsWith('/rpc/oneri_sayac')) return json(2);
+    if (p.includes('/rpc/oneri_')) return json(null);
     if (p.endsWith('/rpc/ev_dersi_yonet')) return json(evYonet());
     if (p.endsWith('/rpc/ev_dersi_ayarla')) return json('d4');
     if (p.endsWith('/rpc/ev_sira_olustur')) return json({ created: 6, last: addD(fri, 35) });
@@ -533,6 +543,18 @@ await shot('182-ev-sahibi-adres', memTalebe, '#/ev/s12', { act: async (p) => { a
 await shot('183-ev-yapamiyorum', memTalebe, '#/ev/s12', { act: async (p) => { await p.getByText('Bu dersi yapamıyorum').click(); await p.waitForTimeout(300); } });
 await shot('184-ev-koyu', memTalebe, '#/ev/s11', { dark: true });
 await shot('185-evsira-koyu', memSorumlu, '#/evsira/d4', { dark: true });
+// Zorunlu telefon, ad düzeltme, öneri kutusu (1 Aralık gece)
+await shot('190-katil-adtel', { ...memTalebe, status: 'none', full_name: 'AHMET demir' }, '', { act: async (p) => { await p.fill('#kod', '482915'); await p.click('text=Devam'); await p.waitForTimeout(300); await p.fill('#ad', 'AHMET   demir'); await p.fill('#tel', '5551234567'); await p.click('#tel'); await p.click('.lbl >> nth=0'); await p.waitForTimeout(200); } });
+await shot('191-katil-hata', { ...memTalebe, status: 'none', full_name: 'ahmet' }, '', { act: async (p) => { await p.fill('#kod', '482915'); await p.click('text=Devam'); await p.waitForTimeout(300); await p.fill('#ad', 'ahmet'); await p.fill('#tel', '12345'); await p.click('text=Katılım isteği gönder'); await p.waitForTimeout(200); } });
+await shot('192-tamamla', { ...memTalebe, phone: null, full_name: 'TALHA' }, '#/');
+await shot('193-kurulum-tel', { ...memTalebe, status: 'none' }, '#/kurulum');
+await shot('194-profil-tel', { ...memTalebe, phone: '05551230001' }, '#/profil', { act: async (p) => { await p.locator('#pad').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); } });
+await shot('195-oneri', memTalebe, '#/oneri', { full: true });
+await shot('196-oneri-sorun', memTalebe, '#/oneri', { act: async (p) => { await p.getByRole('button', { name: 'Sorun' }).click(); await p.waitForTimeout(150); } });
+await shot('197-oneri-yonetim', memBaskan, '#/y/oneriler', { mode: 'yonetim', full: true });
+await shot('198-oneri-cevap', memBaskan, '#/y/oneriler', { mode: 'yonetim', act: async (p) => { await p.locator('.oneri-k').first().click(); await p.waitForTimeout(300); } });
+await shot('199-panel-oneri', memBaskan, '#/y', { mode: 'yonetim' });
+await shot('200-oneri-koyu', memTalebe, '#/oneri', { dark: true });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
 console.log(errors.length ? 'HATALAR:\n' + errors.join('\n') : 'Hata yok');

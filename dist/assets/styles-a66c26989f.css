@@ -1224,3 +1224,24 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .chips.gunler { flex-wrap: nowrap; gap: 4px; }
 .chips.gunler .chip { flex: 1; min-width: 0; padding: 0 2px; justify-content: center; }
 .center { text-align: center; }
+
+/* Öneri kutusu (1 Aralık gece) */
+.tur-sec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tur-sec .choice { min-height: 44px; font-size: .875rem; padding: 0 6px; }
+.pill.on-oneri { background: var(--gold-l); color: var(--gold-t); }
+.pill.on-sorun { background: #F6E0DC; color: #7A2A1C; }
+.pill.on-tesekkur { background: var(--green-l); color: var(--text); }
+[data-theme="dark"] .pill.on-sorun { background: #4A2620; color: #F3C9BF; }
+.pill svg { vertical-align: -2px; }
+.pill.dr-yeni { background: var(--gold); color: #3D2A05; }
+.pill.dr-okundu { background: var(--line); color: var(--text); }
+.pill.dr-planlandi { background: var(--gold-l); color: var(--gold-t); }
+.pill.dr-yapildi { background: var(--btn); color: #fff; }
+.pill.dr-olmayacak { background: var(--line2); color: var(--muted); }
+.oneri-k { text-align: left; width: 100%; color: var(--text); }
+.oneri-k.tikla { border: 1px solid var(--line); }
+.oneri-k.yeni { border-color: color-mix(in srgb, var(--gold) 70%, transparent); }
+.oneri-m { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.oneri-m.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.oneri-c { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: var(--green-l); font-size: .875rem; }
+.oneri-c svg { flex: none; margin-top: 3px; color: var(--green); }
