@@ -1,6 +1,6 @@
 @font-face { font-family: 'Scheherazade New'; src: url('../fonts/ScheherazadeNew-Regular.woff') format('woff'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+25CC; }
 :root {
-  --nav-h: 60px;
+  --nav-h: 56px;
   --bg: #F4F4EE; --card: #FFFFFF; --text: #14231C; --muted: #55635B; --line: #E3E8E2; --line2: #EEF1EC;
   --green: #1E6A4E; --green-d: #164E3A; --green-l: #DCEEE3; --btn: #1E6A4E;
   --gold: #E3B04B; --gold-l: #F7EBCF; --gold-t: #3D2A05; --gold-t2: #7A5410;
@@ -20,7 +20,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+html { font-size: 15px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.45; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -962,3 +962,52 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .rp-cal-c.kismi { color: var(--text); }
 .rp-cal-c.bugun { box-shadow: inset 0 0 0 1px var(--text); border: 1px dashed var(--text); }
 .rp-cal-c.once { opacity: .35; }
+
+/* ---------- Sıkı düzen (1 Aralık akşam, grup yöneticisi istedi): küçük yazı ve simge, az boşluk ----------
+   Taban yazı 15px (html + ui.tsx applyLook), simgeler bir kademe küçük (tsx), --nav-h 56px (dosya başında).
+   Dokunma alanları en az 36-40px kalır. :root değişkenlerini burada yeniden tanımlama. */
+.main { padding: 12px 14px calc(var(--nav-h) + 26px + env(safe-area-inset-bottom)); }
+.page { gap: 10px; }
+.stack { gap: 8px; }
+.stack-s { gap: 5px; }
+.list { gap: 6px; }
+.grid2 { gap: 8px; }
+.grid3 { gap: 6px; }
+.card { padding: 12px; border-radius: 20px; }
+.hdr { min-height: 42px; gap: 8px; }
+.hello { gap: 8px; }
+.btn { min-height: 42px; padding: 0 14px; border-radius: 13px; gap: 6px; }
+.btn-lg { min-height: 48px; }
+.btn.sm { min-height: 36px; padding: 0 10px; }
+.link { min-height: 40px; padding: 8px 4px; }
+.link-row { min-height: 40px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 20px; }
+.bell .badge { min-width: 18px; height: 18px; font-size: .6875rem; top: -3px; right: -3px; }
+.inp { min-height: 44px; padding: 9px 12px; border-radius: 13px; }
+.check { min-height: 40px; }
+.check input { width: 20px; height: 20px; }
+.seg { padding: 3px; }
+.seg button { min-height: 36px; }
+.chip { min-height: 36px; padding: 0 12px; }
+.stepper button { width: 40px; height: 40px; }
+.okbox, .infobox, .warnbox { padding: 10px 12px; gap: 8px; }
+.row-card { min-height: 56px; gap: 10px; }
+.row-ic { width: 36px; height: 36px; }
+.band { padding: 10px 12px; min-height: 46px; border-radius: 16px; gap: 8px; }
+.chip-note { padding: 5px 10px; }
+.quote { padding: 10px 16px 12px; }
+.quote p { font-size: 1.0625rem; }
+.hero { padding: 16px; }
+.hero.mihrab { padding: 24px 16px 14px; gap: 8px; }
+.hero.mihrab .ring-in b { font-size: 2.35rem; }
+.hero-acts .btn-gold { min-height: 42px; padding: 0 16px; }
+.hero-acts .quick-add button { min-height: 42px; min-width: 42px; }
+.tile-num { font-size: 1.25rem; }
+.sheet { padding: 8px 14px calc(16px + env(safe-area-inset-bottom)); }
+.sheet-h { margin-bottom: 8px; }
+.tab { min-height: 44px; }
+.tab svg { width: 19px; height: 19px; }
+.fab { width: 50px; height: 50px; margin-top: -20px; }
+.fab svg { width: 20px; height: 20px; }
+.bahce-card { padding: 8px 12px 8px 8px; gap: 10px; border-radius: 40px 40px 20px 20px; }
+.rp-ic { width: 38px; height: 38px; }

@@ -60,30 +60,30 @@ export function EvDersi({ id }: { id: string }) {
 
       {e.has_place && (
         <section className="card stack">
-          <div className="row-between"><h2 className="h2"><LuMapPin size={16} /> Adres</h2>
+          <div className="row-between"><h2 className="h2"><LuMapPin size={15} /> Adres</h2>
             {e.can_place && p && <button className="link" onClick={() => setSheet('place')}><LuPencil size={14} /> Düzenle</button>}</div>
           {e.place_hidden ? <p className="muted small">Ders geçtiği için adres gizlendi.</p> : p ? (<>
             {p.address && <p className="addr">{p.address}</p>}
             {p.detail && <p className="addr-d">{p.detail}</p>}
             {p.lat != null && <span className="ok-t small"><LuLocateFixed size={13} /> Haritada kesin konum eklendi</span>}
             <div className="grid2 duo">
-              <a className="btn" href={navLink(p)} target="_blank" rel="noreferrer"><LuNavigation size={16} /> Yol tarifi</a>
-              <button className="btn btn-ghost" onClick={async () => { const t = [p.address, p.detail].filter(Boolean).join(' · ') || mapShareLink(p); try { await navigator.clipboard.writeText(t); toast({ text: 'Adres kopyalandı' }); } catch { toast({ text: t }); } }}><LuCopy size={16} /> Kopyala</button>
+              <a className="btn" href={navLink(p)} target="_blank" rel="noreferrer"><LuNavigation size={15} /> Yol tarifi</a>
+              <button className="btn btn-ghost" onClick={async () => { const t = [p.address, p.detail].filter(Boolean).join(' · ') || mapShareLink(p); try { await navigator.clipboard.writeText(t); toast({ text: 'Adres kopyalandı' }); } catch { toast({ text: t }); } }}><LuCopy size={15} /> Kopyala</button>
             </div>
           </>) : e.can_place ? (
-            <button className="btn btn-gold" onClick={() => setSheet('place')}><LuHouse size={18} /> Adresini ekle</button>
+            <button className="btn btn-gold" onClick={() => setSheet('place')}><LuHouse size={16} /> Adresini ekle</button>
           ) : <p className="muted small">Ev sahibi adresi henüz eklemedi.</p>}
           {!e.is_host && !e.can_manage && e.host_phone && !past && (
             <div className="grid2 duo">
-              <a className="btn btn-ghost" href={`tel:${e.host_phone}`}><LuPhone size={16} /> Ev sahibini ara</a>
-              <a className="btn btn-ghost" href={waLink(e.host_phone, `Selamün aleyküm ${first(e.host)} kardeşim, ${longDate(e.date)} ev dersi için yazıyorum.`)} target="_blank" rel="noreferrer"><LuMessageCircle size={16} /> Yaz</a>
+              <a className="btn btn-ghost" href={`tel:${e.host_phone}`}><LuPhone size={15} /> Ev sahibini ara</a>
+              <a className="btn btn-ghost" href={waLink(e.host_phone, `Selamün aleyküm ${first(e.host)} kardeşim, ${longDate(e.date)} ev dersi için yazıyorum.`)} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Yaz</a>
             </div>
           )}
         </section>
       )}
 
       <section className="card stack">
-        <div className="row-between"><h2 className="h2"><LuClock size={16} /> Akış</h2>
+        <div className="row-between"><h2 className="h2"><LuClock size={15} /> Akış</h2>
           {e.can_manage && <button className="link" onClick={() => setSheet('program')}><LuPencil size={14} /> Düzenle</button>}</div>
         <Timeline start={e.start} items={e.program} />
         {e.can_manage && !past && (
@@ -99,7 +99,7 @@ export function EvDersi({ id }: { id: string }) {
 
       {e.has_rsvp && (
         <section className="card stack">
-          <h2 className="h2"><LuUsers size={16} /> Katılım</h2>
+          <h2 className="h2"><LuUsers size={15} /> Katılım</h2>
           <div className="stats3">
             <div><b>{total}</b><span>toplam kişi</span></div>
             <div><b>{r.coming}</b><span>kardeş</span></div>
@@ -107,7 +107,7 @@ export function EvDersi({ id }: { id: string }) {
           </div>
           <span className="muted small">{r.not_coming} gelemiyor · {r.silent} cevap vermedi{e.rsvp_deadline ? ` · son bildirim ${e.rsvp_deadline}` : ''}</span>
           {(e.is_host || e.can_manage) && !past && r.silent > 0 && (
-            <button className="btn btn-ghost" onClick={async () => { try { const n = await db.dutyRemindRsvp(e.id); toast({ text: `${n} kardeşe hatırlatma gönderildi.` }); } catch (err: any) { toast({ text: err.message }); } }}><LuBellRing size={16} /> Cevap vermeyenlere hatırlat</button>
+            <button className="btn btn-ghost" onClick={async () => { try { const n = await db.dutyRemindRsvp(e.id); toast({ text: `${n} kardeşe hatırlatma gönderildi.` }); } catch (err: any) { toast({ text: err.message }); } }}><LuBellRing size={15} /> Cevap vermeyenlere hatırlat</button>
           )}
           {e.is_host && !past && <div className="okbox small"><span>Hazırlığını bu sayıya göre yapabilirsin. Bir gün önce akşam son sayı sana ayrıca bildirilir.</span></div>}
           {r.list.length > 0 && (
@@ -123,21 +123,21 @@ export function EvDersi({ id }: { id: string }) {
 
       {e.can_record && (
         <section className="card stack">
-          <h2 className="h2"><LuNotebookPen size={16} /> Ders sonu kaydı</h2>
+          <h2 className="h2"><LuNotebookPen size={15} /> Ders sonu kaydı</h2>
           {e.log ? (<>
             <span><b>{e.log.text || 'Okunan yer girilmedi'}</b>{e.log.finished ? ' · bölüm bitti' : ''}</span>
             <span className="muted small">{e.log.attendees.length} kardeş{e.log.guests ? ` + ${e.log.guests} misafir` : ''} katıldı{e.log.pages ? ` · gelenlere ${e.log.pages} sayfa “Derste” yazıldı` : ''}</span>
-            <button className="btn btn-ghost" onClick={() => setSheet('log')}><LuPencil size={16} /> Kaydı düzenle</button>
+            <button className="btn btn-ghost" onClick={() => setSheet('log')}><LuPencil size={15} /> Kaydı düzenle</button>
           </>) : (<>
             <span className="muted small">Nerede kaldınız, kimler geldi? Gelenlerin okuma kaydına “Derste” olarak eklenir.</span>
-            <button className="btn btn-gold" onClick={() => setSheet('log')}><LuListChecks size={18} /> Ders sonu kaydını gir</button>
+            <button className="btn btn-gold" onClick={() => setSheet('log')}><LuListChecks size={16} /> Ders sonu kaydını gir</button>
           </>)}
         </section>
       )}
 
       {e.queue?.length > 1 && (
         <section className="card stack-s">
-          <h2 className="h2"><LuHouse size={16} /> Ev sırası</h2>
+          <h2 className="h2"><LuHouse size={15} /> Ev sırası</h2>
           {e.queue.map((x: any) => (
             <div key={x.id} className={'att' + (x.mine ? ' mine' : '')}>
               <span className={'dot ' + (x.id === e.id ? 'kabul' : 'no')} aria-hidden="true" />
@@ -152,18 +152,18 @@ export function EvDersi({ id }: { id: string }) {
         <section className="card stack">
           <h2 className="h2">Cemaate haber ver</h2>
           <div className="stack-s">
-            <button className="btn" onClick={announce}><LuMegaphone size={16} /> Uygulamada cemaate duyur</button>
-            <button className="btn btn-ghost" onClick={async () => { const res = await shareText(shareMsg()); if (res === 'copied') toast({ text: 'Mesaj kopyalandı; WhatsApp grubuna yapıştırabilirsin.' }); }}><LuShare2 size={16} /> WhatsApp'a paylaş</button>
+            <button className="btn" onClick={announce}><LuMegaphone size={15} /> Uygulamada cemaate duyur</button>
+            <button className="btn btn-ghost" onClick={async () => { const res = await shareText(shareMsg()); if (res === 'copied') toast({ text: 'Mesaj kopyalandı; WhatsApp grubuna yapıştırabilirsin.' }); }}><LuShare2 size={15} /> WhatsApp'a paylaş</button>
           </div>
           {e.announced_at && <span className="muted small">Son duyuru: {fmtDate(e.announced_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
           {e.can_manage && !e.is_host && e.host_phone && (
-            <a className="btn btn-ghost" href={waLink(e.host_phone, `Selamün aleyküm ${first(e.host)} kardeşim. ${longDate(e.date)} ev dersi sende; şu an ${total} kişi geliyor. Adresini uygulamaya eklersen kardeşler yol tarifini oradan alır. Allah razı olsun.`)} target="_blank" rel="noreferrer"><LuMessageCircle size={16} /> Ev sahibine yaz</a>
+            <a className="btn btn-ghost" href={waLink(e.host_phone, `Selamün aleyküm ${first(e.host)} kardeşim. ${longDate(e.date)} ev dersi sende; şu an ${total} kişi geliyor. Adresini uygulamaya eklersen kardeşler yol tarifini oradan alır. Allah razı olsun.`)} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Ev sahibine yaz</a>
           )}
         </section>
       )}
 
       {e.is_host && !past && (
-        <button className="btn btn-ghost wide" onClick={() => setSheet('cancel')}><LuCalendarX size={16} /> Bu dersi yapamıyorum</button>
+        <button className="btn btn-ghost wide" onClick={() => setSheet('cancel')}><LuCalendarX size={15} /> Bu dersi yapamıyorum</button>
       )}
 
       <Sheet open={sheet === 'place'} onClose={() => setSheet(null)} title="Adres ve konum"><PlaceForm e={e} done={done} /></Sheet>
@@ -204,8 +204,8 @@ function Rsvp({ e, done }: { e: any; done: () => void }) {
     <section className="card stack">
       <div><h2 className="h2">Katılacak mısın?</h2>{e.rsvp_deadline && <span className="muted small">Son bildirim: ders günü {e.rsvp_deadline}</span>}</div>
       <div className="grid2">
-        <button className={'choice' + (st === 'geliyor' ? ' on' : '')} aria-pressed={st === 'geliyor'} onClick={() => setSt('geliyor')}><LuCheck size={18} /> Geliyorum</button>
-        <button className={'choice' + (st === 'gelmiyor' ? ' on no' : '')} aria-pressed={st === 'gelmiyor'} onClick={() => setSt('gelmiyor')}><LuX size={18} /> Gelemeyeceğim</button>
+        <button className={'choice' + (st === 'geliyor' ? ' on' : '')} aria-pressed={st === 'geliyor'} onClick={() => setSt('geliyor')}><LuCheck size={16} /> Geliyorum</button>
+        <button className={'choice' + (st === 'gelmiyor' ? ' on no' : '')} aria-pressed={st === 'gelmiyor'} onClick={() => setSt('gelmiyor')}><LuX size={16} /> Gelemeyeceğim</button>
       </div>
       {st === 'geliyor' && (<>
         <span className="lbl">Yanında kaç kişi gelecek?</span>
@@ -252,7 +252,7 @@ function PlaceForm({ e, done }: { e: any; done: () => void }) {
           <div className="row-gap"><a className="link" href={navLink({ lat, lng })} target="_blank" rel="noreferrer">Haritada gör</a><button className="link muted" onClick={() => { setLat(null); setLng(null); }}>Kaldır</button></div></div>
       ) : (
         <>
-          <button className="btn btn-ghost" disabled={locating} onClick={locate}><LuLocateFixed size={16} /> {locating ? 'Konum alınıyor…' : 'Şu an evdeyim, konumumu ekle'}</button>
+          <button className="btn btn-ghost" disabled={locating} onClick={locate}><LuLocateFixed size={15} /> {locating ? 'Konum alınıyor…' : 'Şu an evdeyim, konumumu ekle'}</button>
           <span className="muted small">Yazılı adres haritada bazen yanlış yere düşer; evdeyken konum eklersen yol tarifi kapıya kadar doğru olur.</span>
         </>
       )}
@@ -303,7 +303,7 @@ export function ProgramEditor({ start, list, setList }: { start: string; list: I
           <input className="inp" aria-label={`${i + 1}. adım`} maxLength={40} placeholder="Örnek: İkram" value={x.t} onChange={(ev) => set(i, 't', ev.target.value)} />
           <input className="inp min" aria-label={`${i + 1}. adım süresi (dakika)`} type="number" inputMode="numeric" min={1} max={300} value={x.m} onChange={(ev) => set(i, 'm', Number(ev.target.value))} />
           <span className="muted small">dk</span>
-          <button className="icon-btn sm" aria-label="Adımı sil" disabled={list.length === 1} onClick={() => setList(list.filter((_, j) => j !== i))}><LuTrash2 size={16} /></button>
+          <button className="icon-btn sm" aria-label="Adımı sil" disabled={list.length === 1} onClick={() => setList(list.filter((_, j) => j !== i))}><LuTrash2 size={15} /></button>
         </div>
       ))}
       {list.length < 12 && <button className="add-slot" onClick={() => setList([...list, { t: '', m: 15 }])}><LuPlus size={14} /> Akışa bölüm ekle</button>}

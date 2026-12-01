@@ -53,14 +53,14 @@ export function ThisWeek() {
         <button className="wk-row" onClick={() => go(`/hatim/${h.id}`)}>
           <i className="fi-bar" style={{ background: KC.hatim }} aria-hidden="true" />
           <span className="row-t"><b>{hc ? `Kur'an hatmi · ${hc.n}. cüz` : "Kur'an hatmi açıldı"}</b><span className="muted small">{hc ? `${hc.pages} / ${CUZ} sayfa · ${h.days_left} gün var` : `${h.free} cüz boşta; bir cüz al, birlikte bitirelim`}</span></span>
-          <LuChevronRight size={18} />
+          <LuChevronRight size={16} />
         </button>
       )}
       {items.map((it: any, i: number) => (
         <button key={i} className={'wk-row' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
           <i className="fi-bar" style={{ background: KC[it.kind] || 'var(--line)' }} aria-hidden="true" />
           <span className="row-t"><b>{shortWhen(it.date, f!.today)}{/^\d/.test(it.time) ? ' ' + it.time : ''} · {it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
-          {it.tag ? <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span> : <LuChevronRight size={18} />}
+          {it.tag ? <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span> : <LuChevronRight size={16} />}
         </button>
       ))}
     </section>
@@ -121,7 +121,7 @@ export function VakitCard({ y, now, onPanel, collapsible }: { y: Yer; now: Date;
     <span className="vk-ic-big" aria-hidden="true"><LuMoonStar size={collapsible && !open ? 22 : 30} /></span>
     <span className="vk-next-t"><span className="vk-cap">Sıradaki vakit</span><b>{KNAME[n.kind]} <span>{hm(n.at)}</span></b></span>
     <span className="vk-left" aria-label={`${l.text} kaldı`}>{l.h > 0 && <><b>{l.h}</b><small>sa</small></>}<b>{l.m}</b><small>dk</small></span>
-    {collapsible && <LuChevronDown size={22} className="vk-chev" aria-hidden="true" />}
+    {collapsible && <LuChevronDown size={20} className="vk-chev" aria-hidden="true" />}
   </>);
   return (
     <section className={'vk-hero' + (collapsible ? ' fold' : '') + (open ? ' open' : '')}>
@@ -131,8 +131,8 @@ export function VakitCard({ y, now, onPanel, collapsible }: { y: Yer; now: Date;
         <div className="vk-body-in">
           <div className="vk-line" />
           <div className="vk-loc">
-            <button className="vk-place" tabIndex={open ? 0 : -1} onClick={() => onPanel('ayar')}><LuMapPin size={18} /> <b>{y.label}</b>{y.mode === 'gps' && <small>konumun</small>}</button>
-            <button className="vk-gear" tabIndex={open ? 0 : -1} aria-label="Vakit ayarları" onClick={() => onPanel('ayar')}><LuSlidersHorizontal size={20} /></button>
+            <button className="vk-place" tabIndex={open ? 0 : -1} onClick={() => onPanel('ayar')}><LuMapPin size={16} /> <b>{y.label}</b>{y.mode === 'gps' && <small>konumun</small>}</button>
+            <button className="vk-gear" tabIndex={open ? 0 : -1} aria-label="Vakit ayarları" onClick={() => onPanel('ayar')}><LuSlidersHorizontal size={18} /></button>
           </div>
           <div className="vk-date"><span><LuCalendarDays size={15} /> {dText(today)}</span><span className="gold"><LuMoon size={14} /> {hijriText(today)}</span></div>
           <div className="vk-times" role="list">
@@ -142,10 +142,10 @@ export function VakitCard({ y, now, onPanel, collapsible }: { y: Yer; now: Date;
               </div>); })}
           </div>
           <div className="vk-acts">
-            <button tabIndex={open ? 0 : -1} onClick={() => go('/vakit/kible')}><LuCompass size={20} /> Kıble bul</button>
-            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('ozel')}><LuSparkle size={20} /> Özel vakitler</button>
-            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('imsakiye')}><LuCalendarDays size={20} /> İmsakiye</button>
-            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('dini')}><LuMoon size={20} /> Dinî günler</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => go('/vakit/kible')}><LuCompass size={18} /> Kıble bul</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('ozel')}><LuSparkle size={18} /> Özel vakitler</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('imsakiye')}><LuCalendarDays size={18} /> İmsakiye</button>
+            <button tabIndex={open ? 0 : -1} onClick={() => onPanel('dini')}><LuMoon size={18} /> Dinî günler</button>
           </div>
         </div>
       </div>
@@ -186,9 +186,9 @@ export function BahceCard({ todayPages, target, weekPages }: { todayPages: numbe
     : (n.st.next === 1 ? `Bugün hedefini tutarsan ${nextName} olacak.` : `Hedefini tuttuğun her gün büyür · ${nextName} olmasına ${n.st.next} gün.`);
   return (
     <button className={'bahce-card' + (n.met ? ' met' : '')} onClick={() => go('/bahce')} aria-label={`Bahçem: ${title}. ${text}`}>
-      <HayatAgaci stage={s} fruit={n.fruit} flowers={n.flowers} tone={n.met || dark ? 'dark' : 'light'} size={84} />
+      <HayatAgaci stage={s} fruit={n.fruit} flowers={n.flowers} tone={n.met || dark ? 'dark' : 'light'} size={74} />
       <span className="bahce-card-t"><span className="bahce-k">Bahçem</span><b>{title}</b><span>{text}</span></span>
-      <LuChevronRight size={18} />
+      <LuChevronRight size={16} />
     </button>
   );
 }

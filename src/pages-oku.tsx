@@ -99,16 +99,16 @@ export function OkuKitaplar() {
       <Header title="Kitaplık" sub="Risale-i Nur Külliyatı" onBack={() => back('/kulliyat')} />
       {ls && (
         <button className="card row-card" onClick={() => go(`/oku/${l!.b}/${l!.s}`)}>
-          <span className="row-ic gold"><LuBookOpen size={20} /></span>
+          <span className="row-ic gold"><LuBookOpen size={18} /></span>
           <span className="row-t"><span className="muted small">Kaldığın yerden devam et</span><b>{lb.name} · {ls.title}</b>{lf > 0.02 && <Progress pct={lf * 100} />}</span>
-          <LuChevronRight size={20} />
+          <LuChevronRight size={18} />
         </button>
       )}
       {nMarks > 0 && (
         <button className="card row-card" onClick={() => go('/oku/isaretler')}>
-          <span className="row-ic"><LuBookmark size={20} /></span>
+          <span className="row-ic"><LuBookmark size={18} /></span>
           <span className="row-t"><b>İşaretlerim</b><span className="muted small">{nMarks} işaret</span></span>
-          <LuChevronRight size={20} />
+          <LuChevronRight size={18} />
         </button>
       )}
       {rec.length > 0 && (<>
@@ -141,11 +141,11 @@ export function Isaretler() {
             const book = idx.books[m.b - 1], sec = book?.sections[m.s - 1];
             return (
               <div key={m.id} className="fi">
-                <span className="row-ic"><LuBookmark size={18} /></span>
+                <span className="row-ic"><LuBookmark size={16} /></span>
                 <button className="link-row grow" onClick={() => { sessionStorage.setItem('nt_oku_goto', JSON.stringify({ b: m.b, s: m.s, i: m.i })); go(`/oku/${m.b}/${m.s}`); }}>
                   <b>{m.name}</b><span className="muted small">{book?.name} · {sec?.title}</span>{m.ex && <span className="small ex">“{m.ex}…”</span>}
                 </button>
-                <button className="icon-btn sm" aria-label="İşareti sil" onClick={() => del(m.id)}><LuTrash2 size={16} /></button>
+                <button className="icon-btn sm" aria-label="İşareti sil" onClick={() => del(m.id)}><LuTrash2 size={15} /></button>
               </div>
             );
           })}
@@ -170,8 +170,8 @@ export function OkuKitap({ b }: { b: number }) {
     <div className="page">
       <Header title={book.name} sub={`${book.sections.length} bölüm · %${Math.round(bookProgress(book) * 100)} okundu`} onBack={() => back('/oku')} />
       <div className="row-gap">
-        <div className="search grow"><LuSearch size={18} /><input aria-label="Bölüm adı" placeholder="Bölüm adı" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <button className="btn btn-ghost nowrap" onClick={() => setFind(true)}><LuSearch size={16} /> Metinde ara</button>
+        <div className="search grow"><LuSearch size={16} /><input aria-label="Bölüm adı" placeholder="Bölüm adı" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <button className="btn btn-ghost nowrap" onClick={() => setFind(true)}><LuSearch size={15} /> Metinde ara</button>
       </div>
       <section className="card fi-list">
         {list.map((s: any) => {
@@ -180,7 +180,7 @@ export function OkuKitap({ b }: { b: number }) {
             <button key={s.n} className="fi" onClick={() => go(`/oku/${b}/${s.n}`)}>
               <span className={'cuz-n sm' + (f > 0.95 ? ' done' : '')}>{f > 0.95 ? <LuCheck size={14} /> : s.n}</span>
               <span className="row-t"><b>{s.title}</b><span className="muted small">yaklaşık {s.est} sayfa{f > 0.02 && f <= 0.95 ? ` · %${Math.round(f * 100)} okundu` : ''}</span>{f > 0.02 && f <= 0.95 && <Progress pct={f * 100} />}</span>
-              <LuChevronRight size={18} />
+              <LuChevronRight size={16} />
             </button>
           );
         })}
@@ -219,7 +219,7 @@ function BookSearch({ b, done, initial = '' }: { b: number; done: () => void; in
   return (
     <div className="stack">
       <div className="row-gap"><input className="inp" aria-label="Aranacak kelime" placeholder="Kelime ya da ifade" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()} />
-        <button className="btn" disabled={busy || q.trim().length < 2} onClick={run}><LuSearch size={16} /> Ara</button></div>
+        <button className="btn" disabled={busy || q.trim().length < 2} onClick={run}><LuSearch size={15} /> Ara</button></div>
       <span className="muted small">{book?.name} içinde arar; büyük/küçük harf ve şapka farkı gözetmez. İlk aramada bölümler indirilir, sonra internetsiz de aranır.</span>
       {res && <span className="small"><b>{total}</b> sonuç{busy ? ' · aranıyor…' : ''}</span>}
       {res && !busy && total === 0 && <p className="muted">Bulunamadı.</p>}
@@ -469,7 +469,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
       {topBar && <div className={'rd-top' + (bar ? '' : ' up')} aria-hidden="true"><span className="rd-top-t"><b>{book.name} · {secMeta.title}</b>{head && <span>{head}</span>}</span><i>%{pct}</i></div>}
       {err ? <Empty title="Açılamadı" text={err} /> : !sec ? <Loading /> : (
         <>
-          <article ref={art} className={'rd' + (pf.font === 'sade' ? ' sade' : '') + (own ? ' nosel' : '')} style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }} lang="tr"
+          <article ref={art} className={'rd' + (pf.font === 'sade' ? ' sade' : '') + (own ? ' nosel' : '')} style={{ fontSize: `${(pf.size * 16) / 15}rem`, lineHeight: LH[pf.lh] }} lang="tr"
             onClick={onTap} onPointerDown={pDown} onPointerMove={pMove} onPointerUp={pEnd} onPointerCancel={pEnd} onContextMenu={(e) => { if (own) e.preventDefault(); }}>
             {sec.b.map(([k, t], i) => k === 'sep' ? <hr key={i} className="rd-sep" data-i={i} />
               : k === 'ar' ? <p key={i} className="rd-ar" dir="rtl" lang="ar" data-i={i}>{t.split('\n').map((l, j) => <Fragment key={j}>{j > 0 && <br />}{l}</Fragment>)}</p>
@@ -484,8 +484,8 @@ export function Oku({ b, s }: { b: number; s: number }) {
             )}
           </article>
           <div className="rd-nav">
-            {prev ? <button className="btn btn-ghost" onClick={() => go(`/oku/${b}/${s - 1}`)}><LuChevronLeft size={16} /> {prev.title}</button> : <span />}
-            {next ? <button className="btn btn-ghost" onClick={() => go(`/oku/${b}/${s + 1}`)}>{next.title} <LuChevronRight size={16} /></button> : <span />}
+            {prev ? <button className="btn btn-ghost" onClick={() => go(`/oku/${b}/${s - 1}`)}><LuChevronLeft size={15} /> {prev.title}</button> : <span />}
+            {next ? <button className="btn btn-ghost" onClick={() => go(`/oku/${b}/${s + 1}`)}>{next.title} <LuChevronRight size={15} /></button> : <span />}
           </div>
           <p className="note center">{SOURCE}</p>
 
@@ -495,19 +495,19 @@ export function Oku({ b, s }: { b: number; s: number }) {
                 <div className="fn-box-h">{tip.w ? <b className="tip-word">{tip.w.word}{lfoldEq(tip.w.tapped, tip.w.word) ? '' : <span className="muted"> ← {tip.w.tapped}</span>}</b> : <b>Paragraf</b>}
                   {tip.w?.draft && tip.w.mean && <span className="badge taslak" title="Bu anlamı uygulama hazırladı; grup yöneticisi düzeltebilir">taslak</span>}
                   {isBaskan && tip.w && <button className="link" onClick={openFix}>{tip.w.mean ? 'Düzelt' : 'Anlam ekle'}</button>}
-                  <button className="icon-btn sm" aria-label="Kapat" onClick={() => setTip(null)}><LuX size={16} /></button></div>
+                  <button className="icon-btn sm" aria-label="Kapat" onClick={() => setTip(null)}><LuX size={15} /></button></div>
                 {tip.w && (tip.w.mean ? <div className="fn-box-t tip-mean">{tip.w.mean}</div> : tip.at && <div className="muted small tip-none">Bu kelime lügatte yok.</div>)}
                 {tip.at && (tip.at.i != null || tip.at.n != null) && (
                   <div className="tip-acts" role="toolbar" aria-label="Paragraf">
-                    <button onClick={() => copyAt(tip.at!)}><LuCopy size={18} /><span>Kopyala</span></button>
-                    <button onClick={() => shareAt(tip.at!)}><LuShare2 size={18} /><span>Paylaş</span></button>
-                    {tip.at.i != null && <button onClick={() => markHere(tip.at!)}><LuBookmarkPlus size={18} /><span>İşaretle</span></button>}
-                    {tip.w && <button onClick={() => findWord(tip.w!.tapped)}><LuSearch size={18} /><span>Ara</span></button>}
+                    <button onClick={() => copyAt(tip.at!)}><LuCopy size={16} /><span>Kopyala</span></button>
+                    <button onClick={() => shareAt(tip.at!)}><LuShare2 size={16} /><span>Paylaş</span></button>
+                    {tip.at.i != null && <button onClick={() => markHere(tip.at!)}><LuBookmarkPlus size={16} /><span>İşaretle</span></button>}
+                    {tip.w && <button onClick={() => findWord(tip.w!.tapped)}><LuSearch size={16} /><span>Ara</span></button>}
                   </div>
                 )}
               </>) : (<>
                 <div className="fn-box-h"><b>{tip.none ? 'Arapça ibare' : tip.list ? tip.list.map((a, i) => (i === 0 || a.s !== tip.list![i - 1].s ? `${a.name} ${a.a}` : String(a.a))).join(', ') : 'Meal'}</b>
-                  <button className="icon-btn sm" aria-label="Kapat" onClick={() => setTip(null)}><LuX size={16} /></button></div>
+                  <button className="icon-btn sm" aria-label="Kapat" onClick={() => setTip(null)}><LuX size={15} /></button></div>
                 <div className="fn-box-t">
                   {tip.none ? <p className="muted">Bu ibare Kur'an'da birebir bulunamadı; hadis, dua ya da Üstad'ın Arapça ifadesi olabilir. Türkçe izahı çoğu zaman hemen ardından gelir.</p>
                     : tip.err ? <p className="muted">{tip.err}</p>
@@ -525,7 +525,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
               <div className="fn-box" role="dialog" aria-label={`Hâşiye ${fn}`}>
                 <div className="fn-box-h"><b>Hâşiye *{fn}</b>
                   {long && <button className="link" onClick={() => setFnFull(true)}>Tam ekran</button>}
-                  <button className="icon-btn sm" aria-label="Hâşiyeyi kapat" onClick={() => setFn(null)}><LuX size={16} /></button></div>
+                  <button className="icon-btn sm" aria-label="Hâşiyeyi kapat" onClick={() => setFn(null)}><LuX size={15} /></button></div>
                 <div className="fn-box-t" data-n={at} onClick={(e) => { const a = (e.target as HTMLElement).closest<HTMLElement>('.rd-ari'); if (a) openMeal(a); }}>{item[1].split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
                 {ids.length > 1 && <div className="fn-box-n">
                   <button className="link" disabled={at <= 0} onClick={() => setFn(ids[at - 1])}><LuChevronLeft size={14} /> {at > 0 ? '*' + ids[at - 1] : ''}</button>
@@ -536,33 +536,33 @@ export function Oku({ b, s }: { b: number; s: number }) {
             );
           })() : searching ? (
             <div className="rd-bar rd-find">
-              <LuSearch size={18} className="muted" />
+              <LuSearch size={16} className="muted" />
               <input autoFocus={!q} aria-label="Bu bölümde ara" placeholder="Bu bölümde ara" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hits) setCur((cur + 1) % hits); }} />
               <span className="muted small nowrap">{fq ? `${hits ? cur + 1 : 0}/${hits}` : ''}</span>
-              <button className="icon-btn sm" aria-label="Önceki sonuç" disabled={!hits} onClick={() => setCur((cur - 1 + hits) % hits)}><LuChevronUp size={16} /></button>
-              <button className="icon-btn sm" aria-label="Sonraki sonuç" disabled={!hits} onClick={() => setCur((cur + 1) % hits)}><LuChevronDown size={16} /></button>
-              <button className="icon-btn sm" aria-label="Aramayı kapat" onClick={() => { setSearching(false); setQ(''); }}><LuX size={16} /></button>
+              <button className="icon-btn sm" aria-label="Önceki sonuç" disabled={!hits} onClick={() => setCur((cur - 1 + hits) % hits)}><LuChevronUp size={15} /></button>
+              <button className="icon-btn sm" aria-label="Sonraki sonuç" disabled={!hits} onClick={() => setCur((cur + 1) % hits)}><LuChevronDown size={15} /></button>
+              <button className="icon-btn sm" aria-label="Aramayı kapat" onClick={() => { setSearching(false); setQ(''); }}><LuX size={15} /></button>
             </div>
           ) : speed ? (
             <div className="rd-bar rd-auto">
               <span className="small"><b>Otomatik kaydırma</b> · hız {speed}/5</span>
               <div className="row-gap">
-                <button className="icon-btn sm" aria-label="Yavaşlat" disabled={speed <= 1} onClick={() => setSpeed(speed - 1)}><LuMinus size={16} /></button>
-                <button className="icon-btn sm" aria-label="Hızlandır" disabled={speed >= SPEEDS.length} onClick={() => setSpeed(speed + 1)}><LuPlus size={16} /></button>
-                <button className="btn sm" onClick={() => setSpeed(0)}><LuPause size={16} /> Durdur</button>
+                <button className="icon-btn sm" aria-label="Yavaşlat" disabled={speed <= 1} onClick={() => setSpeed(speed - 1)}><LuMinus size={15} /></button>
+                <button className="icon-btn sm" aria-label="Hızlandır" disabled={speed >= SPEEDS.length} onClick={() => setSpeed(speed + 1)}><LuPlus size={15} /></button>
+                <button className="btn sm" onClick={() => setSpeed(0)}><LuPause size={15} /> Durdur</button>
               </div>
             </div>
           ) : (
             <div className={'rd-bar' + (bar ? '' : ' hide')}>
               <div className="prog"><div style={{ width: `${pct}%` }} /></div>
               <div className="rd-tools" role="toolbar" aria-label="Okuma araçları">
-                <button onClick={() => setPanel('fihrist')}><LuListTree size={20} /><span>Fihrist</span></button>
-                <button onClick={() => setSearching(true)}><LuSearch size={20} /><span>Ara</span></button>
-                <button onClick={openMark}><LuBookmarkPlus size={20} /><span>İşaret</span></button>
-                <button onClick={() => setPanel('gorunum')}><LuALargeSmall size={20} /><span>Görünüm</span></button>
-                <button onClick={() => setSpeed(2)}><LuChevronsDown size={20} /><span>Kaydır</span></button>
-                <button onClick={share}><LuShare2 size={20} /><span>Paylaş</span></button>
-                <button className="save" onClick={openSave}><LuCheck size={20} /><span>Okudum</span></button>
+                <button onClick={() => setPanel('fihrist')}><LuListTree size={18} /><span>Fihrist</span></button>
+                <button onClick={() => setSearching(true)}><LuSearch size={18} /><span>Ara</span></button>
+                <button onClick={openMark}><LuBookmarkPlus size={18} /><span>İşaret</span></button>
+                <button onClick={() => setPanel('gorunum')}><LuALargeSmall size={18} /><span>Görünüm</span></button>
+                <button onClick={() => setSpeed(2)}><LuChevronsDown size={18} /><span>Kaydır</span></button>
+                <button onClick={share}><LuShare2 size={18} /><span>Paylaş</span></button>
+                <button className="save" onClick={openSave}><LuCheck size={18} /><span>Okudum</span></button>
               </div>
             </div>
           )}
@@ -581,11 +581,11 @@ export function Oku({ b, s }: { b: number; s: number }) {
             <span className="lbl">Bu bölümdeki işaretlerin</span>
             <div className="toc">{here.map((m) => <button key={m.id} className="toc-i h2" onClick={() => jump(m.i)}><span><LuBookmark size={14} className="inl" /> {m.name}</span></button>)}</div>
           </>)}
-          <button className="btn btn-ghost" onClick={() => setPanel('kitapta')}><LuSearch size={16} /> {book.name} içinde ara</button>
+          <button className="btn btn-ghost" onClick={() => setPanel('kitapta')}><LuSearch size={15} /> {book.name} içinde ara</button>
         </div>
       </Sheet>
       <Sheet open={!!fn && fnFull} onClose={() => setFnFull(false)} title={`Hâşiye *${fn || ''}`}>
-        <div className="rd fn-full" style={{ fontSize: `${pf.size}rem`, lineHeight: LH[pf.lh] }}>{(sec?.n.find(([n]) => n === fn)?.[1] || '').split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
+        <div className="rd fn-full" style={{ fontSize: `${(pf.size * 16) / 15}rem`, lineHeight: LH[pf.lh] }}>{(sec?.n.find(([n]) => n === fn)?.[1] || '').split('\n').map((l, j) => <p key={j}><Rich t={l} q={fq} onNote={note} act={fn} /></p>)}</div>
       </Sheet>
       <Sheet open={panel === 'kitapta'} onClose={() => setPanel(null)} title={`${book.name} içinde ara`}><BookSearch b={b} done={() => setPanel(null)} initial={q} /></Sheet>
       <Sheet open={panel === 'isaret'} onClose={() => setPanel(null)} title="İşaret ekle">
@@ -593,7 +593,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
           <label className="lbl" htmlFor="isn">İşaretin adı</label>
           <input id="isn" className="inp" maxLength={80} value={mName} onChange={(e) => setMName(e.target.value)} />
           <span className="muted small">Ekranda gördüğün yer işaretlenir. İşaretlerin Kitaplık › İşaretlerim'de durur (bu telefonda).</span>
-          <button className="btn btn-lg" onClick={saveMark}><LuBookmarkPlus size={18} /> İşaretle</button>
+          <button className="btn btn-lg" onClick={saveMark}><LuBookmarkPlus size={16} /> İşaretle</button>
         </div>
       </Sheet>
       <Sheet open={panel === 'gorunum'} onClose={() => setPanel(null)} title="Görünüm">
@@ -603,9 +603,9 @@ export function Oku({ b, s }: { b: number; s: number }) {
             {([['uygulama', 'Uygulama'], ['sepya', 'Sepya'], ['gece', 'Gece']] as const).map(([k, l]) => <button key={k} className={'z-' + k + (pf.zemin === k ? ' on' : '')} aria-pressed={pf.zemin === k} onClick={() => setP({ zemin: k })}><span>Aa</span>{l}</button>)}
           </div>
           <span className="lbl">Yazı boyutu</span>
-          <div className="row-gap"><button className="icon-btn" aria-label="Yazıyı küçült" onClick={() => setP({ size: Math.max(0.85, Math.round((pf.size - 0.08) * 100) / 100) })}><LuMinus size={18} /></button>
+          <div className="row-gap"><button className="icon-btn" aria-label="Yazıyı küçült" onClick={() => setP({ size: Math.max(0.85, Math.round((pf.size - 0.08) * 100) / 100) })}><LuMinus size={16} /></button>
             <span className="grow center"><b>%{Math.round(pf.size * 100)}</b></span>
-            <button className="icon-btn" aria-label="Yazıyı büyüt" onClick={() => setP({ size: Math.min(1.7, Math.round((pf.size + 0.08) * 100) / 100) })}><LuPlus size={18} /></button></div>
+            <button className="icon-btn" aria-label="Yazıyı büyüt" onClick={() => setP({ size: Math.min(1.7, Math.round((pf.size + 0.08) * 100) / 100) })}><LuPlus size={16} /></button></div>
           <span className="lbl">Satır aralığı</span>
           <Seg label="Satır aralığı" items={[['dar', 'Dar'], ['normal', 'Normal'], ['genis', 'Geniş']]} value={pf.lh} set={(v) => setP({ lh: v })} />
           <span className="lbl">Yazı tipi</span>
@@ -623,7 +623,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
           <label className="lbl" htmlFor="lgt">Anlamı</label>
           <textarea id="lgt" className="inp" rows={3} maxLength={300} value={fixText} onChange={(e) => setFixText(e.target.value)} />
           <span className="muted small">Kaydettiğin anlam vakfındaki herkesin okuma ekranında görünür ve "taslak" etiketi kalkar.</span>
-          <button className="btn btn-lg" disabled={fixBusy || !fixText.trim()} onClick={() => doFix(fixText)}><LuCheck size={18} /> Kaydet</button>
+          <button className="btn btn-lg" disabled={fixBusy || !fixText.trim()} onClick={() => doFix(fixText)}><LuCheck size={16} /> Kaydet</button>
           {tip?.k === 'w' && tip.w?.fixed && <button className="btn btn-ghost" disabled={fixBusy} onClick={() => doFix('')}>Taslak anlama dön</button>}
         </div>
       </Sheet>
@@ -633,7 +633,7 @@ export function Oku({ b, s }: { b: number; s: number }) {
           <span className="lbl">Bugün okuduğun sayfa</span>
           <Stepper value={pages} set={setPages} unit="sayfa" max={300} />
           <span className="muted small">Kaydırdığın kısma göre tahmin edildi; istersen değiştir.</span>
-          <button className="btn btn-lg" onClick={doSave}><LuCheck size={18} /> Kaydet</button>
+          <button className="btn btn-lg" onClick={doSave}><LuCheck size={16} /> Kaydet</button>
         </div>
       </Sheet>
     </div>

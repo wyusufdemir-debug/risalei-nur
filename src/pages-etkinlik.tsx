@@ -32,14 +32,14 @@ export function Etkinlikler() {
   return (
     <div className="page">
       <Header title="Etkinlikler" sub="Kamp, gezi ve okuma programları" onBack={() => back('/program')}
-        right={isBaskan ? <button className="btn sm" onClick={() => go('/y/etkinlik/yeni')}><LuPlus size={16} /> Etkinlik</button> : undefined} />
+        right={isBaskan ? <button className="btn sm" onClick={() => go('/y/etkinlik/yeni')}><LuPlus size={15} /> Etkinlik</button> : undefined} />
       {polls.map((p: any) => (
-        <button key={p.id} className="band gold" onClick={() => go(`/anket/${p.id}`)}><LuVote size={18} />
-          <span>Anket: {p.title}<small className="band-sub">{short(p.deadline)} gününe kadar · {p.voted ? 'oy verdin' : 'henüz oy vermedin'}</small></span><LuChevronRight size={18} /></button>
+        <button key={p.id} className="band gold" onClick={() => go(`/anket/${p.id}`)}><LuVote size={16} />
+          <span>Anket: {p.title}<small className="band-sub">{short(p.deadline)} gününe kadar · {p.voted ? 'oy verdin' : 'henüz oy vermedin'}</small></span><LuChevronRight size={16} /></button>
       ))}
       {up.length === 0 && past.length === 0 ? (
         <Empty title="Şu an etkinlik yok" text={isBaskan ? 'Kamp, gezi ya da okuma programı aç; kayıt, kontenjan ve ulaşım burada takip edilir.' : 'Yeni etkinlik açıldığında burada görünür ve gelen kutuna haber gelir.'}
-          action={isBaskan ? <div className="row-gap"><button className="btn" onClick={() => go('/y/etkinlik/yeni')}><LuPlus size={16} /> Etkinlik oluştur</button><button className="btn btn-ghost" onClick={() => go('/y/anket/yeni')}>Anket aç</button></div> : undefined} />
+          action={isBaskan ? <div className="row-gap"><button className="btn" onClick={() => go('/y/etkinlik/yeni')}><LuPlus size={15} /> Etkinlik oluştur</button><button className="btn btn-ghost" onClick={() => go('/y/anket/yeni')}>Anket aç</button></div> : undefined} />
       ) : null}
       {up.map((e: any) => (
         <button key={e.id} className="card ev-card" onClick={() => go(`/etkinlik/${e.id}`)}>
@@ -85,7 +85,7 @@ function Live({ e }: { e: any }) {
       {next && <span className="small">Sıradaki · {next.from} {next.t}</span>}
       {e.my_duty && <div className="live-box"><span className="small">Bugünkü vazifen</span><b>{e.my_duty}</b></div>}
       {e.goal_pages ? (<div className="live-box"><span className="small">Ortak hedef · %{pct}</span><b>{fmtNum(e.goal_done)} / {fmtNum(e.goal_pages)} sayfa · senin katkın {fmtNum(e.my_pages)}</b></div>) : null}
-      <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={18} /> Okuma ekle</button>
+      <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={16} /> Okuma ekle</button>
     </section>
   );
 }
@@ -97,7 +97,7 @@ function Days({ e }: { e: any }) {
   if (!days.some((x: any) => x?.items?.length)) return null;
   return (
     <section className="card stack">
-      <h2 className="h2"><LuClock size={16} /> Program akışı</h2>
+      <h2 className="h2"><LuClock size={15} /> Program akışı</h2>
       {n > 1 && <div className="chips scroll">{Array.from({ length: n }, (_, i) => <button key={i} className={'chip' + (d === i ? ' on' : '')} onClick={() => setD(i)}>{i + 1}. gün · {fmtDate(addDays(e.start, i), { weekday: 'short', day: 'numeric' })}</button>)}</div>}
       <Timeline start={days[d]?.start || null} items={days[d]?.items || []} />
     </section>
@@ -118,7 +118,7 @@ export function EtkinlikDetay({ id }: { id: string }) {
   return (
     <div className="page">
       <Header title={e.title} sub={`${e.when}`} onBack={() => back('/etkinlik')}
-        right={e.can_manage ? <button className="icon-btn" aria-label="Etkinlik yönetimi" onClick={() => go(`/y/etkinlik/${e.id}`)}><LuPencil size={18} /></button> : undefined} />
+        right={e.can_manage ? <button className="icon-btn" aria-label="Etkinlik yönetimi" onClick={() => go(`/y/etkinlik/${e.id}`)}><LuPencil size={16} /></button> : undefined} />
       {e.status === 'iptal' && <div className="warnbox"><b>Bu etkinlik iptal edildi.</b></div>}
       {e.status === 'taslak' && <div className="infobox"><span>Taslak: kardeşler henüz görmüyor. Yönetim ekranından yayınlayabilirsin.</span></div>}
       {e.phase === 'simdi' && m?.status === 'kayitli' ? <Live e={e} /> : (
@@ -136,11 +136,11 @@ export function EtkinlikDetay({ id }: { id: string }) {
         {e.cars && m?.status === 'kayitli' ? <div className="card mini"><b className="ell">{m.transport === 'aracim' ? (m.passengers?.length || 0) + ' yolcu' : m.driver || '—'}</b><span>{m.transport === 'aracim' ? 'aracında' : 'aracın'}</span></div>
           : <div className="card mini"><b>{e.counts.belki}</b><span>belki</span></div>}
       </div>
-      {e.cars && m?.transport === 'aracim' && m.passengers?.length > 0 && <div className="okbox small"><LuCar size={16} /><span>Aracında: {m.passengers.join(', ')}{e.depart ? ` · kalkış ${e.depart}` : ''}</span></div>}
-      {e.cars && m?.transport === 'lazim' && <div className={m.driver ? 'okbox small' : 'infobox'}><LuCar size={16} /><span>{m.driver ? `${m.driver} kardeşimizin aracına eşleştin${e.depart ? ' · kalkış ' + e.depart : ''}.` : 'Araç eşleştirmesi yapılınca haber vereceğiz.'}</span></div>}
+      {e.cars && m?.transport === 'aracim' && m.passengers?.length > 0 && <div className="okbox small"><LuCar size={15} /><span>Aracında: {m.passengers.join(', ')}{e.depart ? ` · kalkış ${e.depart}` : ''}</span></div>}
+      {e.cars && m?.transport === 'lazim' && <div className={m.driver ? 'okbox small' : 'infobox'}><LuCar size={15} /><span>{m.driver ? `${m.driver} kardeşimizin aracına eşleştin${e.depart ? ' · kalkış ' + e.depart : ''}.` : 'Araç eşleştirmesi yapılınca haber vereceğiz.'}</span></div>}
       {e.goal_title && (
         <section className="card stack-s">
-          <div className="row-between"><h2 className="h2"><LuTarget size={16} /> Ortak okuma hedefi</h2>{e.phase === 'once' && <span className="muted small">etkinlikte başlar</span>}</div>
+          <div className="row-between"><h2 className="h2"><LuTarget size={15} /> Ortak okuma hedefi</h2>{e.phase === 'once' && <span className="muted small">etkinlikte başlar</span>}</div>
           <span>{e.goal_title}{e.goal_pages ? ` · toplam ${fmtNum(e.goal_pages)} sayfa` : ''}</span>
           {e.goal_pages && e.phase !== 'once' ? (<><Progress pct={(e.goal_done / e.goal_pages) * 100} /><span className="muted small">{fmtNum(e.goal_done)} / {fmtNum(e.goal_pages)} sayfa{e.my_pages ? ` · senin katkın ${fmtNum(e.my_pages)}` : ''}</span></>) : null}
         </section>
@@ -217,7 +217,7 @@ function RegForm({ e, done }: { e: any; done: () => void }) {
 function Stars({ value, set, label }: { value: number; set: (n: number) => void; label: string }) {
   return (
     <div className="row-between"><span>{label}</span>
-      <span className="stars" role="radiogroup" aria-label={label}>{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`${n} yıldız`} aria-pressed={value >= n} className={value >= n ? 'on' : ''} onClick={() => set(n)}><LuStar size={22} /></button>)}</span>
+      <span className="stars" role="radiogroup" aria-label={label}>{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`${n} yıldız`} aria-pressed={value >= n} className={value >= n ? 'on' : ''} onClick={() => set(n)}><LuStar size={20} /></button>)}</span>
     </div>
   );
 }
@@ -255,7 +255,7 @@ export function Anket({ id }: { id: string }) {
   return (
     <div className="page">
       <Header title={o.title} sub={`${fmtDate(o.deadline, { day: 'numeric', month: 'long' })} gününe kadar${o.by ? ' · ' + o.by + ' sordu' : ''}`} onBack={() => back('/etkinlik')} />
-      {o.event_id && <button className="band" onClick={() => go(`/etkinlik/${o.event_id}`)}><LuTent size={18} /><span>Etkinlik kesinleşti; kaydını yap</span><LuChevronRight size={18} /></button>}
+      {o.event_id && <button className="band" onClick={() => go(`/etkinlik/${o.event_id}`)}><LuTent size={16} /><span>Etkinlik kesinleşti; kaydını yap</span><LuChevronRight size={16} /></button>}
       {o.is_member && o.questions.map((qq: any, qi: number) => (
         <section key={qi} className="card stack-s">
           <b>{qi + 1}. {qq.q}</b><span className="muted small">{qq.multi ? 'Birden fazla seçebilirsin' : 'Bir tane seç'}</span>
@@ -285,8 +285,8 @@ export function Anket({ id }: { id: string }) {
           })}
           {r.texts.length > 0 && (<><b>Öneriler ({r.texts.length})</b>{r.texts.slice(0, 8).map((t: string, i: number) => <span key={i} className="muted small">“{t}”</span>)}</>)}
           <div className="stack-s">
-            {o.open && r.votes < r.members && <button className="btn btn-ghost" onClick={async () => { try { const n = await db.pollRemind(o.id); toast({ text: `${n} kardeşe hatırlatıldı.` }); } catch (x: any) { toast({ text: x.message }); } }}><LuBellRing size={16} /> Oy vermeyenlere hatırlat</button>}
-            {!o.event_id && <button className="btn" onClick={() => go(`/y/etkinlik/yeni/anket/${o.id}`)}><LuSparkles size={16} /> Kesinleştir ve etkinliği oluştur</button>}
+            {o.open && r.votes < r.members && <button className="btn btn-ghost" onClick={async () => { try { const n = await db.pollRemind(o.id); toast({ text: `${n} kardeşe hatırlatıldı.` }); } catch (x: any) { toast({ text: x.message }); } }}><LuBellRing size={15} /> Oy vermeyenlere hatırlat</button>}
+            {!o.event_id && <button className="btn" onClick={() => go(`/y/etkinlik/yeni/anket/${o.id}`)}><LuSparkles size={15} /> Kesinleştir ve etkinliği oluştur</button>}
             {o.open && <button className="btn btn-ghost" onClick={async () => { if (!confirm('Anket kapatılsın mı?')) return; await db.pollClose(o.id).catch(() => {}); q.reload(); }}>Anketi kapat</button>}
           </div>
         </section>
@@ -323,23 +323,23 @@ export function AnketForm() {
       </section>
       {qs.map((x, i) => (
         <section key={i} className="card stack-s">
-          <div className="row-between"><span className="lbl">{i + 1}. soru</span>{qs.length > 1 && <button className="icon-btn sm" aria-label="Soruyu sil" onClick={() => setQs(qs.filter((_, j) => j !== i))}><LuTrash2 size={16} /></button>}</div>
+          <div className="row-between"><span className="lbl">{i + 1}. soru</span>{qs.length > 1 && <button className="icon-btn sm" aria-label="Soruyu sil" onClick={() => setQs(qs.filter((_, j) => j !== i))}><LuTrash2 size={15} /></button>}</div>
           <input className="inp" maxLength={120} aria-label={`${i + 1}. soru`} value={x.q} onChange={(ev) => setQ(i, { q: ev.target.value })} />
           <Seg label="Seçim türü" items={[['1', 'Bir tane seçilir'], ['n', 'Birden fazla']]} value={x.multi ? 'n' : '1'} set={(v) => setQ(i, { multi: v === 'n' })} />
           {x.options.map((op, oi) => (
             <div key={oi} className="row-gap"><input className="inp" maxLength={80} aria-label={`${oi + 1}. seçenek`} placeholder={`${oi + 1}. seçenek`} value={op} onChange={(ev) => setQ(i, { options: x.options.map((y, k) => (k === oi ? ev.target.value : y)) })} />
-              {x.options.length > 2 && <button className="icon-btn sm" aria-label="Seçeneği sil" onClick={() => setQ(i, { options: x.options.filter((_, k) => k !== oi) })}><LuX size={16} /></button>}</div>
+              {x.options.length > 2 && <button className="icon-btn sm" aria-label="Seçeneği sil" onClick={() => setQ(i, { options: x.options.filter((_, k) => k !== oi) })}><LuX size={15} /></button>}</div>
           ))}
           {x.options.length < 8 && <button className="add-slot" onClick={() => setQ(i, { options: [...x.options, ''] })}><LuPlus size={14} /> Seçenek ekle</button>}
         </section>
       ))}
-      {qs.length < 5 && <button className="btn btn-ghost" onClick={() => setQs([...qs, { q: '', multi: false, options: ['', ''] }])}><LuPlus size={16} /> Soru ekle</button>}
+      {qs.length < 5 && <button className="btn btn-ghost" onClick={() => setQs([...qs, { q: '', multi: false, options: ['', ''] }])}><LuPlus size={15} /> Soru ekle</button>}
       <label className="check"><input type="checkbox" checked={allow} onChange={(x) => setAllow(x.target.checked)} /> Kardeşler öneri de yazabilsin</label>
       <button className="btn btn-lg" disabled={!ok || busy} onClick={async () => {
         setBusy(true);
         try { const id = await db.pollSave({ title: title.trim(), deadline, group_ids: gs, questions: clean, allow_text: allow }); toast({ text: 'Anket açıldı ve duyuruldu.' }); refresh(); go(`/anket/${id}`); }
         catch (x: any) { toast({ text: x.message }); } finally { setBusy(false); }
-      }}><LuVote size={18} /> Anketi aç ve duyur</button>
+      }}><LuVote size={16} /> Anketi aç ve duyur</button>
     </div>
   );
 }
@@ -381,7 +381,7 @@ export function EtkinlikForm({ id, pollId, copyId }: { id?: string; pollId?: str
   return (
     <div className="page">
       <Header title={id ? 'Etkinliği düzenle' : 'Yeni etkinlik'} onBack={() => back('/y/program')} />
-      {!id && !pollId && <button className="band" onClick={() => go('/y/anket/yeni')}><LuVote size={18} /><span>Tarih belli değil mi? Önce anketle sor</span><LuChevronRight size={18} /></button>}
+      {!id && !pollId && <button className="band" onClick={() => go('/y/anket/yeni')}><LuVote size={16} /><span>Tarih belli değil mi? Önce anketle sor</span><LuChevronRight size={16} /></button>}
       <section className="card stack">
         <span className="lbl">Tür</span>
         <div className="chips">{Object.entries(KIND).map(([k, l]) => <button key={k} className={'chip' + (f.kind === k ? ' on' : '')} onClick={() => set('kind', k)}>{l}</button>)}</div>
@@ -429,7 +429,7 @@ export function EtkinlikForm({ id, pollId, copyId }: { id?: string; pollId?: str
         <span className="muted small">Namaz vakitlerini akışa kendin ekle (örnek: “Öğle namazı · 20 dk”).</span>
       </section>
       {status === 'acik' ? <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save('acik')}>Kaydet</button> : (<>
-        <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save('acik')}><LuSparkles size={18} /> Yayınla, kaydı aç</button>
+        <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save('acik')}><LuSparkles size={16} /> Yayınla, kaydı aç</button>
         <button className="btn btn-ghost" disabled={!ok || busy} onClick={() => save('taslak')}>Taslak kaydet</button>
       </>)}
     </div>
@@ -454,7 +454,7 @@ export function EtkinlikYonetim({ id }: { id: string }) {
   const health = kay.filter((r) => r.health || r.emergency);
   const run = async (f: () => Promise<any>, ok: string) => { try { await f(); toast({ text: ok }); setSheet(null); q.reload(); refresh(); } catch (x: any) { toast({ text: x.message }); } };
   const row = (icon: any, title: string, sub: string, onClick: () => void, warn?: boolean) => (
-    <button className="card row-card" onClick={onClick}><span className={'row-ic' + (warn ? ' gold' : '')}>{icon}</span><span className="row-t"><b>{title}</b><span className={warn ? 'warn-t' : 'muted small'}>{sub}</span></span><LuChevronRight size={20} /></button>
+    <button className="card row-card" onClick={onClick}><span className={'row-ic' + (warn ? ' gold' : '')}>{icon}</span><span className="row-t"><b>{title}</b><span className={warn ? 'warn-t' : 'muted small'}>{sub}</span></span><LuChevronRight size={18} /></button>
   );
   const fb = a.feedback;
   return (
@@ -478,16 +478,16 @@ export function EtkinlikYonetim({ id }: { id: string }) {
         <div className="card mini"><b>{e.counts.belki}</b><span>belki</span></div>
         <div className="card mini"><b>{e.counts.gelmiyor}</b><span>gelemez</span></div>
         <div className="card mini"><b>{e.counts.yanitsiz}</b><span>yanıtsız</span></div>
-        <button className="card mini" onClick={() => setSheet('list')}><b><LuUsers size={18} /></b><span>liste</span></button>
+        <button className="card mini" onClick={() => setSheet('list')}><b><LuUsers size={16} /></b><span>liste</span></button>
       </div>
       <div className="list">
-        {e.fee && row(<LuWallet size={20} />, `Ödeme · ${paid}/${kay.length}`, kay.length - paid ? `${kay.length - paid} bekliyor` : 'Hepsi tamam', () => go(`/y/etkinlik/${e.id}/odeme`), kay.length - paid > 0)}
-        {e.cars && row(<LuCar size={20} />, `Ulaşım · ${seated}/${need.length} yolcu`, need.length - seated ? `${need.length - seated} kişi araç bekliyor` : `${kay.filter((r) => r.transport === 'aracim').length} araç`, () => go(`/y/etkinlik/${e.id}/arac`), need.length - seated > 0)}
-        {e.parent_ok && minors.length > 0 && row(<LuShieldCheck size={20} />, `Veli izni · ${minorsOk}/${minors.length}`, minors.length - minorsOk ? `${minors.length - minorsOk} velinin izni yok` : 'Hepsi tamam', () => setSheet('parent'), minors.length - minorsOk > 0)}
-        {e.ask_health && row(<LuHeartPulse size={20} />, `Özel durum · ${health.length}`, 'Alerji, ilaç notu, acil kişi', () => setSheet('health'))}
-        {row(<LuClock size={20} />, 'Gün gün program akışı', `${dayCount(e.start, e.end)} gün · ${(e.program?.days || []).reduce((s: number, d: any) => s + (d?.items?.length || 0), 0)} oturum`, () => go(`/y/etkinlik/${e.id}/duzenle`))}
-        {row(<LuListChecks size={20} />, 'Etkinlik vazifeleri', 'Yemek, temizlik, uyandırma ekipleri Vazifeler’den verilir', () => go('/vazife'))}
-        {row(<LuMegaphone size={20} />, 'Katılımcılara duyuru', 'Gelen kutularına gider', () => { setMsg(''); setSheet('ann'); })}
+        {e.fee && row(<LuWallet size={18} />, `Ödeme · ${paid}/${kay.length}`, kay.length - paid ? `${kay.length - paid} bekliyor` : 'Hepsi tamam', () => go(`/y/etkinlik/${e.id}/odeme`), kay.length - paid > 0)}
+        {e.cars && row(<LuCar size={18} />, `Ulaşım · ${seated}/${need.length} yolcu`, need.length - seated ? `${need.length - seated} kişi araç bekliyor` : `${kay.filter((r) => r.transport === 'aracim').length} araç`, () => go(`/y/etkinlik/${e.id}/arac`), need.length - seated > 0)}
+        {e.parent_ok && minors.length > 0 && row(<LuShieldCheck size={18} />, `Veli izni · ${minorsOk}/${minors.length}`, minors.length - minorsOk ? `${minors.length - minorsOk} velinin izni yok` : 'Hepsi tamam', () => setSheet('parent'), minors.length - minorsOk > 0)}
+        {e.ask_health && row(<LuHeartPulse size={18} />, `Özel durum · ${health.length}`, 'Alerji, ilaç notu, acil kişi', () => setSheet('health'))}
+        {row(<LuClock size={18} />, 'Gün gün program akışı', `${dayCount(e.start, e.end)} gün · ${(e.program?.days || []).reduce((s: number, d: any) => s + (d?.items?.length || 0), 0)} oturum`, () => go(`/y/etkinlik/${e.id}/duzenle`))}
+        {row(<LuListChecks size={18} />, 'Etkinlik vazifeleri', 'Yemek, temizlik, uyandırma ekipleri Vazifeler’den verilir', () => go('/vazife'))}
+        {row(<LuMegaphone size={18} />, 'Katılımcılara duyuru', 'Gelen kutularına gider', () => { setMsg(''); setSheet('ann'); })}
       </div>
       {yed.length > 0 && (
         <section className="card stack-s">
@@ -506,21 +506,21 @@ export function EtkinlikYonetim({ id }: { id: string }) {
           {fb.notes.slice(0, 6).map((t: string, i: number) => <span key={i} className="muted small">“{t}”</span>)}
         </section>
       )}
-      {e.phase === 'sonra' && <button className="btn" onClick={() => { setMsg(`Allah razı olsun kardeşlerim. ${e.title} için gösterdiğiniz gayret ve hizmet için teşekkür ederiz. Okuduğumuz her sayfa ve kurduğumuz her sohbet inşallah defterimize yazılmıştır.`); setSheet('ann'); }}><LuMessageCircle size={16} /> Katılımcılara teşekkür mesajı gönder</button>}
-      <button className="btn btn-ghost" onClick={() => go(`/y/etkinlik/yeni/kopya/${e.id}`)}><LuCopy size={16} /> Bu etkinliği şablon yap</button>
-      <button className="btn btn-ghost" onClick={() => go(`/etkinlik/${e.id}`)}><LuBookOpen size={16} /> Talebe görünümü</button>
-      {e.status !== 'iptal' && e.phase !== 'sonra' && <button className="btn btn-danger" onClick={() => { const r = prompt(e.status === 'taslak' ? 'Taslak silinsin mi? (Tamam)' : 'İptal nedeni (kayıtlı kardeşlere gider):', ''); if (r !== null) run(() => db.eventCancel(e.id, r), e.status === 'taslak' ? 'Taslak silindi.' : 'Etkinlik iptal edildi; kardeşlere bildirildi.').then(() => e.status === 'taslak' && go('/y/program')); }}><LuTrash2 size={16} /> {e.status === 'taslak' ? 'Taslağı sil' : 'Etkinliği iptal et'}</button>}
+      {e.phase === 'sonra' && <button className="btn" onClick={() => { setMsg(`Allah razı olsun kardeşlerim. ${e.title} için gösterdiğiniz gayret ve hizmet için teşekkür ederiz. Okuduğumuz her sayfa ve kurduğumuz her sohbet inşallah defterimize yazılmıştır.`); setSheet('ann'); }}><LuMessageCircle size={15} /> Katılımcılara teşekkür mesajı gönder</button>}
+      <button className="btn btn-ghost" onClick={() => go(`/y/etkinlik/yeni/kopya/${e.id}`)}><LuCopy size={15} /> Bu etkinliği şablon yap</button>
+      <button className="btn btn-ghost" onClick={() => go(`/etkinlik/${e.id}`)}><LuBookOpen size={15} /> Talebe görünümü</button>
+      {e.status !== 'iptal' && e.phase !== 'sonra' && <button className="btn btn-danger" onClick={() => { const r = prompt(e.status === 'taslak' ? 'Taslak silinsin mi? (Tamam)' : 'İptal nedeni (kayıtlı kardeşlere gider):', ''); if (r !== null) run(() => db.eventCancel(e.id, r), e.status === 'taslak' ? 'Taslak silindi.' : 'Etkinlik iptal edildi; kardeşlere bildirildi.').then(() => e.status === 'taslak' && go('/y/program')); }}><LuTrash2 size={15} /> {e.status === 'taslak' ? 'Taslağı sil' : 'Etkinliği iptal et'}</button>}
 
       <Sheet open={sheet === 'ann'} onClose={() => setSheet(null)} title="Katılımcılara duyuru">
         <div className="stack">
           <textarea className="inp" rows={5} maxLength={1000} value={msg} onChange={(x) => setMsg(x.target.value)} placeholder="Örnek: Kalkış saati 16:30'a alındı." />
-          <button className="btn btn-lg" disabled={!msg.trim()} onClick={async () => { try { const n = await db.eventAnnounce(e.id, msg, false); toast({ text: `${n} kardeşe gönderildi.` }); setSheet(null); } catch (x: any) { toast({ text: x.message }); } }}><LuMegaphone size={18} /> {kay.length} katılımcıya gönder</button>
+          <button className="btn btn-lg" disabled={!msg.trim()} onClick={async () => { try { const n = await db.eventAnnounce(e.id, msg, false); toast({ text: `${n} kardeşe gönderildi.` }); setSheet(null); } catch (x: any) { toast({ text: x.message }); } }}><LuMegaphone size={16} /> {kay.length} katılımcıya gönder</button>
         </div>
       </Sheet>
       <Sheet open={sheet === 'parent'} onClose={() => setSheet(null)} title="Veli izni">
         <div className="stack-s">{minors.map((r) => (
           <div key={r.id} className="row-between swap-row"><span className="row-t"><b>{r.name}</b><span className={r.parent_ok ? 'ok-t' : 'warn-t'}>{r.parent_ok ? 'İzin alındı' : 'İzin bekleniyor'}</span></span>
-            {r.parent_phone && <a className="icon-btn sm" aria-label="Veliye yaz" target="_blank" rel="noreferrer" href={waLink(r.parent_phone, `Selamün aleyküm. Çocuğunuz ${r.name}, ${e.title} (${e.when}) etkinliğimize katılmak istiyor.${e.place?.address ? ' Yer: ' + e.place.address + '.' : ''} İzin veriyor musunuz?`)}><LuMessageCircle size={16} /></a>}
+            {r.parent_phone && <a className="icon-btn sm" aria-label="Veliye yaz" target="_blank" rel="noreferrer" href={waLink(r.parent_phone, `Selamün aleyküm. Çocuğunuz ${r.name}, ${e.title} (${e.when}) etkinliğimize katılmak istiyor.${e.place?.address ? ' Yer: ' + e.place.address + '.' : ''} İzin veriyor musunuz?`)}><LuMessageCircle size={15} /></a>}
             <button className="btn btn-ghost sm" onClick={() => run(() => db.eventSetReg(e.id, r.id, { parent_ok: !r.parent_ok }), r.parent_ok ? 'İzin kaldırıldı.' : 'Veli izni işaretlendi.')}>{r.parent_ok ? 'Geri al' : 'İzin alındı'}</button></div>
         ))}</div>
       </Sheet>
@@ -560,12 +560,12 @@ export function AracEslestir({ id }: { id: string }) {
       <Header title="Araç eşleştirme" sub={e.depart ? `Kalkış: ${e.depart}` : e.title} onBack={() => back(`/y/etkinlik/${id}`)} />
       <div className="grid3"><div className="card mini"><b>{cars.length}</b><span>araç</span></div><div className="card mini"><b>{seats}</b><span>koltuk</span></div><div className="card mini"><b>{people}</b><span>yolcu</span></div></div>
       {people > seats && <div className="warnbox"><span>{people - seats} yolcuya yer yok. Bir araç daha bul ya da toplu taşıma öner.</span></div>}
-      {waiting.length > 0 && cars.length > 0 && <button className="btn" onClick={() => run(() => db.eventAutoCars(id), '')}><LuSparkles size={16} /> Otomatik eşleştir</button>}
+      {waiting.length > 0 && cars.length > 0 && <button className="btn" onClick={() => run(() => db.eventAutoCars(id), '')}><LuSparkles size={15} /> Otomatik eşleştir</button>}
       {cars.map((c: any) => (
         <section key={c.id} className="card stack-s">
-          <div className="row-between"><b><LuCar size={16} /> {c.name}</b><span className={load(c) >= c.seats ? 'warn-t' : 'muted small'}>{load(c)}/{c.seats} dolu</span></div>
+          <div className="row-between"><b><LuCar size={15} /> {c.name}</b><span className={load(c) >= c.seats ? 'warn-t' : 'muted small'}>{load(c)}/{c.seats} dolu</span></div>
           {need.filter((r: any) => r.driver_id === c.id).map((r: any) => (
-            <div key={r.id} className="row-between"><span>{r.name}{r.guests ? ` (+${r.guests})` : ''}</span><button className="icon-btn sm" aria-label="Araçtan çıkar" onClick={() => run(() => db.eventSetReg(id, r.id, { driver_id: '' }), 'Araçtan çıkarıldı.')}><LuX size={16} /></button></div>
+            <div key={r.id} className="row-between"><span>{r.name}{r.guests ? ` (+${r.guests})` : ''}</span><button className="icon-btn sm" aria-label="Araçtan çıkar" onClick={() => run(() => db.eventSetReg(id, r.id, { driver_id: '' }), 'Araçtan çıkarıldı.')}><LuX size={15} /></button></div>
           ))}
         </section>
       ))}
@@ -617,7 +617,7 @@ export function OdemeTakip({ id }: { id: string }) {
           </div>
         ))}</div>
       )}
-      {wait.length > 1 && <button className="btn btn-ghost" onClick={async () => { try { const n = await db.eventRemindPay(id, null); toast({ text: `${n} kardeşe hatırlatıldı.` }); } catch (x: any) { toast({ text: x.message }); } }}><LuBellRing size={16} /> Bekleyenlerin hepsine hatırlat</button>}
+      {wait.length > 1 && <button className="btn btn-ghost" onClick={async () => { try { const n = await db.eventRemindPay(id, null); toast({ text: `${n} kardeşe hatırlatıldı.` }); } catch (x: any) { toast({ text: x.message }); } }}><LuBellRing size={15} /> Bekleyenlerin hepsine hatırlat</button>}
       <span className="muted small">“Vakıf karşılıyor” işaretlenen kardeş hatırlatma almaz; durumu kimseye görünmez, kendi ekranında “Tamam” görür.</span>
     </div>
   );
@@ -634,7 +634,7 @@ export function EventsCard({ o }: { o: any }) {
   const sub = [up[0] ? `${up[0].title}${up.length > 1 ? ` +${up.length - 1}` : ''}` : '', polls.length ? `${polls.length} anket` : ''].filter(Boolean).join(' · ');
   return (
     <button className="card hub" onClick={() => go('/etkinlik')}>
-      <span className="row-ic blue"><LuTent size={20} /></span>
+      <span className="row-ic blue"><LuTent size={18} /></span>
       <b>Etkinlikler</b>
       <span className={polls.length ? 'warn-t' : 'muted small'}>{sub || 'Kamp, gezi, anket'}</span>
     </button>

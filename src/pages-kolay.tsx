@@ -33,18 +33,18 @@ export function InstallGuide({ done }: { done?: () => void }) {
     <div className="stack">
       <p className="muted">Uygulamayı telefonuna kurarsan simgesine dokunup tek seferde açarsın; adres yazmana gerek kalmaz.{ins.ios ? ' iPhone’da telefona bildirim de ancak böyle gelir.' : ''}</p>
       {ins.canPrompt && (
-        <button className="btn btn-lg" onClick={async () => { const ok = await ins.prompt(); toast({ text: ok ? 'Kuruldu; ana ekranından açabilirsin.' : 'Kurulum yapılmadı.' }); if (ok) done?.(); }}><LuDownload size={18} /> Şimdi kur</button>
+        <button className="btn btn-lg" onClick={async () => { const ok = await ins.prompt(); toast({ text: ok ? 'Kuruldu; ana ekranından açabilirsin.' : 'Kurulum yapılmadı.' }); if (ok) done?.(); }}><LuDownload size={16} /> Şimdi kur</button>
       )}
       {ins.ios ? (
         <ol className="steps-list">
           <li><span className="step-n">1</span><span>Bu sayfayı <b>Safari</b>’de aç (Chrome’daysan sağ alttaki menüden “Safari’de aç”).</span></li>
-          <li><span className="step-n">2</span><span>Alttaki <b>Paylaş</b> düğmesine dokun <LuShare size={16} className="inl" /> (kare ve yukarı ok).</span></li>
-          <li><span className="step-n">3</span><span>Listeyi aşağı kaydır, <b>Ana Ekrana Ekle</b>’yi seç <LuSquarePlus size={16} className="inl" />.</span></li>
+          <li><span className="step-n">2</span><span>Alttaki <b>Paylaş</b> düğmesine dokun <LuShare size={15} className="inl" /> (kare ve yukarı ok).</span></li>
+          <li><span className="step-n">3</span><span>Listeyi aşağı kaydır, <b>Ana Ekrana Ekle</b>’yi seç <LuSquarePlus size={15} className="inl" />.</span></li>
           <li><span className="step-n">4</span><span>Sağ üstteki <b>Ekle</b>’ye dokun. Nur Takip simgesi ana ekranına gelir.</span></li>
         </ol>
       ) : (
         <ol className="steps-list">
-          {!ins.canPrompt && <li><span className="step-n">1</span><span>Tarayıcının sağ üstündeki <b>üç nokta</b> menüsünü aç <LuEllipsisVertical size={16} className="inl" />.</span></li>}
+          {!ins.canPrompt && <li><span className="step-n">1</span><span>Tarayıcının sağ üstündeki <b>üç nokta</b> menüsünü aç <LuEllipsisVertical size={15} className="inl" />.</span></li>}
           {!ins.canPrompt && <li><span className="step-n">2</span><span><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>’yi seç.</span></li>}
           <li><span className="step-n">{ins.canPrompt ? 1 : 3}</span><span>Çıkan pencerede <b>Yükle / Ekle</b>’ye dokun. Nur Takip simgesi ana ekranına gelir.</span></li>
         </ol>
@@ -64,10 +64,10 @@ export function InstallCard() {
   return (
     <>
       <section className="card install-card">
-        <span className="row-ic"><LuSmartphone size={20} /></span>
+        <span className="row-ic"><LuSmartphone size={18} /></span>
         <span className="row-t"><b>Uygulamayı telefonuna kur</b><span className="muted small">Simgesine dokunup tek seferde aç{ins.ios ? ', bildirimleri al' : ''}.</span></span>
         <button className="btn sm" onClick={async () => { if (ins.canPrompt) { await ins.prompt(); } else setOpen(true); }}>{ins.canPrompt ? 'Kur' : 'Nasıl?'}</button>
-        <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_install_hide', true); setHide(true); }}><LuX size={16} /></button>
+        <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_install_hide', true); setHide(true); }}><LuX size={15} /></button>
       </section>
       <Sheet open={open} onClose={() => setOpen(false)} title="Telefona kur"><InstallGuide done={() => setOpen(false)} /></Sheet>
     </>
@@ -128,7 +128,7 @@ export function SetupChecklist() {
       <Progress pct={(n / steps.length) * 100} />
       {steps.map((x) => (
         <div key={x.key} className={'setup-row' + (x.done ? ' done' : '')}>
-          <span className="setup-ic" aria-hidden="true">{x.done ? <LuCheck size={16} /> : null}</span>
+          <span className="setup-ic" aria-hidden="true">{x.done ? <LuCheck size={15} /> : null}</span>
           <span className="row-t"><b>{x.title}</b>{!x.done && <span className="muted small">{x.sub}</span>}</span>
           {!x.done && (
             <span className="row-gap">
@@ -227,10 +227,10 @@ export function NotifyCard() {
   if (hide || p.state !== 'off' || (ins.ios && !ins.installed)) return null;
   return (
     <section className="card install-card">
-      <span className="row-ic gold"><LuBellRing size={20} /></span>
+      <span className="row-ic gold"><LuBellRing size={18} /></span>
       <span className="row-t"><b>Bildirimleri aç</b><span className="muted small">Ders, vazife ve hatim hatırlatmaları telefonuna gelsin.</span></span>
       <button className="btn sm" onClick={async () => { try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Bildirimler açıldı.' : 'İzin verilmedi; Profil › Bildirimler’den tekrar açabilirsin.' }); } catch (e: any) { toast({ text: e.message }); } }}>Aç</button>
-      <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_push_hide', true); setHide(true); }}><LuX size={16} /></button>
+      <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_push_hide', true); setHide(true); }}><LuX size={15} /></button>
     </section>
   );
 }
@@ -251,7 +251,7 @@ export function ModeBtn() {
   return (
     <button className="icon-btn mode-btn" aria-label={label} title={label}
       onClick={() => { store.set('nt_mode_hint', true); const m = toAdmin ? 'yonetim' : 'talebe'; setMode(m); go(m === 'yonetim' ? '/y' : '/'); }}>
-      {toAdmin ? <LuLayoutDashboard size={20} /> : <LuUserRound size={20} />}
+      {toAdmin ? <LuLayoutDashboard size={18} /> : <LuUserRound size={18} />}
     </button>
   );
 }
@@ -296,7 +296,7 @@ export function AccountData() {
     <section className="card stack">
       <h2 className="h2">Hesabım ve verilerim</h2>
       <span className="muted small">Okumaların, gelen kutun, vazife, ders, hatim ve etkinlik kayıtların tek dosyada.</span>
-      <button className="btn btn-ghost" disabled={busy} onClick={download}><LuDownload size={16} /> Verilerimi indir</button>
+      <button className="btn btn-ghost" disabled={busy} onClick={download}><LuDownload size={15} /> Verilerimi indir</button>
       <button className="link muted left" onClick={() => setDel(true)}>Hesabımı sil</button>
       <Sheet open={del} onClose={() => setDel(false)} title="Hesabımı sil"><DeleteAccount close={() => setDel(false)} isBaskan={isBaskan} download={download} /></Sheet>
     </section>
@@ -321,7 +321,7 @@ function DeleteAccount({ close, isBaskan, download }: { close: () => void; isBas
     <div className="stack">
       <div className="warnbox"><b>Bu işlem geri alınamaz.</b>
         <span>Hesabın ve sana ait kayıtlar silinir: okumaların, gelen kutun, vazife, ders ve etkinlik kayıtların, anket oyların. Hatimdeki cüzün boşa çıkar, kardeşlerin alabilir. Vakfın ortak kayıtları (dersler, kitaplar, duyurular) kalır.</span></div>
-      <button className="btn btn-ghost" onClick={download}><LuDownload size={16} /> Önce verilerimi indir</button>
+      <button className="btn btn-ghost" onClick={download}><LuDownload size={15} /> Önce verilerimi indir</button>
       {isBaskan && <span className="muted small">Vakfın tek grup yöneticisiysen önce Talebeler ekranından bir kardeşi grup yöneticisi yapman gerekir.</span>}
       <label className="lbl" htmlFor="silo">Onaylamak için <b>SİL</b> yaz</label>
       <input id="silo" className="inp" autoComplete="off" autoCapitalize="characters" value={txt} onChange={(e) => setTxt(e.target.value)} />

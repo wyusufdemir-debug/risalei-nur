@@ -78,9 +78,9 @@ export function Rapor() {
       <Header title="Okuma raporu" sub={r ? `${!r.is_baskan && r.groups?.length ? r.groups.map((g: any) => g.name).join(', ') + ' · ' : ''}${r.members.length} kardeş · Risale okuması` : 'Risale okuması'} onBack={() => go('/y')} />
       <Seg label="Dönem" items={[['7', '7 gün'], ['28', '4 hafta'], ['91', '3 ay']]} value={per} set={(p) => { setPer(p); setOff(0); }} />
       <div className="rp-nav">
-        <button className="icon-btn" aria-label="Önceki dönem" onClick={() => setOff(off + 1)}><LuChevronLeft size={20} /></button>
+        <button className="icon-btn" aria-label="Önceki dönem" onClick={() => setOff(off + 1)}><LuChevronLeft size={18} /></button>
         <b>{kisa(from)} – {kisa(to)}{off === 0 ? ' · bugüne kadar' : ''}</b>
-        <button className="icon-btn" aria-label="Sonraki dönem" disabled={off === 0} onClick={() => setOff(Math.max(0, off - 1))}><LuChevronRight size={20} /></button>
+        <button className="icon-btn" aria-label="Sonraki dönem" disabled={off === 0} onClick={() => setOff(Math.max(0, off - 1))}><LuChevronRight size={18} /></button>
       </div>
       {(r?.groups || []).length > 1 && (
         <div className="chips scroll">
@@ -97,7 +97,7 @@ export function Rapor() {
             <Matrix rows={sorted} days={v.days} today={r.today} onOpen={setOpen} />
             <p className="muted small">Göz simgesi ayrıntıyı açar. Bir güne dokununca o günün sayfası yazar. Kare boyandığı kadar o günkü hedef okunmuştur.</p>
           </section>
-          <button className="btn btn-ghost rp-dl" onClick={() => indir(v.rows, v.days, r)}><LuDownload size={16} /> Tabloyu indir (Excel)</button>
+          <button className="btn btn-ghost rp-dl" onClick={() => indir(v.rows, v.days, r)}><LuDownload size={15} /> Tabloyu indir (Excel)</button>
           <p className="note center">{r.is_baskan ? 'Bu sayfayı grup yöneticisi ve grup rehberleri görür; rehber yalnızca kendi grubunu.' : 'Bu sayfada yalnızca rehberi olduğun grubun kardeşleri görünür.'} Kur'an okumaları bu hesaba girmez.</p>
         </>
       )}
@@ -129,15 +129,15 @@ function Iletisim({ m }: { m: Mem }) {
     const yok = () => toast({ text: `${m.name.split(' ')[0]} kardeşin telefonu kayıtlı değil` });
     return (
       <>
-        <button className="rp-ic off" aria-label={`${m.name}: hâl-hatır sor (telefon yok)`} onClick={yok}><LuMessageCircle size={18} /></button>
-        <button className="rp-ic off" aria-label={`${m.name}: ara (telefon yok)`} onClick={yok}><LuPhone size={18} /></button>
+        <button className="rp-ic off" aria-label={`${m.name}: hâl-hatır sor (telefon yok)`} onClick={yok}><LuMessageCircle size={16} /></button>
+        <button className="rp-ic off" aria-label={`${m.name}: ara (telefon yok)`} onClick={yok}><LuPhone size={16} /></button>
       </>
     );
   }
   return (
     <>
-      <a className="rp-ic" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer" aria-label={`${m.name}: hâl-hatır sor`} title="Hâl-hatır sor"><LuMessageCircle size={18} /></a>
-      <a className="rp-ic" href={telHref(m.phone)} aria-label={`${m.name}: ara`} title="Ara"><LuPhone size={18} /></a>
+      <a className="rp-ic" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer" aria-label={`${m.name}: hâl-hatır sor`} title="Hâl-hatır sor"><LuMessageCircle size={16} /></a>
+      <a className="rp-ic" href={telHref(m.phone)} aria-label={`${m.name}: ara`} title="Ara"><LuPhone size={16} /></a>
     </>
   );
 }
@@ -206,7 +206,7 @@ function Matrix({ rows, days, today, onOpen }: { rows: Row[]; days: string[]; to
         return (
           <div key={m.id} className="rp-person">
             <div className="rp-row">
-              <button className="rp-ic eye" aria-label={`${m.name}: ayrıntı`} title="Ayrıntı" onClick={() => onOpen(m.id)}><LuEye size={20} /></button>
+              <button className="rp-ic eye" aria-label={`${m.name}: ayrıntı`} title="Ayrıntı" onClick={() => onOpen(m.id)}><LuEye size={18} /></button>
               <button className="rp-nm" onClick={() => onOpen(m.id)}><b>{m.name}</b><small>{s.n ? `${s.okunan}/${s.n} gün okudu` : 'yeni katıldı'}</small></button>
               <Iletisim m={m} />
             </div>
@@ -263,9 +263,9 @@ function Kisi({ m, s, days }: { m: Mem; s: ReturnType<typeof stats>; days: strin
       </div>
       <Legend />
       <div className="row-gap wrap">
-        <button className="btn btn-ghost" onClick={() => go(`/y/talebe/${m.id}`)}><LuUser size={16} /> Talebe sayfası</button>
-        {m.phone && m.id !== uid && <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={16} /> Hâl-hatır sor</a>}
-        {m.phone && m.id !== uid && <a className="btn btn-ghost" href={telHref(m.phone)}><LuPhone size={16} /> Ara</a>}
+        <button className="btn btn-ghost" onClick={() => go(`/y/talebe/${m.id}`)}><LuUser size={15} /> Talebe sayfası</button>
+        {m.phone && m.id !== uid && <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Hâl-hatır sor</a>}
+        {m.phone && m.id !== uid && <a className="btn btn-ghost" href={telHref(m.phone)}><LuPhone size={15} /> Ara</a>}
       </div>
     </div>
   );

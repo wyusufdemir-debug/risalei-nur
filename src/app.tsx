@@ -160,19 +160,19 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
       <nav className="nav" aria-label={showAdminNav ? 'Yönetici menüsü' : 'Ana menü'}>
         {showAdminNav ? (
           <>
-            <Tab to="/y" icon={<LuChartColumn size={22} />} label="Panel" badge={isBaskan ? pending : 0} />
-            <Tab to="/y/talebeler" match={['/y/talebe', '/y/rapor']} icon={<LuUsers size={22} />} label="Talebeler" />
-            <div className="fab-slot"><button className="fab" aria-label={isBaskan ? 'Oluştur' : 'Okuma ekle'} onClick={() => isBaskan ? setCreate(true) : setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
-            {isBaskan ? <Tab to="/y/program" match={['/y/program', '/ders/', '/program', '/y/hatim', '/hatim', '/y/etkinlik', '/etkinlik', '/anket', '/y/anket']} icon={<LuCalendarDays size={22} />} label="Program" /> : <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={22} />} label="Program" />}
-            {isBaskan ? <Tab to="/vazife" match={['/vazife', '/y/vazifeler', '/ev/']} icon={<LuHandHeart size={22} />} label="Vazifeler" /> : <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />}
+            <Tab to="/y" icon={<LuChartColumn size={20} />} label="Panel" badge={isBaskan ? pending : 0} />
+            <Tab to="/y/talebeler" match={['/y/talebe', '/y/rapor']} icon={<LuUsers size={20} />} label="Talebeler" />
+            <div className="fab-slot"><button className="fab" aria-label={isBaskan ? 'Oluştur' : 'Okuma ekle'} onClick={() => isBaskan ? setCreate(true) : setAdd({ open: true, preset: null })}><LuPlus size={24} /></button></div>
+            {isBaskan ? <Tab to="/y/program" match={['/y/program', '/ders/', '/program', '/y/hatim', '/hatim', '/y/etkinlik', '/etkinlik', '/anket', '/y/anket']} icon={<LuCalendarDays size={20} />} label="Program" /> : <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={20} />} label="Program" />}
+            {isBaskan ? <Tab to="/vazife" match={['/vazife', '/y/vazifeler', '/ev/']} icon={<LuHandHeart size={20} />} label="Vazifeler" /> : <Tab to="/profil" icon={<LuUser size={20} />} label="Profil" />}
           </>
         ) : (
           <>
             <Tab to="/" icon={<MihrabIcon />} label="Ana sayfa" />
-            <Tab to="/kulliyat" match={['/kulliyat', '/oku']} icon={<LuBookOpen size={22} />} label="Külliyat" />
-            <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={26} /></button></div>
-            <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={22} />} label="Program" />
-            <Tab to="/profil" icon={<LuUser size={22} />} label="Profil" />
+            <Tab to="/kulliyat" match={['/kulliyat', '/oku']} icon={<LuBookOpen size={20} />} label="Külliyat" />
+            <div className="fab-slot"><button className="fab" aria-label="Okuma ekle" onClick={() => setAdd({ open: true, preset: null })}><LuPlus size={24} /></button></div>
+            <Tab to="/program" match={['/program', '/ders/', '/ev/', '/vazife', '/dershane', '/hatim', '/etkinlik', '/anket']} icon={<LuCalendarDays size={20} />} label="Program" />
+            <Tab to="/profil" icon={<LuUser size={20} />} label="Profil" />
           </>
         )}
       </nav>

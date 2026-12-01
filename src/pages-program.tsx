@@ -70,17 +70,17 @@ export function Program() {
   return (
     <div className="page">
       <Header title="Program" sub={mem.group_name || mem.vakif_name}
-        right={isBaskan ? <button className="icon-btn" aria-label="Programı yönet" onClick={() => go('/y/program')}><LuSettings2 size={20} /></button> : undefined} />
+        right={isBaskan ? <button className="icon-btn" aria-label="Programı yönet" onClick={() => go('/y/program')}><LuSettings2 size={18} /></button> : undefined} />
       <div className="grid2">
         <button className="card hub" onClick={() => go('/dershane')}>
-          <span className="row-ic"><LuUsers size={20} /></span>
+          <span className="row-ic"><LuUsers size={18} /></span>
           <b>Dershanemiz</b>
           <span className="muted small">{d ? `${fmtNum(d.pages)} / ${fmtNum(d.target)} sayfa` : 'Bu hafta birlikte'}</span>
           {d && <Progress pct={(d.pages / Math.max(1, d.target)) * 100} />}
         </button>
         {showDuty && (
           <button className="card hub" onClick={() => go('/vazife')}>
-            <span className="row-ic gold"><LuHandHeart size={20} /></span>
+            <span className="row-ic gold"><LuHandHeart size={18} /></span>
             <b>Vazifelerim</b>
             <span className={pending ? 'warn-t' : 'muted small'}>{pending ? `${pending} bekleyen` : 'Takvim ve sıra'}</span>
           </button>
@@ -91,7 +91,7 @@ export function Program() {
       <h2 className="h2">Önümüzdeki günler</h2>
       {!f ? <Loading error={q.error} retry={q.reload} /> : f.items.length === 0 ? (
         <Empty title="Önümüzdeki günlerde program yok" text={isBaskan ? 'Medrese dersini ve sohbetleri Program yönetiminden ekleyebilirsin.' : 'Ders ve vazifeler belirlendiğinde burada görünür.'}
-          action={isBaskan ? <button className="btn" onClick={() => go('/y/program/yeni')}><LuPlus size={16} /> Ders ekle</button> : undefined} />
+          action={isBaskan ? <button className="btn" onClick={() => go('/y/program/yeni')}><LuPlus size={15} /> Ders ekle</button> : undefined} />
       ) : <Feed items={f.items} today={f.today} />}
       <div className="infobox"><span>“Allah’ın rahmeti cemaat ile beraberdir.” <small>(Hadis-i şerif)</small></span></div>
     </div>
@@ -102,9 +102,9 @@ export function Program() {
 export function ReadingCard({ label, text, next, bookId }: { label: string; text: string; next?: string | null; bookId?: string | null }) {
   return (
     <button className="card row-card" onClick={() => go(bookId ? `/kulliyat/${bookId}` : '/kulliyat')}>
-      <span className="row-ic gold"><LuBookOpen size={20} /></span>
+      <span className="row-ic gold"><LuBookOpen size={18} /></span>
       <span className="row-t"><span className="muted small">{label}</span><b>{text}</b>{next && <span className="ok-t">Bölüm bitti · sıradaki: {next}</span>}</span>
-      <LuChevronRight size={20} />
+      <LuChevronRight size={18} />
     </button>
   );
 }
@@ -113,12 +113,12 @@ export function PlaceCard({ p, title = 'Nerede?' }: { p: Place; title?: string }
   const toast = useToast();
   return (
     <section className="card stack">
-      <h2 className="h2"><LuMapPin size={16} /> {title}</h2>
+      <h2 className="h2"><LuMapPin size={15} /> {title}</h2>
       {p.address && <p className="addr">{p.address}</p>}
       {p.detail && <p className="addr-d">{p.detail}</p>}
       <div className="grid2 duo">
-        <a className="btn" href={navLink(p)} target="_blank" rel="noreferrer"><LuNavigation size={16} /> Yol tarifi</a>
-        <button className="btn btn-ghost" onClick={async () => { const t = [p.address, p.detail].filter(Boolean).join(' · ') || mapShareLink(p); try { await navigator.clipboard.writeText(t); toast({ text: 'Adres kopyalandı' }); } catch { toast({ text: t }); } }}><LuCopy size={16} /> Kopyala</button>
+        <a className="btn" href={navLink(p)} target="_blank" rel="noreferrer"><LuNavigation size={15} /> Yol tarifi</a>
+        <button className="btn btn-ghost" onClick={async () => { const t = [p.address, p.detail].filter(Boolean).join(' · ') || mapShareLink(p); try { await navigator.clipboard.writeText(t); toast({ text: 'Adres kopyalandı' }); } catch { toast({ text: t }); } }}><LuCopy size={15} /> Kopyala</button>
       </div>
     </section>
   );
@@ -176,7 +176,7 @@ export function LogForm({ target, when, members, preset, log, reading, done }: {
       <label className="lbl" htmlFor="lnote">Not (isteğe bağlı)</label>
       <input id="lnote" className="inp" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       {write && att.length > 0 && <div className="okbox small"><span>{att.length} kardeşin kaydına “Derste{secName ? ' · ' + secName : ''}” olarak {pages} sayfa eklenir.</span></div>}
-      <button className="btn btn-lg" disabled={busy} onClick={save}><LuCheck size={18} /> Kaydı tamamla</button>
+      <button className="btn btn-lg" disabled={busy} onClick={save}><LuCheck size={16} /> Kaydı tamamla</button>
     </div>
   );
 }
@@ -207,8 +207,8 @@ function LessonRsvp({ e, done }: { e: any; done: () => void }) {
     <section className="card stack">
       <div><h2 className="h2">Katılımın</h2>{e.rsvp_deadline && <span className="muted small">Ders günü {e.rsvp_deadline} saatine kadar değiştirebilirsin</span>}</div>
       <div className="grid2">
-        <button className={'choice' + (st === 'geliyor' ? ' on' : '')} aria-pressed={st === 'geliyor'} onClick={() => setSt('geliyor')}><LuCheck size={18} /> Geliyorum</button>
-        <button className={'choice' + (st === 'gelmiyor' ? ' on no' : '')} aria-pressed={st === 'gelmiyor'} onClick={() => setSt('gelmiyor')}><LuX size={18} /> Gelemiyorum</button>
+        <button className={'choice' + (st === 'geliyor' ? ' on' : '')} aria-pressed={st === 'geliyor'} onClick={() => setSt('geliyor')}><LuCheck size={16} /> Geliyorum</button>
+        <button className={'choice' + (st === 'gelmiyor' ? ' on no' : '')} aria-pressed={st === 'gelmiyor'} onClick={() => setSt('gelmiyor')}><LuX size={16} /> Gelemiyorum</button>
       </div>
       {st === 'geliyor' && (<>
         <span className="lbl">Yanımda misafir</span>
@@ -271,7 +271,7 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
 
       {!off && (
         <section className="card stack">
-          <h2 className="h2"><LuClock size={16} /> Program akışı</h2>
+          <h2 className="h2"><LuClock size={15} /> Program akışı</h2>
           <Timeline start={e.start} items={e.program} />
         </section>
       )}
@@ -280,14 +280,14 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
 
       {e.duties?.length > 0 && !off && (
         <section className="card stack-s">
-          <h2 className="h2"><LuHandHeart size={16} /> Bu dersin vazifeleri</h2>
+          <h2 className="h2"><LuHandHeart size={15} /> Bu dersin vazifeleri</h2>
           {e.duties.map((d: any, i: number) => <div key={i} className="row-between"><span>{d.duty}</span><span className="muted small">{d.names || 'henüz atanmadı'}</span></div>)}
         </section>
       )}
 
       {e.can_manage && !off && e.rsvp_on && (
         <section className="card stack">
-          <h2 className="h2"><LuUsers size={16} /> Katılım</h2>
+          <h2 className="h2"><LuUsers size={15} /> Katılım</h2>
           <div className="stats3"><div><b>{total}</b><span>toplam kişi</span></div><div><b>{r.coming}</b><span>kardeş</span></div><div><b>{r.guests}</b><span>misafir</span></div></div>
           <span className="muted small">{r.not_coming} gelemiyor</span>
           {r.list?.length > 0 && <div className="stack-s">{r.list.map((y: any) => (
@@ -298,19 +298,19 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
 
       {e.can_record && !off && (
         <section className="card stack">
-          <h2 className="h2"><LuListChecks size={16} /> Ders sonu kaydı</h2>
+          <h2 className="h2"><LuListChecks size={15} /> Ders sonu kaydı</h2>
           {e.log ? (<>
             <span><b>{e.log.text || 'Okunan yer girilmedi'}</b>{e.log.finished ? ' · bölüm bitti' : ''}</span>
             <span className="muted small">{e.log.attendees.length} kardeş{e.log.guests ? ` + ${e.log.guests} misafir` : ''} katıldı{e.log.pages ? ` · ${e.log.pages} sayfa “Derste” yazıldı` : ''}</span>
-            <button className="btn btn-ghost" onClick={() => setSheet('log')}><LuPencil size={16} /> Kaydı düzenle</button>
-          </>) : <button className="btn btn-gold" onClick={() => setSheet('log')}><LuListChecks size={18} /> Nerede kaldık, kimler geldi?</button>}
+            <button className="btn btn-ghost" onClick={() => setSheet('log')}><LuPencil size={15} /> Kaydı düzenle</button>
+          </>) : <button className="btn btn-gold" onClick={() => setSheet('log')}><LuListChecks size={16} /> Nerede kaldık, kimler geldi?</button>}
         </section>
       )}
 
       {e.can_manage && (
         <section className="card stack-s">
           <h2 className="h2">Ders sorumlusu</h2>
-          {!past && <button className="read-line" onClick={() => setSheet('exc')}><LuCalendarX size={16} /><span><span className="muted small">Asıl program değişmez</span><b>{x ? 'Bu tarihin değişikliğini düzenle' : 'Bu tarihe özel değişiklik'}</b></span><LuChevronRight size={16} /></button>}
+          {!past && <button className="read-line" onClick={() => setSheet('exc')}><LuCalendarX size={15} /><span><span className="muted small">Asıl program değişmez</span><b>{x ? 'Bu tarihin değişikliğini düzenle' : 'Bu tarihe özel değişiklik'}</b></span><LuChevronRight size={15} /></button>}
           {e.recent?.filter((y: any) => y.date !== e.date).length > 0 && (<>
             <span className="muted small">Önceki dersler</span>
             <div className="chips">{e.recent.filter((y: any) => y.date !== e.date).slice(0, 4).map((y: any) => (
@@ -414,7 +414,7 @@ export function ProgramYonetim({ open }: { open?: string }) {
   return (
     <div className="page">
       <Header title="Program" sub="Dersler, özel tarihler ve ev dersi" onBack={() => back('/y')}
-        right={<button className="btn sm" onClick={() => setSheet({ kind: 'tpl' })}><LuPlus size={16} /> Ders ekle</button>} />
+        right={<button className="btn sm" onClick={() => setSheet({ kind: 'tpl' })}><LuPlus size={15} /> Ders ekle</button>} />
 
       <div className="wk-strip" aria-label="Haftalık görünüm">
         {DAYS.map((d, i) => {
@@ -431,7 +431,7 @@ export function ProgramYonetim({ open }: { open?: string }) {
       <section className="stack-s">
         <h2 className="h2">Haftalık dersler</h2>
         {o.lessons.length === 0 && o.home.length === 0 ? (
-          <Empty title="Henüz ders yok" text="Medrese dersi ya da sohbet ekle; talebeler Program sekmesinde görür, katılımını bildirir." action={<button className="btn" onClick={() => setSheet({ kind: 'tpl' })}><LuPlus size={16} /> Ders ekle</button>} />
+          <Empty title="Henüz ders yok" text="Medrese dersi ya da sohbet ekle; talebeler Program sekmesinde görür, katılımını bildirir." action={<button className="btn" onClick={() => setSheet({ kind: 'tpl' })}><LuPlus size={15} /> Ders ekle</button>} />
         ) : (
           <div className="card fi-list">
             {o.lessons.map((l: any) => (
@@ -439,14 +439,14 @@ export function ProgramYonetim({ open }: { open?: string }) {
                 <i className="fi-bar" style={{ background: KIND_C[l.kind] }} aria-hidden="true" />
                 <span className="row-t"><b>{l.name}</b><span className="muted small">{dayList(l.weekdays)}{l.freq !== 'hafta' ? ' · ' + FREQ[l.freq].toLocaleLowerCase('tr') : ''} · {l.vakit ? `${cap(l.when)} (bugün ${l.start})` : `${l.start}–${l.end}`}{l.duties.length ? ' · ' + l.duties.join(', ') + ' bağlı' : ''}</span>
                   <span className="muted small">{(l.group_ids || []).length ? o.groups.filter((g: any) => l.group_ids.includes(g.id)).map((g: any) => g.name).join(', ') : 'Tüm vakıf'}{l.recorder ? ` · kayıt: ${l.recorder}` : ''}</span></span>
-                <LuPencil size={16} />
+                <LuPencil size={15} />
               </button>
             ))}
             {o.home.map((h: any) => (
               <button key={h.id} className="fi" onClick={() => go(h.next ? `/ev/${h.next.id}` : '/vazife')}>
                 <i className="fi-bar" style={{ background: 'var(--gold)' }} aria-hidden="true" />
                 <span className="row-t"><b>{h.name}</b><span className="muted small">{h.program?.start ? h.program.start + ' · ' : ''}{h.hosts ? `${h.hosts} ev sırayla` : 'ev sırası belirlenmedi'}{h.next ? ` · sıradaki ${h.next.host} (${fmtDate(h.next.date, { day: 'numeric', month: 'short' })})` : ''}</span></span>
-                <LuChevronRight size={18} />
+                <LuChevronRight size={16} />
               </button>
             ))}
           </div>
@@ -501,10 +501,10 @@ export function ProgramYonetim({ open }: { open?: string }) {
 
       <Sheet open={sheet?.kind === 'tpl'} onClose={() => setSheet(null)} title="Ders ekle">
         <div className="tile-grid">
-          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.medrese } })}><LuGraduationCap size={22} /><span>Medrese dersi<small className="muted tile-sub">haftalık, akışlı</small></span></button>
-          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.sohbet } })}><LuMessageCircle size={22} /><span>Sohbet</span></button>
-          <button className="tile-btn" onClick={() => go(o.home.length ? '/vazife' : '/y/vazifeler')}><LuHouse size={22} /><span>Ev dersi<small className="muted tile-sub">evler sırayla</small></span></button>
-          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.bos } })}><LuPlus size={22} /><span>Boş ders</span></button>
+          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.medrese } })}><LuGraduationCap size={20} /><span>Medrese dersi<small className="muted tile-sub">haftalık, akışlı</small></span></button>
+          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.sohbet } })}><LuMessageCircle size={20} /><span>Sohbet</span></button>
+          <button className="tile-btn" onClick={() => go(o.home.length ? '/vazife' : '/y/vazifeler')}><LuHouse size={20} /><span>Ev dersi<small className="muted tile-sub">evler sırayla</small></span></button>
+          <button className="tile-btn" onClick={() => setSheet({ kind: 'lesson', l: { ...TPL.bos } })}><LuPlus size={20} /><span>Boş ders</span></button>
         </div>
       </Sheet>
       <Sheet open={sheet?.kind === 'lesson'} onClose={() => setSheet(null)} title={sheet?.l?.id ? 'Ders düzenle' : 'Yeni ders'}>
@@ -594,7 +594,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
         <div className="row-gap wrap"><Stepper value={offMin} set={setOffMin} step={5} min={0} max={180} unit="dk" />
           <div className="grow"><Seg label="Önce mi sonra mı" items={[['sonra', 'sonra'], ['once', 'önce']]} value={dir} set={setDir} /></div></div>
         {vk.data?.ok ? (
-          <div className="okbox small"><LuClock size={16} /><span><b>{vakitWhen(vakit, offset)}</b> · bugün {VNAME[vakit]} {vk.data[vakit]}, ders <b>{vStart}</b>. Saat her gün vakte göre kendiliğinden değişir; 5 dakikaya yuvarlanır. {vk.data.own ? 'Dersin konumuna göre hesaplanır.' : `${vk.data.city} vakitlerine göre; konum eklersen o yere göre hesaplanır.`}</span></div>
+          <div className="okbox small"><LuClock size={15} /><span><b>{vakitWhen(vakit, offset)}</b> · bugün {VNAME[vakit]} {vk.data[vakit]}, ders <b>{vStart}</b>. Saat her gün vakte göre kendiliğinden değişir; 5 dakikaya yuvarlanır. {vk.data.own ? 'Dersin konumuna göre hesaplanır.' : `${vk.data.city} vakitlerine göre; konum eklersen o yere göre hesaplanır.`}</span></div>
         ) : vk.loading ? null : (
           <div className="warnbox small"><span>Vakitleri hesaplamak için vakfın şehrini seç (Vakıf ayarları) ya da aşağıdan dersin konumunu ekle.</span></div>
         )}
@@ -605,7 +605,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
       <input className="inp" aria-label="Kat, salon" maxLength={120} placeholder="Kat, salon (isteğe bağlı)" value={det} onChange={(e) => setDet(e.target.value)} />
       {lat != null ? (
         <div className="row-between"><span className="ok-t small"><LuLocateFixed size={14} /> Konum kayıtlı</span><button className="link muted" onClick={() => { setLat(null); setLng(null); }}>Kaldır</button></div>
-      ) : <button className="btn btn-ghost" disabled={locating} onClick={locate}><LuLocateFixed size={16} /> {locating ? 'Konum alınıyor…' : 'Şu an buradayım, konumu ekle'}</button>}
+      ) : <button className="btn btn-ghost" disabled={locating} onClick={locate}><LuLocateFixed size={15} /> {locating ? 'Konum alınıyor…' : 'Şu an buradayım, konumu ekle'}</button>}
 
       {o.groups.length > 0 && (<>
         <span className="lbl">Katılan gruplar</span>
@@ -640,9 +640,9 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
       <label className="lbl" htmlFor="lno">Not (isteğe bağlı)</label>
       <input id="lno" className="inp" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
 
-      <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save(true)}><LuSparkles size={18} /> Kaydet ve gruplara duyur</button>
+      <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save(true)}><LuSparkles size={16} /> Kaydet ve gruplara duyur</button>
       <button className="btn btn-ghost" disabled={!ok || busy} onClick={() => save(false)}>Duyurmadan kaydet</button>
-      {l.id && <button className="btn btn-danger" onClick={remove}><LuTrash2 size={16} /> Dersi kaldır</button>}
+      {l.id && <button className="btn btn-danger" onClick={remove}><LuTrash2 size={15} /> Dersi kaldır</button>}
     </div>
   );
 }

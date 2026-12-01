@@ -55,12 +55,12 @@ export function Login() {
             <label className="lbl" htmlFor="email">E-posta adresin</label>
             <input id="email" className="inp" type="email" inputMode="email" autoComplete="email" placeholder="ornek@gmail.com"
               value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
-            <button className="btn btn-lg" disabled={busy} onClick={send}><LuMail size={18} /> Giriş bağlantısı gönder</button>
+            <button className="btn btn-lg" disabled={busy} onClick={send}><LuMail size={16} /> Giriş bağlantısı gönder</button>
             <p className="note">İlk kez mi? Gir, sonra vakfının davet kodunu yaz.</p>
           </>
         ) : (
           <>
-            <div className="okbox"><LuCheck size={18} /><span><b>{email}</b> adresine giriş bağlantısı gönderdik. E-postadaki bağlantıya dokun.</span></div>
+            <div className="okbox"><LuCheck size={16} /><span><b>{email}</b> adresine giriş bağlantısı gönderdik. E-postadaki bağlantıya dokun.</span></div>
             <label className="lbl" htmlFor="code">E-postada 6 haneli kod varsa buraya da yazabilirsin</label>
             <input id="code" className="inp inp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="______"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
@@ -122,7 +122,7 @@ export function Join({ mem, reload }: { mem: any; reload: () => void }) {
         </section>
       ) : (
         <section className="card stack">
-          <div className="okbox"><LuCheck size={18} /><span>Kod doğru: <b>{vakif}</b></span></div>
+          <div className="okbox"><LuCheck size={16} /><span>Kod doğru: <b>{vakif}</b></span></div>
           <label className="lbl" htmlFor="ad">Adın ve soyadın</label>
           <input id="ad" className="inp" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           <label className="lbl" htmlFor="tel">Telefonun (isteğe bağlı, hâl-hatır için)</label>
@@ -198,7 +198,7 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
           <h2 className="h2">Vakfın hazır, hayırlı olsun</h2>
           <p className="note">Kardeşlerin bu kodla katılır; istekleri senin Onaylar ekranına düşer.</p>
           <div className="bigcode">{done.invite_code}</div>
-          <button className="btn btn-lg" onClick={async () => { const r = await shareText(shareMsg(done.invite_code)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={18} /> Daveti paylaş</button>
+          <button className="btn btn-lg" onClick={async () => { const r = await shareText(shareMsg(done.invite_code)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={16} /> Daveti paylaş</button>
           <button className="btn btn-lg btn-ghost" onClick={() => { location.hash = '/y'; reload(); }}>Başla</button>
           <p className="note">Kitap listesi hazır geldi. Bölümleri (fihristi) Külliyat ekranından ekleyebilirsin.</p>
         </section>

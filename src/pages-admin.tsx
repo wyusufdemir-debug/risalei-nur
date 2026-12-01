@@ -29,7 +29,7 @@ export function Panel() {
         <div><span className="muted">{mem.vakif_name}</span><h1>{isBaskan ? 'Vakıf paneli' : 'Grup paneli'}</h1></div>
         <div className="row-gap hello-r">
           <ModeBtn />
-          {isBaskan && <button className="icon-btn" aria-label="Vakıf ayarları" onClick={() => go('/y/ayarlar')}><LuSettings size={20} /></button>}
+          {isBaskan && <button className="icon-btn" aria-label="Vakıf ayarları" onClick={() => go('/y/ayarlar')}><LuSettings size={18} /></button>}
           <LookBtn />
         </div>
       </header>
@@ -38,12 +38,12 @@ export function Panel() {
       {waiting > 0 && (
         <button className="band gold" onClick={() => go(isBaskan && o.pending ? '/y/onaylar' : '/vazife')}>
           <span>Kararını bekleyenler<small className="band-sub">{[isBaskan && o.pending ? `${o.pending} katılım ve hedef` : '', dutyPending ? `${dutyPending} vazife değişimi` : ''].filter(Boolean).join(' · ')}</small></span>
-          <b className="count">{waiting}</b><LuChevronRight size={18} />
+          <b className="count">{waiting}</b><LuChevronRight size={16} />
         </button>
       )}
 
       {todays.map((it: any, i: number) => (
-        <button key={i} className="band" onClick={() => go(it.href)}><LuHouse size={18} /><span>Bugün {it.time} · <b>{it.title}</b>{it.sub ? ` · ${it.sub}` : ''}</span><LuChevronRight size={18} /></button>
+        <button key={i} className="band" onClick={() => go(it.href)}><LuHouse size={16} /><span>Bugün {it.time} · <b>{it.title}</b>{it.sub ? ` · ${it.sub}` : ''}</span><LuChevronRight size={16} /></button>
       ))}
 
       {isBaskan && <SetupChecklist />}
@@ -59,9 +59,9 @@ export function Panel() {
       </section>
 
       <button className="card row-card" onClick={() => go('/y/rapor')}>
-        <span className="row-ic"><LuChartColumn size={20} /></span>
+        <span className="row-ic"><LuChartColumn size={18} /></span>
         <span className="row-t"><b>Okuma raporu</b><span className="muted small">Kim ne kadar, hangi gün tam, kısmi ya da hiç okumadı</span></span>
-        <LuChevronRight size={20} />
+        <LuChevronRight size={18} />
       </button>
 
       {groups.length > 0 && (
@@ -82,7 +82,7 @@ export function Panel() {
         {idle.length === 0 ? <p className="muted">Herkes yolunda, elhamdülillah.</p> : idle.map((m: any) => (
           <div key={m.id} className="row-between">
             <button className="link-row" onClick={() => go(`/y/talebe/${m.id}`)}><b>{m.name}</b><span className="muted small">{m.last_read ? `son okuma ${relDay(m.last_read)}` : 'henüz okuma girmedi'}{m.group ? ' · ' + m.group : ''}</span></button>
-            {m.phone ? <a className="btn btn-ghost sm" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={16} /> Hâl-hatır sor</a> : <HalButton id={m.id} name={m.name} />}
+            {m.phone ? <a className="btn btn-ghost sm" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Hâl-hatır sor</a> : <HalButton id={m.id} name={m.name} />}
           </div>
         ))}
       </section>
@@ -90,7 +90,7 @@ export function Panel() {
       {isBaskan && (
         <section className="card row-between">
           <div><span className="muted small">Davet kodu</span><b className="code">{mem.invite_code}</b></div>
-          <button className="btn" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={16} /> Davet et</button>
+          <button className="btn" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={15} /> Davet et</button>
         </section>
       )}
     </div>
@@ -105,7 +105,7 @@ function HalButton({ id, name }: { id: string; name: string }) {
       setBusy(true);
       try { const d = await db.memberDetail(id); if (!d.phone) toast({ text: 'Telefonu kayıtlı değil' }); else window.open(waLink(d.phone, halText(name)), '_blank'); } catch (e: any) { toast({ text: e.message }); }
       setBusy(false);
-    }}><LuMessageCircle size={16} /> Hâl-hatır</button>
+    }}><LuMessageCircle size={15} /> Hâl-hatır</button>
   );
 }
 
@@ -120,9 +120,9 @@ export function Members() {
   return (
     <div className="page">
       <Header title="Talebeler" sub={q.data ? `${q.data.count} kardeş · hedefe en uzak olan üstte` : ''}
-        right={isBaskan ? <button className="btn sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuUserPlus size={16} /> Davet et</button> : undefined} />
-      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={18} /><span>Okuma raporu: gün gün, kişi kişi</span><LuChevronRight size={18} /></button>
-      <div className="search"><LuSearch size={18} /><input aria-label="Ara" placeholder="İsimle ara" value={qtext} onChange={(e) => setQ(e.target.value)} /></div>
+        right={isBaskan ? <button className="btn sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuUserPlus size={15} /> Davet et</button> : undefined} />
+      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Okuma raporu: gün gün, kişi kişi</span><LuChevronRight size={16} /></button>
+      <div className="search"><LuSearch size={16} /><input aria-label="Ara" placeholder="İsimle ara" value={qtext} onChange={(e) => setQ(e.target.value)} /></div>
       {(groups.data || []).length > 0 && (
         <div className="chips scroll">
           <button className={'chip' + (!group ? ' on' : '')} onClick={() => setGroup('')}>Tümü</button>
@@ -140,7 +140,7 @@ export function Members() {
                 <span className="muted small">{m.group ? m.group + ' · ' : ''}bu hafta {m.week} sayfa · %{m.pct}{m.role === 'baskan' ? ' · grup yöneticisi' : ''}</span>
                 <Progress pct={m.pct} tone={tone(m.pct)} />
               </span>
-              <LuChevronRight size={20} />
+              <LuChevronRight size={18} />
             </button>
           ))}
         </div>
@@ -213,7 +213,7 @@ export function MemberDetail({ id }: { id: string }) {
             </>
           )}
           <div className="row-gap wrap">
-            {m.phone && <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={16} /> Hâl-hatır sor</a>}
+            {m.phone && <a className="btn btn-ghost" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Hâl-hatır sor</a>}
             {m.role !== 'baskan'
               ? <button className="btn btn-ghost" onClick={() => confirm(`${m.name} de grup yöneticisi olsun mu?`) && run(() => db.setMember(id, { role: 'baskan' }), 'Grup yöneticisi yapıldı')}>Grup yöneticisi yap</button>
               : <button className="btn btn-ghost" onClick={() => run(() => db.setMember(id, { role: 'talebe' }), 'Grup yöneticiliği kaldırıldı')}>Grup yöneticiliğini kaldır</button>}
@@ -236,7 +236,7 @@ export function Approvals() {
   return (
     <div className="page">
       <Header title="Onaylar" sub="Kararını bekleyenler" onBack={() => go('/y')} />
-      {(sum?.duty_pending || 0) > 0 && <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim istekleri</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={18} /></button>}
+      {(sum?.duty_pending || 0) > 0 && <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim istekleri</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={16} /></button>}
       <Seg label="Filtre" items={[['all', 'Tümü'], ['join', 'Katılım'], ['target', 'Hedef']]} value={f} set={setF} />
       {!q.data ? <Loading error={q.error} retry={q.reload} /> : list.length === 0 ? <Empty title="Bekleyen karar yok" text="Yeni katılım istekleri ve hedef önerileri burada görünür." /> : (
         <div className="list">{list.map((r: any) => r.type === 'join'
@@ -265,7 +265,7 @@ function JoinCard({ r, groups, done }: { r: any; groups: any[]; done: () => void
       {r.is_minor && (
         <div className="warnbox stack-s">
           <b>18 yaş altı · veli onayı gerekli</b>
-          {r.parent_phone && <a className="btn btn-ghost sm" target="_blank" rel="noreferrer" href={waLink(r.parent_phone, `Selamün aleyküm. Çocuğunuz ${r.full_name}, Nur Takip uygulamasında vakfımızın okuma programına katılmak istiyor. Onay veriyor musunuz?`)}><LuMessageCircle size={16} /> Veliye WhatsApp ile yaz</a>}
+          {r.parent_phone && <a className="btn btn-ghost sm" target="_blank" rel="noreferrer" href={waLink(r.parent_phone, `Selamün aleyküm. Çocuğunuz ${r.full_name}, Nur Takip uygulamasında vakfımızın okuma programına katılmak istiyor. Onay veriyor musunuz?`)}><LuMessageCircle size={15} /> Veliye WhatsApp ile yaz</a>}
           <label className="check"><input type="checkbox" checked={parentOk} onChange={(e) => setParentOk(e.target.checked)} /> Veli onayı alındı</label>
         </div>
       )}
@@ -277,8 +277,8 @@ function JoinCard({ r, groups, done }: { r: any; groups: any[]; done: () => void
         </select>
       )}
       <div className="row-gap">
-        <button className="btn" disabled={busy || (r.is_minor && !parentOk)} onClick={() => go2(true)}><LuCheck size={16} /> Onayla</button>
-        <button className="btn btn-ghost" disabled={busy} onClick={() => go2(false)}><LuX size={16} /> Reddet</button>
+        <button className="btn" disabled={busy || (r.is_minor && !parentOk)} onClick={() => go2(true)}><LuCheck size={15} /> Onayla</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => go2(false)}><LuX size={15} /> Reddet</button>
       </div>
     </section>
   );
@@ -314,14 +314,14 @@ export function Groups() {
   const members = people.data?.members || [];
   return (
     <div className="page">
-      <Header title="Gruplar" sub="İsteğe bağlı" onBack={() => go('/y/ayarlar')} right={<button className="btn sm" onClick={() => setEdit({ name: '' })}><LuPlus size={16} /> Grup</button>} />
+      <Header title="Gruplar" sub="İsteğe bağlı" onBack={() => go('/y/ayarlar')} right={<button className="btn sm" onClick={() => setEdit({ name: '' })}><LuPlus size={15} /> Grup</button>} />
       <div className="infobox">Gruplar isteğe bağlıdır. Grup yokken herkes vakıf olarak birlikte görünür. Grup açarsan kardeşleri gruplara Talebe detayından ya da onay sırasında yerleştirirsin.</div>
-      {!q.data ? <Loading error={q.error} /> : q.data.length === 0 ? <Empty title="Henüz grup yok" action={<button className="btn" onClick={() => setEdit({ name: '' })}><LuPlus size={16} /> Grup oluştur</button>} /> : (
+      {!q.data ? <Loading error={q.error} /> : q.data.length === 0 ? <Empty title="Henüz grup yok" action={<button className="btn" onClick={() => setEdit({ name: '' })}><LuPlus size={15} /> Grup oluştur</button>} /> : (
         <div className="list">{q.data.map((g: any) => (
           <button key={g.id} className="card row-card" onClick={() => setEdit({ ...g })}>
-            <span className="row-ic"><LuUsers size={20} /></span>
+            <span className="row-ic"><LuUsers size={18} /></span>
             <span className="row-t"><b>{g.name}</b><span className="muted small">{members.filter((m: any) => m.group_id === g.id).length} kişi · rehber {members.find((m: any) => m.id === g.lead_id)?.name || 'yok'}{g.is_minor_group ? ' · 18 yaş altı' : ''}</span></span>
-            <LuChevronRight size={20} />
+            <LuChevronRight size={18} />
           </button>
         ))}</div>
       )}
@@ -337,7 +337,7 @@ export function Groups() {
             <label className="check"><input type="checkbox" checked={!!edit.is_minor_group} onChange={(e) => setEdit({ ...edit, is_minor_group: e.target.checked })} /> 18 yaş altı grup (veli onayı zorunlu)</label>
             <label className="check"><input type="checkbox" checked={!!edit.has_home_lesson} onChange={(e) => setEdit({ ...edit, has_home_lesson: e.target.checked })} /> Bu grupta ev dersi var</label>
             <button className="btn btn-lg" onClick={save}>Kaydet</button>
-            {edit.id && <button className="btn btn-danger" onClick={async () => { if (!confirm('Grup silinsin mi? Üyeler grupsuz kalır.')) return; try { await db.deleteGroup(edit.id); setEdit(null); q.reload(); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={16} /> Grubu sil</button>}
+            {edit.id && <button className="btn btn-danger" onClick={async () => { if (!confirm('Grup silinsin mi? Üyeler grupsuz kalır.')) return; try { await db.deleteGroup(edit.id); setEdit(null); q.reload(); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={15} /> Grubu sil</button>}
           </div>
         )}
       </Sheet>
@@ -372,7 +372,7 @@ export function Announce() {
           setBusy(true);
           try { await db.announce(mem.vakif_id, uid, body.trim(), imp, to || null); setBody(''); refresh(); toast({ text: 'Duyuru gönderildi' }); go('/y'); } catch (e: any) { toast({ text: e.message }); }
           setBusy(false);
-        }}><LuMegaphone size={18} /> {count} kardeşe gönder</button>
+        }}><LuMegaphone size={16} /> {count} kardeşe gönder</button>
         <span className="muted small">Duyuru kardeşlerin Gelen kutusuna düşer. Telefona bildirim sonraki aşamada eklenecek.</span>
       </section>
     </div>
@@ -391,19 +391,19 @@ export function Settings() {
     <div className="page">
       <Header title="Vakıf ayarları" onBack={() => go('/y')} />
       <div className="list">
-        <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={20} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">İsteğe bağlı</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/kulliyat')}><span className="row-ic"><LuBookOpen size={20} /></span><span className="row-t"><b>Külliyat ve fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/y/program')}><span className="row-ic"><LuCalendarDays size={20} /></span><span className="row-t"><b>Program ve dersler</b><span className="muted small">Medrese dersi, sohbet, özel tarihler</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={20} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/y/vazifeler')}><span className="row-ic"><LuHandHeart size={20} /></span><span className="row-t"><b>Vazifeler ve sorumlular</b><span className="muted small">Çay-ikram, temizlik, nöbet…</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/y/duyuru')}><span className="row-ic"><LuMegaphone size={20} /></span><span className="row-t"><b>Duyuru gönder</b></span><LuChevronRight size={20} /></button>
+        <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">İsteğe bağlı</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/kulliyat')}><span className="row-ic"><LuBookOpen size={18} /></span><span className="row-t"><b>Külliyat ve fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/program')}><span className="row-ic"><LuCalendarDays size={18} /></span><span className="row-t"><b>Program ve dersler</b><span className="muted small">Medrese dersi, sohbet, özel tarihler</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={18} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/vazifeler')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifeler ve sorumlular</b><span className="muted small">Çay-ikram, temizlik, nöbet…</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/duyuru')}><span className="row-ic"><LuMegaphone size={18} /></span><span className="row-t"><b>Duyuru gönder</b></span><LuChevronRight size={18} /></button>
       </div>
       <section className="card stack">
         <h2 className="h2">Davet kodu</h2>
         <div className="row-between"><b className="code">{mem.invite_code}</b>
           <div className="row-gap">
-            <button className="btn btn-ghost sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={16} /> Paylaş</button>
-            <button className="btn btn-ghost sm" onClick={async () => { if (!confirm('Yeni kod üretilsin mi? Eski kod çalışmaz.')) return; await db.regenerateInvite(); await reloadMem(); toast({ text: 'Yeni kod hazır' }); }}><LuRefreshCw size={16} /> Yenile</button>
+            <button className="btn btn-ghost sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={15} /> Paylaş</button>
+            <button className="btn btn-ghost sm" onClick={async () => { if (!confirm('Yeni kod üretilsin mi? Eski kod çalışmaz.')) return; await db.regenerateInvite(); await reloadMem(); toast({ text: 'Yeni kod hazır' }); }}><LuRefreshCw size={15} /> Yenile</button>
           </div>
         </div>
       </section>
@@ -424,11 +424,11 @@ export function Settings() {
         <span className="muted small">Her gün sırayla biri gösterilir. Yalnızca doğruluğundan emin olduğun ayet ve sözleri kaynağıyla ekle.</span>
         {(quotes.data || []).map((x: any) => (
           <div key={x.id} className="row-between quote-row"><span>“{x.text}” <small className="muted">{x.source}</small></span>
-            <button className="icon-btn" aria-label="Sil" onClick={async () => { if (!confirm('Silinsin mi?')) return; await db.deleteQuote(x.id); quotes.reload(); }}><LuTrash2 size={16} /></button></div>
+            <button className="icon-btn" aria-label="Sil" onClick={async () => { if (!confirm('Silinsin mi?')) return; await db.deleteQuote(x.id); quotes.reload(); }}><LuTrash2 size={15} /></button></div>
         ))}
         <input className="inp" aria-label="Metin" placeholder="Metin" value={qt} onChange={(e) => setQt(e.target.value)} />
         <input className="inp" aria-label="Kaynak" placeholder="Kaynak (örnek: Bakara, 152)" value={qs} onChange={(e) => setQs(e.target.value)} />
-        <button className="btn btn-ghost" disabled={!qt.trim() || !qs.trim()} onClick={async () => { try { await db.addQuote(mem.vakif_id, qt.trim(), qs.trim(), (quotes.data || []).length + 1); setQt(''); setQs(''); quotes.reload(); } catch (e: any) { toast({ text: e.message }); } }}><LuPlus size={16} /> Ekle</button>
+        <button className="btn btn-ghost" disabled={!qt.trim() || !qs.trim()} onClick={async () => { try { await db.addQuote(mem.vakif_id, qt.trim(), qs.trim(), (quotes.data || []).length + 1); setQt(''); setQs(''); quotes.reload(); } catch (e: any) { toast({ text: e.message }); } }}><LuPlus size={15} /> Ekle</button>
       </section>
     </div>
   );
@@ -443,20 +443,20 @@ export function CreateMenu({ close }: { close: () => void }) {
   if (more) return (
     <div className="stack">
       <div className="tile-grid">
-        {item(<LuTent size={22} />, 'Etkinlik', 'kamp, gezi, program', () => go('/y/etkinlik/yeni'))}
-        {item(<LuVote size={22} />, 'Anket', 'tarih ya da fikir sor', () => go('/y/anket/yeni'))}
-        {item(<LuBookOpen size={22} />, 'Hatim', "Kur'an hatmi aç", () => go('/y/hatim/yeni'))}
+        {item(<LuTent size={20} />, 'Etkinlik', 'kamp, gezi, program', () => go('/y/etkinlik/yeni'))}
+        {item(<LuVote size={20} />, 'Anket', 'tarih ya da fikir sor', () => go('/y/anket/yeni'))}
+        {item(<LuBookOpen size={20} />, 'Hatim', "Kur'an hatmi aç", () => go('/y/hatim/yeni'))}
       </div>
       <button className="btn btn-ghost" onClick={() => setMore(false)}>Geri</button>
     </div>
   );
   return (
     <div className="tile-grid">
-      {item(<LuPlus size={22} />, 'Okumamı ekle', 'kendi okuman', () => openAdd())}
-      {item(<LuMegaphone size={22} />, 'Duyuru', 'gelen kutularına', () => go('/y/duyuru'))}
-      {item(<LuGraduationCap size={22} />, 'Ders', 'ders ya da tarihe özel değişiklik', () => go('/y/program/yeni'))}
-      {item(<LuShuffle size={22} />, 'Vazife', 'kişi ata, sırayla dağıt', () => go('/vazife'))}
-      <button className="tile-btn wide" onClick={() => setMore(true)}><LuTent size={22} /><span>Etkinlik · Anket · Hatim<small className="muted tile-sub">kamp, gezi, anket, Kur'an hatmi</small></span></button>
+      {item(<LuPlus size={20} />, 'Okumamı ekle', 'kendi okuman', () => openAdd())}
+      {item(<LuMegaphone size={20} />, 'Duyuru', 'gelen kutularına', () => go('/y/duyuru'))}
+      {item(<LuGraduationCap size={20} />, 'Ders', 'ders ya da tarihe özel değişiklik', () => go('/y/program/yeni'))}
+      {item(<LuShuffle size={20} />, 'Vazife', 'kişi ata, sırayla dağıt', () => go('/vazife'))}
+      <button className="tile-btn wide" onClick={() => setMore(true)}><LuTent size={20} /><span>Etkinlik · Anket · Hatim<small className="muted tile-sub">kamp, gezi, anket, Kur'an hatmi</small></span></button>
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function HatimHome() {
     <div className="page">
       <Header title="Kur'an-ı Kerim Hatmi" onBack={() => back('/program')} />
       <Empty title="Şu an açık hatim yok" text={isBaskan ? 'Bir niyetle hatim aç; kardeşler cüzlerini alsın, birlikte bitirelim.' : 'Grup yöneticimiz hatim açtığında burada cüz alabileceksin.'}
-        action={isBaskan ? <button className="btn" onClick={() => go('/y/hatim/yeni')}><LuPlus size={16} /> Hatim aç</button> : undefined} />
+        action={isBaskan ? <button className="btn" onClick={() => go('/y/hatim/yeni')}><LuPlus size={15} /> Hatim aç</button> : undefined} />
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function Hatim({ id }: { id: string }) {
   return (
     <div className="page">
       <Header title="Kur'an-ı Kerim Hatmi" sub={`${h.title} · son gün ${fmtDate(h.end, { day: 'numeric', month: 'long' })}`} onBack={() => back('/program')}
-        right={h.can_manage ? <button className="icon-btn" aria-label="Hatim takibi" onClick={() => go(`/y/hatim/${h.id}`)}><LuPencil size={18} /></button> : undefined} />
+        right={h.can_manage ? <button className="icon-btn" aria-label="Hatim takibi" onClick={() => go(`/y/hatim/${h.id}`)}><LuPencil size={16} /></button> : undefined} />
 
       <section className="hero">
         <div className="hero-txt">
@@ -63,10 +63,10 @@ export function Hatim({ id }: { id: string }) {
         <section key={o.id} className="card stack warnbox-card">
           <b>Takas teklifi geldi</b>
           <span>{o.name}, {o.from_n}. cüzünü seninkiyle ({o.to_n}. cüz) değiştirmek istiyor.</span>
-          <div className="swap-pair"><span>{o.to_n}</span><LuArrowLeftRight size={18} /><span>{o.from_n}</span></div>
+          <div className="swap-pair"><span>{o.to_n}</span><LuArrowLeftRight size={16} /><span>{o.from_n}</span></div>
           <div className="grid2">
-            <button className="btn btn-ghost" onClick={() => run(() => db.hatimOfferAnswer(o.id, false), 'Teklif reddedildi.')}><LuX size={16} /> Reddet</button>
-            <button className="btn" onClick={() => run(() => db.hatimOfferAnswer(o.id, true), `Artık ${o.from_n}. cüz sende.`)}><LuCheck size={16} /> Kabul et</button>
+            <button className="btn btn-ghost" onClick={() => run(() => db.hatimOfferAnswer(o.id, false), 'Teklif reddedildi.')}><LuX size={15} /> Reddet</button>
+            <button className="btn" onClick={() => run(() => db.hatimOfferAnswer(o.id, true), `Artık ${o.from_n}. cüz sende.`)}><LuCheck size={15} /> Kabul et</button>
           </div>
         </section>
       ))}
@@ -77,13 +77,13 @@ export function Hatim({ id }: { id: string }) {
           <div className="row-between"><b className="big-n">{c.n}. Cüz</b><span><b>{c.pages}</b> / {CUZ} sayfa</span></div>
           <Progress pct={(c.pages / CUZ) * 100} />
           <div className="grid2 duo">
-            <button className="btn btn-ghost" disabled={!open} onClick={() => setSheet({ kind: 'pages', n: c.n })}><LuPlus size={16} /> Sayfa gir</button>
-            <button className="btn" disabled={!open} onClick={() => confirm(`${c.n}. cüzü tamamladın mı?`) && run(() => db.hatimDone(h.id, c.n), 'Allah kabul etsin; cüzün tamamlandı.')}><LuCheck size={16} /> Cüzü tamamladım</button>
+            <button className="btn btn-ghost" disabled={!open} onClick={() => setSheet({ kind: 'pages', n: c.n })}><LuPlus size={15} /> Sayfa gir</button>
+            <button className="btn" disabled={!open} onClick={() => confirm(`${c.n}. cüzü tamamladın mı?`) && run(() => db.hatimDone(h.id, c.n), 'Allah kabul etsin; cüzün tamamlandı.')}><LuCheck size={15} /> Cüzü tamamladım</button>
           </div>
           {open && <button className="link left" onClick={() => setSheet({ kind: 'swap', n: c.n })}><LuArrowLeftRight size={14} /> Takas et veya bırak</button>}
         </section>
       ))}
-      {finished.length > 0 && <div className="okbox"><LuHeart size={18} /><span>{finished.map((c: any) => c.n + '.').join(', ')} cüzü tamamladın. Allah kabul etsin, okuduğun her harf için on sevap umulur.</span></div>}
+      {finished.length > 0 && <div className="okbox"><LuHeart size={16} /><span>{finished.map((c: any) => c.n + '.').join(', ')} cüzü tamamladın. Allah kabul etsin, okuduğun her harf için on sevap umulur.</span></div>}
       {canTake && active.length === 0 && h.free > 0 && <div className="infobox"><span>Haritada boş bir cüze dokun, senin olsun. Birlikte bitirelim inşallah.</span></div>}
 
       <section className="card stack">
@@ -105,7 +105,7 @@ export function Hatim({ id }: { id: string }) {
         {sheet?.kind === 'cell' && (
           <div className="stack">
             <p className="muted">{sheet.c.pages ? `Bu cüzün ${sheet.c.pages} sayfası okunmuş; ${sheet.c.pages + 1}. sayfadan devam edersin.` : 'Bu cüzü alırsan hatimde senin payın olur.'} Son gün {fmtDate(h.end, { day: 'numeric', month: 'long' })}.</p>
-            <button className="btn btn-lg" onClick={() => run(() => db.hatimTake(h.id, sheet.c.n), `${sheet.c.n}. cüz senin. Allah kolaylık versin.`)}><LuBookOpen size={18} /> Bu cüzü al</button>
+            <button className="btn btn-lg" onClick={() => run(() => db.hatimTake(h.id, sheet.c.n), `${sheet.c.n}. cüz senin. Allah kolaylık versin.`)}><LuBookOpen size={16} /> Bu cüzü al</button>
           </div>
         )}
       </Sheet>
@@ -234,7 +234,7 @@ export function HatimTakip({ id }: { id: string }) {
         </div>
       )}
       {open && <button className="btn btn-ghost wide" onClick={() => confirm('Hatim kapatılsın mı? Kardeşler artık cüz alamaz ve sayfa giremez.') && run(() => db.hatimClose(h.id), 'Hatim kapatıldı.')}>Hatmi kapat</button>}
-      <button className="btn btn-ghost wide" onClick={() => go(`/hatim/${h.id}`)}><LuBookOpen size={16} /> Talebe görünümü</button>
+      <button className="btn btn-ghost wide" onClick={() => go(`/hatim/${h.id}`)}><LuBookOpen size={15} /> Talebe görünümü</button>
       <Sheet open={!!assign} onClose={() => setAssign(null)} title={assign ? `${assign.n}. cüzü ata` : ''}>
         {assign && (
           <div className="stack">
@@ -303,7 +303,7 @@ export function HatimAc({ id }: { id?: string }) {
         <label className="check"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> Bitmeyen cüzler için son 3 gün hatırlat</label>
         <label className="lbl" htmlFor="hd">Hatim duası (isteğe bağlı)</label>
         <input id="hd" className="inp" maxLength={200} placeholder="Örnek: 21 Aralık, yatsıdan sonra · Merkez Dershane" value={dua} onChange={(e) => setDua(e.target.value)} />
-        <button className="btn btn-lg" disabled={!ok || busy} onClick={save}><LuSparkles size={18} /> {id ? 'Kaydet' : 'Hatmi aç ve cemaate duyur'}</button>
+        <button className="btn btn-lg" disabled={!ok || busy} onClick={save}><LuSparkles size={16} /> {id ? 'Kaydet' : 'Hatmi aç ve cemaate duyur'}</button>
       </section>
     </div>
   );
@@ -319,7 +319,7 @@ export function HatimRow({ h, admin }: { h: any; admin?: boolean }) {
     <button className="fi" onClick={() => go(admin ? `/y/hatim/${h.id}` : `/hatim/${h.id}`)}>
       <i className="fi-bar" style={{ background: '#5FAE87' }} aria-hidden="true" />
       <span className="row-t"><b>{admin ? `${h.done}/30 cüz tamamlandı` : `Kur'an hatmi${mine ? ` · ${mine.n}. cüz` : ''}`}</b><span className="muted small">{admin ? h.title + ' · ' : ''}{sub}</span></span>
-      <LuChevronRight size={18} />
+      <LuChevronRight size={16} />
     </button>
   );
 }

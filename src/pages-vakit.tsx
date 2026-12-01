@@ -35,9 +35,9 @@ export function Vakit() {
 
       {upcoming && (
         <button className="card row-card" onClick={() => setPanel('dini')}>
-          <span className="row-ic gold"><LuMoon size={20} /></span>
+          <span className="row-ic gold"><LuMoon size={18} /></span>
           <span className="row-t"><span className="muted small">{upDays <= 0 ? 'Bugün' : upDays === 1 ? 'Yarın' : `${upDays} gün sonra`} · {dText(upcoming.start)}</span><b>{upcoming.name}</b></span>
-          <LuChevronRight size={20} />
+          <LuChevronRight size={18} />
         </button>
       )}
       <BildirimOzet open={() => setPanel('ayar')} />
@@ -84,9 +84,9 @@ function Imsakiye({ y, today }: { y: Yer; today: Day }) {
   return (
     <div className="stack">
       <div className="ims-h">
-        <button className="icon-btn" aria-label="Önceki ay" onClick={() => move(-1)}><LuChevronLeft size={20} /></button>
+        <button className="icon-btn" aria-label="Önceki ay" onClick={() => move(-1)}><LuChevronLeft size={18} /></button>
         <div className="center"><b>{AYLAR[ym.m]} {ym.y}</b><span className="muted small block"><LuMapPin size={12} className="inl" /> {y.label}</span></div>
-        <button className="icon-btn" aria-label="Sonraki ay" onClick={() => move(1)}><LuChevronRight size={20} /></button>
+        <button className="icon-btn" aria-label="Sonraki ay" onClick={() => move(1)}><LuChevronRight size={18} /></button>
       </div>
       <div className="ims" ref={ref} role="table" aria-label={`${AYLAR[ym.m]} ${ym.y} imsakiyesi`}>
         <div className="ims-r head" role="row"><span role="columnheader" />{KINDS.map((k) => <span key={k} role="columnheader">{KNAME[k]}</span>)}</div>
@@ -114,9 +114,9 @@ function Dini({ today }: { today: Day }) {
   return (
     <div className="stack">
       <div className="ims-h">
-        <button className="icon-btn" aria-label="Önceki yıl" onClick={() => setYr(yr - 1)}><LuChevronLeft size={20} /></button>
+        <button className="icon-btn" aria-label="Önceki yıl" onClick={() => setYr(yr - 1)}><LuChevronLeft size={18} /></button>
         <div className="center"><b>{yr}</b>{h1 && h2 && <span className="muted small block">Hicrî {h1.y}{h2.y !== h1.y ? ` – ${h2.y}` : ''}</span>}</div>
-        <button className="icon-btn" aria-label="Sonraki yıl" onClick={() => setYr(yr + 1)}><LuChevronRight size={20} /></button>
+        <button className="icon-btn" aria-label="Sonraki yıl" onClick={() => setYr(yr + 1)}><LuChevronRight size={18} /></button>
       </div>
       <div className="dg" ref={ref}>
         {list.map((g, i) => {
@@ -163,7 +163,7 @@ function Ayar({ y }: { y: Yer }) {
       {y.mode === 'sehir' ? (
         <select className="inp" aria-label="Şehir" value={y.city} onChange={(e) => pickCity(e.target.value)}>{Object.keys(CITY).sort((a, b) => a.localeCompare(b, 'tr')).map((c) => <option key={c}>{c}</option>)}</select>
       ) : (
-        <div className="row-between"><span className="muted small">{y.label}{y.acc ? ` · ±${y.acc} m` : ''}</span><button className="btn btn-ghost sm" disabled={busy} onClick={locate}><LuLocateFixed size={16} /> {busy ? 'Bulunuyor…' : 'Yenile'}</button></div>
+        <div className="row-between"><span className="muted small">{y.label}{y.acc ? ` · ±${y.acc} m` : ''}</span><button className="btn btn-ghost sm" disabled={busy} onClick={locate}><LuLocateFixed size={15} /> {busy ? 'Bulunuyor…' : 'Yenile'}</button></div>
       )}
       <span className="muted small">Şehir seçiliyse il merkezine göre hesaplanır. İlçede oturuyorsan "Konumum" daha doğru sonuç verir.</span>
       <label className="check"><input type="checkbox" checked={y.home} onChange={(e) => setYer({ ...y, home: e.target.checked })} /> <span>Ana sayfada göster<small className="muted block">Sıradaki vakit ve kalan süre ana sayfada bir satır olarak görünür</small></span></label>
@@ -187,9 +187,9 @@ function BildirimOzet({ open }: { open: () => void }) {
   const on = st ? (Object.entries(st.prefs) as [string, Pref][]).filter(([, p]) => p?.on).map(([k]) => k === 'cuma' ? 'Cuma' : KNAME[k as Kind]) : [];
   return (
     <button className="card row-card" onClick={open}>
-      <span className="row-ic"><LuBellRing size={20} /></span>
+      <span className="row-ic"><LuBellRing size={18} /></span>
       <span className="row-t"><b>Vakit bildirimi</b><span className="muted small">{!st ? '…' : on.length ? on.join(', ') : 'Kapalı · vakit girince ya da girmeden önce telefona bildirim'}</span></span>
-      <LuChevronRight size={20} />
+      <LuChevronRight size={18} />
     </button>
   );
 }
@@ -206,7 +206,7 @@ function BildirimAyar({ y }: { y: Yer }) {
   const today = times(y.lat, y.lng, dayOf());
   return (
     <section className="stack vb">
-      <h3 className="h2"><LuBellRing size={18} className="inl" /> Vakit bildirimi</h3>
+      <h3 className="h2"><LuBellRing size={16} className="inl" /> Vakit bildirimi</h3>
       {push.state !== 'on' ? (
         <div className="stack">
           <span className="muted small">Vakit bildirimi için önce bu telefonda bildirimleri açman gerekiyor.</span>
@@ -309,7 +309,7 @@ export function Kible() {
             : <><b className="kb-big">{Math.round(q.bearing)}°</b><span>{yon(q.bearing)}</span></>}
         </div>
       </div>
-      {state === 'need' && <button className="btn btn-lg wide" onClick={ask}><LuCompass size={18} /> Pusulayı başlat</button>}
+      {state === 'need' && <button className="btn btn-lg wide" onClick={ask}><LuCompass size={16} /> Pusulayı başlat</button>}
       {state === 'none' && <p className="muted center small">Bu cihazda pusula bulunamadı. Kuzeyi (K) bulup telefonu ona çevir; Kâbe işareti kıble yönünü gösterir.</p>}
       {state === 'ok' && <p className="muted center small">Telefonu yere paralel tut. Yön tutarsızsa telefonu havada 8 çizerek pusulayı ayarla; metal ve mıknatıstan uzak dur.</p>}
       <section className="card kb-info">
@@ -317,7 +317,7 @@ export function Kible() {
           <div><span>Kıble</span><b>{Math.round(q.bearing)}°</b><small>{yon(q.bearing)}</small></div>
           <div><span>Kâbe</span><b>{Math.round(q.km).toLocaleString('tr-TR')} km</b><small>kuş uçuşu</small></div>
         </div>
-        {sunT && <div className="kb-sun"><LuSun size={18} /><span>Güneş kıble yönünde</span><b>{hm(sunT)}</b></div>}
+        {sunT && <div className="kb-sun"><LuSun size={16} /><span>Güneş kıble yönünde</span><b>{hm(sunT)}</b></div>}
         {sunT && <span className="muted small">Bu saatte güneşe dönen kıbleye dönmüş olur; pusulasız da yön bulmanın sağlam yoludur.</span>}
       </section>
     </div>

@@ -55,7 +55,7 @@ export function Home() {
         <div className="row-gap hello-r">
           <ModeBtn />
           <button className="icon-btn bell" aria-label={`Gelen kutusu, ${sum.unread} okunmamış`} onClick={() => go('/gelen')}>
-            <LuBell size={22} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
+            <LuBell size={20} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
           </button>
           <LookBtn />
         </div>
@@ -68,10 +68,10 @@ export function Home() {
 
       <section className="hero mihrab" aria-label={`Bugünkü hedefin: ${t} sayfanın ${today} sayfası okundu`}>
         <span className="hero-k">Bugünkü hedefin</span>
-        <Ring value={today} max={t} light size={148} stroke={6} label={fmtNum(today)} sub={`/ ${t} sayfa`} />
+        <Ring value={today} max={t} light size={132} stroke={6} label={fmtNum(today)} sub={`/ ${t} sayfa`} />
         <p className="hero-msg">{left === 0 ? cheerOnce('hedef', sum.today) : `Bugün ${left} sayfa kaldı. Beraber yürüyoruz.`}</p>
         <div className="hero-acts">
-          <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={18} /> Okuma ekle</button>
+          <button className="btn btn-gold" onClick={() => openAdd()}><LuPlus size={16} /> Okuma ekle</button>
           <div className="quick-add" role="group" aria-label="Kaldığın yerden hızlı ekle">
             {[5, 10, 20].map((n) => <button key={n} onClick={() => quick(n)} aria-label={`Kaldığın yerden ${n} sayfa ekle`}>+{n}</button>)}
           </div>
@@ -106,21 +106,21 @@ export function Home() {
       </div>
 
       {mem.duty_manager && sum.duty_pending > 0 && (
-        <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={18} /></button>
+        <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={16} /></button>
       )}
       {sum.next_duty?.ask_reading && !sum.next_duty.reported && (
         <button className="card row-card" onClick={() => go('/vazife')}>
-          <span className="row-ic gold"><LuBookOpen size={20} /></span>
+          <span className="row-ic gold"><LuBookOpen size={18} /></span>
           <span className="row-t"><span className="muted small">{sum.next_duty.duty} · {whenText(sum.next_duty.date, sum.today)}</span><b>Okuyacağın bölümü bildir</b></span>
-          <LuChevronRight size={20} />
+          <LuChevronRight size={18} />
         </button>
       )}
       <ThisWeek />
 
       <button className="band" onClick={() => go('/dershane')}>
-        <LuUsers size={18} />
+        <LuUsers size={16} />
         <span>{d.scope === 'group' ? d.name : 'Dershanemiz'} bu hafta birlikte <b>{fmtNum(d.pages)}</b> sayfa okudu</span>
-        <LuChevronRight size={18} />
+        <LuChevronRight size={16} />
       </button>
     </div>
   );
@@ -236,9 +236,9 @@ function ReadCard() {
   const book = l && idx ? idx.books[l.b - 1] : null, sec = book?.sections[l!.s - 1];
   return (
     <button className="card row-card read-card" onClick={() => go(sec ? `/oku/${l!.b}/${l!.s}` : '/oku')}>
-      <span className="row-ic gold"><LuBookOpen size={20} /></span>
+      <span className="row-ic gold"><LuBookOpen size={18} /></span>
       <span className="row-t"><b>{sec ? 'Okumaya devam et' : 'Külliyatı uygulamada oku'}</b><span className="muted small">{sec ? `${book.name} · ${sec.title}` : 'Bütün kitaplar bölüm bölüm; kaldığın yeri hatırlar, okuduğunu tek dokunuşla kaydedersin.'}</span></span>
-      <LuChevronRight size={20} />
+      <LuChevronRight size={18} />
     </button>
   );
 }
@@ -261,13 +261,13 @@ export function Kulliyat() {
           const n = b.sections.length, t = b.sections.filter((s: any) => touched.has(s.id)).length;
           return (
             <button key={b.id} className="card book" onClick={() => go(`/kulliyat/${b.id}`)}>
-              <span className={'book-ic' + (b.id === cur ? ' cur' : '')}><LuBookOpen size={20} /></span>
+              <span className={'book-ic' + (b.id === cur ? ' cur' : '')}><LuBookOpen size={18} /></span>
               <span className="row-t">
                 <b>{b.name}</b>
                 <span className="muted small">{n === 0 ? 'Bölümler henüz girilmedi' : `${n} bölüm${t ? ` · ${t} bölümde okuman var` : ''}`}{b.id === cur ? ' · okuyorsun' : ''}</span>
                 {n > 0 && <Progress pct={(t / n) * 100} />}
               </span>
-              <LuChevronRight size={20} />
+              <LuChevronRight size={18} />
             </button>
           );
         })}
@@ -281,7 +281,7 @@ export function Kulliyat() {
             <button className="btn btn-ghost" onClick={() => setAdding(false)}>Vazgeç</button>
           </div>
         </div>
-      ) : <button className="btn btn-ghost wide" onClick={() => setAdding(true)}><LuPlus size={18} /> Kitap ekle</button>)}
+      ) : <button className="btn btn-ghost wide" onClick={() => setAdding(true)}><LuPlus size={16} /> Kitap ekle</button>)}
     </div>
   );
 }
@@ -317,11 +317,11 @@ export function Fihrist({ id }: { id: string }) {
   return (
     <div className="page">
       <Header title={b.name} sub={b.sections.length ? `${b.sections.length} bölüm · ${done} bölümü bitirdin` : 'Fihrist henüz girilmedi'} onBack={() => go('/kulliyat')}
-        right={kb ? <button className="btn sm" onClick={() => go(`/oku/${kb.b}`)}><LuBookOpen size={16} /> Oku</button> : undefined} />
+        right={kb ? <button className="btn sm" onClick={() => go(`/oku/${kb.b}`)}><LuBookOpen size={15} /> Oku</button> : undefined} />
       {b.sections.length === 0 ? (
         <Empty title="Bölümler henüz girilmedi" text={admin ? 'Kitabın fihristini aşağıdan ekleyebilirsin. Sayfa sayılarını sonra da girebilirsin.' : 'Grup yöneticisi fihristi girince bölümler burada görünecek. Okumanı yine de bu kitaba kaydedebilirsin.'}
-          action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={18} /> Bu kitaba okuma ekle</button>
-            : presetFor(b.name) ? <button className="btn" onClick={async () => { try { const n = await loadPreset(b, mem.vakif_id); toast({ text: `${n} bölüm yüklendi; sayfa sayılarını bölüme dokunup girebilirsin.` }); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuListPlus size={18} /> Hazır bölüm listesini yükle ({presetFor(b.name)!.count})</button> : undefined} />
+          action={!admin ? <button className="btn" onClick={() => openAdd({ book_id: b.id })}><LuPlus size={16} /> Bu kitaba okuma ekle</button>
+            : presetFor(b.name) ? <button className="btn" onClick={async () => { try { const n = await loadPreset(b, mem.vakif_id); toast({ text: `${n} bölüm yüklendi; sayfa sayılarını bölüme dokunup girebilirsin.` }); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuListPlus size={16} /> Hazır bölüm listesini yükle ({presetFor(b.name)!.count})</button> : undefined} />
       ) : (
         <>
           <div className="legend"><span><i className="lg okundu" /> okundu</span><span><i className="lg okunuyor" /> okunuyor</span><span><i className="lg kalan" /> kalan</span></div>
@@ -340,14 +340,14 @@ export function Fihrist({ id }: { id: string }) {
           <textarea id="toplu" className="inp" rows={7} placeholder={'Birinci Söz | 4\nİkinci Söz | 6'} value={text} onChange={(e) => setText(e.target.value)} />
           <div className="row-gap"><button className="btn" onClick={addBulk}>Bölümleri ekle</button><button className="btn btn-ghost" onClick={() => setBulk(false)}>Vazgeç</button></div>
         </div>
-      ) : <button className="btn btn-ghost wide" onClick={() => setBulk(true)}><LuPlus size={18} /> Bölüm ekle</button>)}
+      ) : <button className="btn btn-ghost wide" onClick={() => setBulk(true)}><LuPlus size={16} /> Bölüm ekle</button>)}
 
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick?.title || ''}>
         {pick && (
           <div className="stack">
             <p className="muted">{readBy[pick.id] ? `Bu bölümde ${readBy[pick.id]} sayfa okudun${pick.pages ? ` (bölüm ${pick.pages} sayfa)` : ''}.` : `Bu bölüme henüz okuma girmedin${pick.pages ? ` · ${pick.pages} sayfa` : ''}.`}</p>
-            {kp?.s && <button className="btn btn-lg btn-gold" onClick={() => { setPick(null); go(`/oku/${kp.b}/${kp.s}`); }}><LuBookOpen size={18} /> Bu bölümü oku{(readPos()[`${kp.b}/${kp.s}`] || 0) > 0.02 ? ' (kaldığın yerden)' : ''}</button>}
-            <button className={'btn' + (kp?.s ? ' btn-ghost' : ' btn-lg')} onClick={() => { setPick(null); openAdd({ book_id: b.id, section_id: pick.id }); }}><LuPlus size={18} /> Bu bölüme okuma ekle</button>
+            {kp?.s && <button className="btn btn-lg btn-gold" onClick={() => { setPick(null); go(`/oku/${kp.b}/${kp.s}`); }}><LuBookOpen size={16} /> Bu bölümü oku{(readPos()[`${kp.b}/${kp.s}`] || 0) > 0.02 ? ' (kaldığın yerden)' : ''}</button>}
+            <button className={'btn' + (kp?.s ? ' btn-ghost' : ' btn-lg')} onClick={() => { setPick(null); openAdd({ book_id: b.id, section_id: pick.id }); }}><LuPlus size={16} /> Bu bölüme okuma ekle</button>
             <button className="btn btn-ghost" onClick={async () => { await db.setCurrent(uid, b.id, pick.id).catch(() => {}); setPick(null); refresh(); toast({ text: 'Kaldığın yer güncellendi' }); }}>Kaldığım yer yap</button>
             {admin && (
               <div className="card-sub stack">
@@ -356,8 +356,8 @@ export function Fihrist({ id }: { id: string }) {
                 <label className="lbl" htmlFor="sbp">Sayfa sayısı</label>
                 <input id="sbp" className="inp" inputMode="numeric" value={editPages} onChange={(e) => setEditPages(e.target.value.replace(/\D/g, ''))} />
                 <div className="row-gap">
-                  <button className="btn" onClick={async () => { try { await db.updateSection(pick.id, { title: editTitle.trim() || pick.title, pages: editPages ? parseInt(editPages) : null }); setPick(null); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuPencil size={16} /> Kaydet</button>
-                  <button className="btn btn-danger" onClick={async () => { if (!confirm('Bölüm silinsin mi?')) return; try { await db.deleteSection(pick.id); setPick(null); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={16} /> Sil</button>
+                  <button className="btn" onClick={async () => { try { await db.updateSection(pick.id, { title: editTitle.trim() || pick.title, pages: editPages ? parseInt(editPages) : null }); setPick(null); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuPencil size={15} /> Kaydet</button>
+                  <button className="btn btn-danger" onClick={async () => { if (!confirm('Bölüm silinsin mi?')) return; try { await db.deleteSection(pick.id); setPick(null); refresh(); } catch (e: any) { toast({ text: e.message }); } }}><LuTrash2 size={15} /> Sil</button>
                 </div>
               </div>
             )}
@@ -437,12 +437,12 @@ export function Profile() {
         {sum && <div className="stats3"><div><b>{fmtNum(sum.total_pages)}</b><span>toplam sayfa</span></div><div><b>{sum.longest}</b><span>en uzun seri</span></div><div><b>{sum.streak}</b><span>şu anki seri</span></div></div>}
       </section>
       <div className="list">
-        <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={20} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={20} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={20} /></button>
-        <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={20} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={20} /></button>
-        {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={20} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={20} /></button>}
-        {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={20} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={20} /></button>}
+        <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={18} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/gelen')}><span className="row-ic"><LuInbox size={18} /></span><span className="row-t"><b>Gelen kutusu</b></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={18} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={18} /></button>
+        {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={18} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={18} /></button>}
+        {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={18} /></button>}
       </div>
       <section className="card stack">
         <label className="lbl" htmlFor="pad">Adın</label>
@@ -457,11 +457,11 @@ export function Profile() {
       <NotifySettings />
       <section className="card stack">
         <div className="row-between"><span>{queued > 0 ? `${queued} kayıt eşitlenmeyi bekliyor` : 'Bütün kayıtların gönderildi'}</span>
-          <button className="btn btn-ghost" disabled={!online || queued === 0} onClick={syncNow}><LuRefreshCw size={16} /> Eşitle</button></div>
+          <button className="btn btn-ghost" disabled={!online || queued === 0} onClick={syncNow}><LuRefreshCw size={15} /> Eşitle</button></div>
         <span className="muted small">Geriye dönük okuma en çok {mem.backfill_days} gün önceye girilebilir (vakıf ayarı).</span>
       </section>
       <AccountData />
-      <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={18} /> Çıkış yap</button>
+      <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={16} /> Çıkış yap</button>
       <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik ve verilerin</a></p>
       <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
     </div>
@@ -485,7 +485,7 @@ export function Target() {
         <span className="muted">Haftada {mem.daily_target * 7} sayfa · grup yöneticisi belirledi</span>
       </section>
       {pending ? (
-        <div className="okbox"><LuTarget size={18} /><span>Önerin grup yöneticisinde: günde {pending.payload.from} → <b>{pending.payload.to}</b> sayfa{pending.payload.weeks ? ` · ${pending.payload.weeks} hafta` : ''}.</span></div>
+        <div className="okbox"><LuTarget size={16} /><span>Önerin grup yöneticisinde: günde {pending.payload.from} → <b>{pending.payload.to}</b> sayfa{pending.payload.weeks ? ` · ${pending.payload.weeks} hafta` : ''}.</span></div>
       ) : (
         <section className="card stack">
           <h2 className="h2">Grup yöneticisine değişiklik öner</h2>

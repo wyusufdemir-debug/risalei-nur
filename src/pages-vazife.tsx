@@ -37,7 +37,7 @@ export function Vazifeler() {
         <Header title="Vazifeler" onBack={() => back('/')} />
         <Empty title="Henüz vazife tanımlanmadı"
           text={isBaskan ? 'Çay-ikram, temizlik, ders okutma gibi vazifeleri tanımla ve her birine bir sorumlu seç.' : 'Grup yöneticimiz vazifeleri tanımladığında takvim burada görünecek.'}
-          action={isBaskan ? <button className="btn" onClick={() => go('/y/vazifeler')}><LuPlus size={16} /> Vazife tanımla</button> : undefined} />
+          action={isBaskan ? <button className="btn" onClick={() => go('/y/vazifeler')}><LuPlus size={15} /> Vazife tanımla</button> : undefined} />
       </div>
     );
   }
@@ -50,7 +50,7 @@ export function Vazifeler() {
   return (
     <div className="page">
       <Header title="Vazifeler" sub="Hizmette sıra, gönülde birlik" onBack={() => back('/')}
-        right={isBaskan ? <button className="icon-btn" aria-label="Vazife tanımları" onClick={() => go('/y/vazifeler')}><LuPencil size={18} /></button> : undefined} />
+        right={isBaskan ? <button className="icon-btn" aria-label="Vazife tanımları" onClick={() => go('/y/vazifeler')}><LuPencil size={16} /></button> : undefined} />
 
       {o.mine.length > 0 && (() => {
         const act = o.mine.filter((s: any) => s.status !== 'tamam'), fin = o.mine.filter((s: any) => s.status === 'tamam').reverse();
@@ -60,7 +60,7 @@ export function Vazifeler() {
             {act.length > 0 && <div className="quote ayet"><p>“İyilik ve takva üzerinde yardımlaşın.”</p><small>(Mâide, 2)</small></div>}
             {act.map((s: any) => <MyDuty key={s.id} s={s} today={o.today} onSwap={() => setSheet({ kind: 'swap', slot: s })} onReport={() => setSheet({ kind: 'report', slot: s })} done={done} />)}
             {fin.length > 0 && (
-              <button className="link left" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? <LuChevronUp size={16} /> : <LuChevronDown size={16} />} Tamamlananlar ({fin.length})</button>
+              <button className="link left" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? <LuChevronUp size={15} /> : <LuChevronDown size={15} />} Tamamlananlar ({fin.length})</button>
             )}
             {showDone && fin.map((s: any) => (
               <div key={s.id} className="card row-between done-row">
@@ -76,11 +76,11 @@ export function Vazifeler() {
         <section className="card stack">
           <div><h2 className="h2">Sorumlu olduğun vazifeler</h2><span className="muted small">{managed.map((d: any) => d.name).join(' · ')}</span></div>
           <div className="grid2 duo">
-            <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={16} /> Kişi ata</button>
-            <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={16} /> Sırayla dağıt</button>
+            <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={15} /> Kişi ata</button>
+            <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={15} /> Sırayla dağıt</button>
           </div>
           {managed.filter((d: any) => d.has_rsvp || d.has_place).map((d: any) => (
-            <button key={d.id} className="read-line" onClick={() => setSheet({ kind: 'program', duty: d })}><LuClock size={16} /><span><span className="muted small">{d.name} akışı</span><b>{d.program?.items?.length ? `${d.program.start || ''} · ${d.program.items.map((x: any) => x.t).join(', ')}` : 'Akışı belirle'}</b></span><LuPencil size={14} /></button>
+            <button key={d.id} className="read-line" onClick={() => setSheet({ kind: 'program', duty: d })}><LuClock size={15} /><span><span className="muted small">{d.name} akışı</span><b>{d.program?.items?.length ? `${d.program.start || ''} · ${d.program.items.map((x: any) => x.t).join(', ')}` : 'Akışı belirle'}</b></span><LuPencil size={14} /></button>
           ))}
           {o.swaps.length > 0 && (
             <div className="card-sub stack-s">
@@ -106,7 +106,7 @@ export function Vazifeler() {
         ) : dates.map((d) => (
           <DayBlock key={d} date={d} slots={byDate[d]} o={o} dutyById={dutyById} onAdd={(duty) => setSheet({ kind: 'assign', duty, date: d })} done={done} />
         ))}
-        {days < 112 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={16} /> Sonraki 4 haftayı da göster</button>}
+        {days < 112 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={15} /> Sonraki 4 haftayı da göster</button>}
       </section>
 
       {o.duties.filter((d: any) => d.ask_reading && d.recent?.length && (!filter || filter === d.id)).map((d: any) => (
@@ -174,13 +174,13 @@ function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; o
       </div>
       {s.has_place && s.status !== 'degisim' && (
         <button className={s.place ? 'read-line' : 'btn btn-gold'} onClick={() => go(`/ev/${s.id}`)}>
-          {s.place ? <><LuHouse size={16} /><span><span className="muted small">Ders senin evinde{s.start ? ' · ' + s.start : ''}</span><b>Ders sayfası, katılım sayısı</b></span><LuChevronRight size={16} /></> : <><LuMapPin size={18} /> Adresini ekle</>}
+          {s.place ? <><LuHouse size={15} /><span><span className="muted small">Ders senin evinde{s.start ? ' · ' + s.start : ''}</span><b>Ders sayfası, katılım sayısı</b></span><LuChevronRight size={15} /></> : <><LuMapPin size={16} /> Adresini ekle</>}
         </button>
       )}
       {s.ask_reading && s.status !== 'degisim' && (s.read ? (
-        <button className="read-line" onClick={onReport}><LuBookOpen size={16} /><span><span className="muted small">Okuyacağın</span><b>{s.read}</b></span><LuPencil size={14} /></button>
+        <button className="read-line" onClick={onReport}><LuBookOpen size={15} /><span><span className="muted small">Okuyacağın</span><b>{s.read}</b></span><LuPencil size={14} /></button>
       ) : (
-        <button className="btn btn-gold" onClick={onReport}><LuBookOpen size={18} /> Okuyacağın bölümü bildir</button>
+        <button className="btn btn-gold" onClick={onReport}><LuBookOpen size={16} /> Okuyacağın bölümü bildir</button>
       ))}
       {s.status === 'degisim' ? (
         <div className="row-between">
@@ -189,9 +189,9 @@ function MyDuty({ s, today, onSwap, onReport, done }: { s: any; today: string; o
         </div>
       ) : (
         <div className="row-gap wrap">
-          {canDone && <button className="btn sm" disabled={busy} onClick={finish}><LuCircleCheck size={16} /> Yaptım</button>}
-          {!past && s.status !== 'kabul' && !s.ask_reading && <button className={'btn sm' + (canDone ? ' btn-ghost' : '')} disabled={busy} onClick={() => act('kabul')}><LuCheck size={16} /> Kabul ettim</button>}
-          {!past && <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={16} /> {canDone ? 'Mazeret bildir' : 'Değişim iste'}</button>}
+          {canDone && <button className="btn sm" disabled={busy} onClick={finish}><LuCircleCheck size={15} /> Yaptım</button>}
+          {!past && s.status !== 'kabul' && !s.ask_reading && <button className={'btn sm' + (canDone ? ' btn-ghost' : '')} disabled={busy} onClick={() => act('kabul')}><LuCheck size={15} /> Kabul ettim</button>}
+          {!past && <button className="btn btn-ghost sm" disabled={busy} onClick={onSwap}><LuArrowLeftRight size={15} /> {canDone ? 'Mazeret bildir' : 'Değişim iste'}</button>}
         </div>
       )}
     </div>
@@ -211,7 +211,7 @@ function SwapReq({ w, onPick, done }: { w: any; onPick: () => void; done: () => 
       <span className="muted small">{longDate(w.date)}{w.swap_to_name ? ` · yerine: ${w.swap_to_name}` : ' · yerine kimse önerilmedi'}</span>
       {w.swap_note && <span className="small">“{w.swap_note}”</span>}
       <div className="row-gap">
-        <button className="btn sm" onClick={() => decide(true)}><LuCheck size={16} /> {w.swap_to ? 'Onayla' : 'Kişi seç'}</button>
+        <button className="btn sm" onClick={() => decide(true)}><LuCheck size={15} /> {w.swap_to ? 'Onayla' : 'Kişi seç'}</button>
         <button className="btn btn-ghost sm" onClick={() => decide(false)}>Reddet</button>
       </div>
     </div>
@@ -250,12 +250,12 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
                 </span>
                 )}
                 <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? 'değişim' : s.status === 'tamam' ? 'yapıldı' : ''}</span>
-                {d.i_manage && s.status === 'tamam' && !s.mine && (s.thanked ? <span className="icon-btn sm thanked" aria-label="Teşekkür edildi"><LuHeart size={16} /></span>
-                  : <button className="icon-btn sm" aria-label={`${s.name} kardeşe teşekkür et`} onClick={async () => { try { await db.dutyThank(s.id); toast({ text: 'Teşekkürün iletildi.' }); done(); } catch (e: any) { toast({ text: e.message }); } }}><LuHeart size={16} /></button>)}
+                {d.i_manage && s.status === 'tamam' && !s.mine && (s.thanked ? <span className="icon-btn sm thanked" aria-label="Teşekkür edildi"><LuHeart size={15} /></span>
+                  : <button className="icon-btn sm" aria-label={`${s.name} kardeşe teşekkür et`} onClick={async () => { try { await db.dutyThank(s.id); toast({ text: 'Teşekkürün iletildi.' }); done(); } catch (e: any) { toast({ text: e.message }); } }}><LuHeart size={15} /></button>)}
                 {d.i_manage && phones[s.user_id] && !s.mine && (
-                  <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={16} /></a>
+                  <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={15} /></a>
                 )}
-                {d.i_manage && <button className="icon-btn sm" aria-label={`${s.name} kardeşi vazifeden çıkar`} onClick={() => remove(s)}><LuTrash2 size={16} /></button>}
+                {d.i_manage && <button className="icon-btn sm" aria-label={`${s.name} kardeşi vazifeden çıkar`} onClick={() => remove(s)}><LuTrash2 size={15} /></button>}
               </div>
             ))}
             {d.i_manage && missing > 0 && <button className="add-slot" onClick={() => onAdd(id)}><LuPlus size={14} /> Kişi ekle</button>}
@@ -273,7 +273,7 @@ export function PersonPicker({ members, value, set, multi, disabled, note }: { m
   const all = multi && members.length > 0 && members.every((m) => sel.has(m.id));
   return (
     <div className="stack-s">
-      {members.length > 6 && <div className="search"><LuSearch size={18} /><input aria-label="Kardeş ara" placeholder="İsimle ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+      {members.length > 6 && <div className="search"><LuSearch size={16} /><input aria-label="Kardeş ara" placeholder="İsimle ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
       {multi && (
         <div className="row-between">
           <span className="muted small">{(value as string[]).length} kardeş seçili</span>
@@ -376,7 +376,7 @@ function RotateSheet({ o, done }: { o: any; done: () => void }) {
           <span>Dolu yerlere dokunulmaz, yalnızca eksikler doldurulur. Son zamanlarda daha az vazife almış olan öne alınır.</span>
         </div></div>
       )}
-      <button className="btn btn-lg" disabled={!!err || !wd.length || !users.length || busy} onClick={run}><LuShuffle size={18} /> Dağıt</button>
+      <button className="btn btn-lg" disabled={!!err || !wd.length || !users.length || busy} onClick={run}><LuShuffle size={16} /> Dağıt</button>
     </div>
   );
 }
@@ -401,7 +401,7 @@ function SwapSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
       <PersonPicker members={(o.members || []).filter((m: any) => m.id !== uid)} value={to} set={setTo} disabled={taken} />
       <label className="lbl" htmlFor="snote">Kısa not</label>
       <textarea id="snote" className="inp" rows={2} maxLength={200} placeholder="Örnek: O gün şehir dışındayım" value={note} onChange={(e) => setNote(e.target.value)} />
-      <button className="btn btn-lg" disabled={busy} onClick={send}><LuArrowLeftRight size={18} /> Değişim iste</button>
+      <button className="btn btn-lg" disabled={busy} onClick={send}><LuArrowLeftRight size={16} /> Değişim iste</button>
     </div>
   );
 }
@@ -449,7 +449,7 @@ function ReportSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
       </>)}
       <label className="lbl" htmlFor="rnote">Mektup ya da sayfa</label>
       <input id="rnote" className="inp" maxLength={120} placeholder="Örnek: 12. Mektup ya da s. 45-48" value={note} onChange={(e) => setNote(e.target.value)} />
-      <button className="btn btn-lg" disabled={busy || (!book && !note.trim())} onClick={send}><LuBookOpen size={18} /> {s.read ? 'Güncelle' : 'Bildir'}</button>
+      <button className="btn btn-lg" disabled={busy || (!book && !note.trim())} onClick={send}><LuBookOpen size={16} /> {s.read ? 'Güncelle' : 'Bildir'}</button>
     </div>
   );
 }
@@ -493,11 +493,11 @@ export function VazifeTanim() {
   return (
     <div className="page">
       <Header title="Vazife tanımları" sub="Vazifeler ve sorumluları" onBack={() => back('/y/ayarlar')}
-        right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={16} /> Yeni</button>} />
+        right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={15} /> Yeni</button>} />
       <div className="list">
         {o.duties.map((d: any) => (
           <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, has_place: !!d.has_place, has_rsvp: !!d.has_rsvp, program: null, managers: d.managers.map((m: any) => m.id) })}>
-            <span className="row-ic"><LuCalendarDays size={20} /></span>
+            <span className="row-ic"><LuCalendarDays size={18} /></span>
             <span className="row-t">
               <b>{d.name}</b>
               <span className="muted small">Günde {d.per_day} kişi · {d.managers.length ? 'Sorumlu: ' + d.managers.map((m: any) => m.name).join(', ') : 'Sorumlu seçilmedi (sen yönetirsin)'}</span>
@@ -505,7 +505,7 @@ export function VazifeTanim() {
               {(d.has_place || d.has_rsvp) && <span className="small ok-t">{[d.has_place && 'adres ve yol tarifi', d.has_rsvp && 'katılım sayısı', d.program?.items?.length && 'akış'].filter(Boolean).join(' · ')}</span>}
               {d.note && <span className="muted small">{d.note}</span>}
             </span>
-            <LuPencil size={18} />
+            <LuPencil size={16} />
           </button>
         ))}
       </div>
@@ -517,9 +517,9 @@ export function VazifeTanim() {
       )}
       {o.duties.length > 0 && (
         <button className="card row-card" onClick={() => go('/vazife')}>
-          <span className="row-ic"><LuShuffle size={20} /></span>
+          <span className="row-ic"><LuShuffle size={18} /></span>
           <span className="row-t"><b>Vazife takvimi</b><span className="muted small">Kişi ata, sırayla dağıt, değişim isteklerine bak</span></span>
-          <LuChevronRight size={20} />
+          <LuChevronRight size={18} />
         </button>
       )}
       <div className="infobox">Vazife sorumlusu yalnızca kendi vazifesinin takvimini düzenler ve kardeşlerin adlarını görür. Kimsenin okuma kaydını göremez.</div>
@@ -566,7 +566,7 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
       <span className="muted small">Takvimi bu kişiler tanzim eder. Seçmezsen sen yönetirsin.</span>
       <PersonPicker members={o.members || []} value={mgr} set={setMgr} multi />
       <button className="btn btn-lg" disabled={!name.trim() || busy} onClick={save}>Kaydet</button>
-      {v.id && <button className="btn btn-ghost" onClick={remove}><LuTrash2 size={16} /> Vazifeyi kaldır</button>}
+      {v.id && <button className="btn btn-ghost" onClick={remove}><LuTrash2 size={15} /> Vazifeyi kaldır</button>}
     </div>
   );
 }

@@ -10,7 +10,7 @@ export function applyLook() {
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   const f = Number(store.get('nt_font')) || 1;
-  root.style.fontSize = 16 * f + 'px';
+  root.style.fontSize = 15 * f + 'px'; // 1 Aralık: sıkı düzen (eskiden 16)
   root.dataset.font = f < 1 ? 'kucuk' : 'normal';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0E1713' : '#F3F5F1');
   window.dispatchEvent(new Event('nt-look'));
@@ -30,7 +30,7 @@ export function LookBtn() {
   const { dark } = useLook();
   return (
     <button className="icon-btn look-btn" aria-label={dark ? 'Açık moda geç' : 'Koyu moda geç'} title={dark ? 'Açık mod' : 'Koyu mod'}
-      onClick={() => setLook({ theme: dark ? 'light' : 'dark' })}>{dark ? <LuSun size={20} /> : <LuMoon size={20} />}</button>
+      onClick={() => setLook({ theme: dark ? 'light' : 'dark' })}>{dark ? <LuSun size={18} /> : <LuMoon size={18} />}</button>
   );
 }
 
@@ -70,7 +70,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
 export function Header({ title, sub, onBack, right }: { title: string; sub?: string; onBack?: () => void; right?: ReactNode }) {
   return (
     <header className="hdr">
-      {onBack && <button className="icon-btn" aria-label="Geri" onClick={onBack}><LuChevronLeft size={22} /></button>}
+      {onBack && <button className="icon-btn" aria-label="Geri" onClick={onBack}><LuChevronLeft size={20} /></button>}
       <div className="hdr-t"><h1>{title}</h1>{sub && <span className="muted">{sub}</span>}</div>
       {right}
       <LookBtn />
@@ -139,7 +139,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="sheet-wrap" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-h"><h2>{title}</h2><button className="icon-btn" aria-label="Kapat" onClick={onClose}><LuX size={20} /></button></div>
+        <div className="sheet-h"><h2>{title}</h2><button className="icon-btn" aria-label="Kapat" onClick={onClose}><LuX size={18} /></button></div>
         {children}
       </div>
     </div>
