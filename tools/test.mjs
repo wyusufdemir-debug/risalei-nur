@@ -18,6 +18,7 @@ const server = http.createServer((req, res) => {
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 const ws = (() => { const d = new Date(today + 'T12:00:00Z'); const i = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - i); return d.toISOString().slice(0, 10); })();
 const memTalebe = { duty_manager: false, has_duties: true, status: 'active', role: 'talebe', full_name: 'Ahmet Demir', vakif_id: 'v1', vakif_name: 'Merkez Medrese', city: 'İstanbul', group_id: null, group_name: null, is_lead: false, daily_target: 25, is_minor: false, invite_code: null, backfill_days: 3, prefs: {}, has_groups: false };
+const memLead = { ...memTalebe, is_lead: true, full_name: 'Ömer Taş', group_id: 'g1', group_name: 'Merkez', has_groups: true };
 const memBaskan = { ...memTalebe, role: 'baskan', full_name: 'Yusuf Demir', invite_code: '482915' };
 const memSorumlu = { ...memTalebe, duty_manager: true };
 const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -189,6 +190,7 @@ async function setup(page, mem) {
         const p = days.map((d) => { if (d < joined) return 0; const x = rnd(); if (x > prof[j] + 0.05) return 0; if (d === today && x > 0.5) return 0; return x < prof[j] * 0.75 ? tg + Math.round(rnd() * 8) : Math.max(1, Math.round(tg * rnd() * 0.8)); });
         return { id: 'u' + (j + 1), name, group: j % 3 === 0 ? 'Üniversite' : 'Merkez', role: j === 5 ? 'baskan' : 'talebe', phone: j % 2 ? null : '0555123000' + j, joined, target: tg,
           p, t: days.map((d) => (j === 1 && d < addD(today, -10) ? 15 : tg)), k: j % 4 === 0 ? 40 : 0, last: j === 7 ? addD(today, -40) : addD(today, -(j % 3)) }; });
+      if (mem?.is_lead && mem.role !== 'baskan') return json({ from: f, to: t, today, is_baskan: false, members: members.filter((x) => x.group === 'Merkez'), groups: [{ id: 'g1', name: 'Merkez' }] });
       return json({ from: f, to: t, today, is_baskan: true, members, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }] }); }
     if (p.endsWith('/rpc/bahce')) { const g = globalThis.__bahceG ?? 13, rich = g >= 40;
       const tr = Array.from({ length: 23 }, (_, i) => [[0, 2, 5, 9, 15, 22, 33, 41, 7, 1, 12, 27][i % 12] + (i > 11 ? 3 : 0), i % 3 === 0, i % 5 === 0 ? 2 : i % 4 === 0 ? 1 : 0]);
@@ -393,6 +395,9 @@ await shot('143-rapor-kisi', memBaskan, '#/y/rapor', { mode: 'yonetim', act: asy
 await shot('144-rapor-koyu', memBaskan, '#/y/rapor', { mode: 'yonetim', dark: true, full: true });
 await shot('145-rapor-360', memBaskan, '#/y/rapor', { mode: 'yonetim', w: 360, h: 760, full: true });
 await shot('146-panel-rapor', memBaskan, '#/y', { mode: 'yonetim' });
+await shot('147-rehber-panel', memLead, '#/y', { mode: 'yonetim', full: true });
+await shot('148-rehber-rapor', memLead, '#/y/rapor', { mode: 'yonetim', full: true });
+await shot('149-rehber-talebeler', memLead, '#/y/talebeler', { mode: 'yonetim' });
 await shot('132-ana-bahce', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
 summary.today_pages = 28; summary.week[0] = 28;
 await shot('133-ana-bahce-buyudu', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });

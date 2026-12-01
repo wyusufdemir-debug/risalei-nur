@@ -91,14 +91,14 @@ export function Rapor() {
   const sel = open && v ? v.rows.find((x) => x.m.id === open) : null;
   return (
     <div className="page">
-      <Header title="Okuma raporu" sub={r ? `${r.members.length} kardeş · Risale okuması` : 'Risale okuması'} onBack={() => go('/y')} />
+      <Header title="Okuma raporu" sub={r ? `${!r.is_baskan && r.groups?.length ? r.groups.map((g: any) => g.name).join(', ') + ' · ' : ''}${r.members.length} kardeş · Risale okuması` : 'Risale okuması'} onBack={() => go('/y')} />
       <Seg label="Dönem" items={[['7', '7 gün'], ['28', '4 hafta'], ['91', '3 ay']]} value={per} set={(p) => { setPer(p); setOff(0); }} />
       <div className="rp-nav">
         <button className="icon-btn" aria-label="Önceki dönem" onClick={() => setOff(off + 1)}><LuChevronLeft size={20} /></button>
         <b>{kisa(from)} – {kisa(to)}{off === 0 ? ' · bugüne kadar' : ''}</b>
         <button className="icon-btn" aria-label="Sonraki dönem" disabled={off === 0} onClick={() => setOff(Math.max(0, off - 1))}><LuChevronRight size={20} /></button>
       </div>
-      {(r?.groups || []).length > 0 && (
+      {(r?.groups || []).length > 1 && (
         <div className="chips scroll">
           <button className={'chip' + (!group ? ' on' : '')} onClick={() => setGroup('')}>Tümü</button>
           {r.groups.map((g: any) => <button key={g.id} className={'chip' + (group === g.id ? ' on' : '')} onClick={() => setGroup(g.id)}>{g.name}</button>)}
@@ -119,7 +119,7 @@ export function Rapor() {
             </div>
           </section>
 
-          <DayChart perDay={v.perDay} today={r.today} total={v.rows.length} />
+          <DayChart perDay={v.perDay} today={r.today} total={v.rows.length} title={r.is_baskan && !group ? 'Gün gün vakıf' : 'Gün gün grup'} />
           <WeekChart week={v.week} />
 
           <section className="card stack">
@@ -148,7 +148,7 @@ export function Rapor() {
             <p className="muted small">%: dönemdeki hedefin ne kadarı okundu. Bugün hedef dolmadıysa bugün hesaba girmez.</p>
             <button className="btn btn-ghost" onClick={() => indir(v.rows, v.days, r)}><LuDownload size={16} /> Tabloyu indir (Excel)</button>
           </section>
-          <p className="note center">Bu sayfayı yalnızca grup yöneticisi ve grup rehberi görür. Kur'an okumaları bu hesaba girmez.</p>
+          <p className="note center">{r.is_baskan ? 'Bu sayfayı grup yöneticisi ve grup rehberleri görür; rehber yalnızca kendi grubunu.' : 'Bu sayfada yalnızca rehberi olduğun grubun kardeşleri görünür.'} Kur'an okumaları bu hesaba girmez.</p>
         </>
       )}
 
@@ -247,14 +247,14 @@ function Matrix({ rows, days, today, onOpen }: { rows: { m: Mem; s: ReturnType<t
 }
 
 // Gün gün vakıf: her gün kaç kardeş tam / kısmi / okumadı (yığılmış sütun)
-function DayChart({ perDay, today, total }: { perDay: { d: string; tam: number; kismi: number; hic: number; bugun: number; pages: number }[]; today: string; total: number }) {
+function DayChart({ perDay, today, total, title }: { perDay: { d: string; tam: number; kismi: number; hic: number; bugun: number; pages: number }[]; today: string; total: number; title: string }) {
   const [sel, setSel] = useState(perDay.length - 1);
   const H = 120, W = 340, n = perDay.length, slot = W / n, bw = Math.min(24, Math.max(2, slot - 2));
   const s = perDay[Math.min(sel, n - 1)];
   const y = (v: number) => (v / Math.max(1, total)) * H;
   return (
     <section className="card stack">
-      <h2 className="h2">Gün gün vakıf</h2>
+      <h2 className="h2">{title}</h2>
       <div className="rp-legend"><span><i className="rp-sw tam" />Tam</span><span><i className="rp-sw kismi" />Kısmi</span><span><i className="rp-sw hic" />Okunmadı</span>{perDay.some((x) => x.bugun) && <span><i className="rp-sw bugun" />Bugün sürüyor</span>}</div>
       <p className="rp-read" aria-live="polite">
         <b>{fmtDate(s.d, { weekday: 'long', day: 'numeric', month: 'long' })}</b>
