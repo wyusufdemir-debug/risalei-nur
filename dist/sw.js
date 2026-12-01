@@ -1,6 +1,6 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-364018abe8';
-const ASSETS = ["./","index.html","assets/app-MIVA66JK.js","assets/p-ES4PWRO4.js","assets/p-LFDWQTSO.js","assets/p-VPTOTGCE.js","assets/p-726VLT2A.js","assets/p-GHTXU6EH.js","assets/p-O6BLSBV2.js","assets/p-XVZPTS2D.js","assets/p-RWEXUWRZ.js","assets/p-WA4ASKF3.js","assets/p-VDJS74SV.js","assets/p-BQG4NMMI.js","assets/p-PNTPJSIY.js","assets/styles-41cbdd85d8.css","manifest.webmanifest","icon-192.png","icon-512.png"];
+const CACHE = 'nur-takip-0c7053f03b';
+const ASSETS = ["./","index.html","assets/app-5FZFHXGC.js","assets/p-YTERDFPZ.js","assets/p-ARDGPPNP.js","assets/p-W2ZNYJEU.js","assets/p-7BH5WCQ6.js","assets/p-VQXTGKQW.js","assets/p-BKA66S7M.js","assets/p-EN2MJZVL.js","assets/p-U7PMGETK.js","assets/p-LPECIRER.js","assets/p-ROD56PTK.js","assets/p-J35FOZPQ.js","assets/p-X4NFT2Y2.js","assets/styles-da128c7333.css","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

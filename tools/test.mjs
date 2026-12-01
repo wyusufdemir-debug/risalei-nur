@@ -304,7 +304,7 @@ await shot('82-kucuk-yazi', memTalebe, '#/', { store: { nt_font: 0.9 }, full: tr
 await shot('83-profil-gorunum', memTalebe, '#/profil', { act: async (p) => { await p.click('text=Küçük'); await p.evaluate(() => { const h = [...document.querySelectorAll('.lbl')].find((x) => x.textContent === 'Tema'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); } });
 await shot('84-panel-koyu', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.look-btn'); await p.waitForTimeout(400); } });
 await shot('85-talebeler-koyu', memBaskan, '#/y/talebeler', { mode: 'yonetim', store: { nt_theme: 'dark' } });
-await shot('86-anahtar-gecis', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.mode-sw >> text=Kendi sayfam'); await p.waitForTimeout(500); } });
+await shot('86-anahtar-gecis', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.mode-btn'); await p.waitForTimeout(500); } });
 await shot('87-ders-vakit', memBaskan, '#/y/program', { mode: 'yonetim', h: 1300, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.click('text=Namaz vaktine göre'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.vk-grid')?.scrollIntoView({ block: 'start' })); await p.waitForTimeout(200); } });
 await shot('88-program-yonetim-vakit', memBaskan, '#/y/program', { mode: 'yonetim' });
 await shot('89-profil-hesap', memTalebe, '#/profil', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Hesabım ve verilerim'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });

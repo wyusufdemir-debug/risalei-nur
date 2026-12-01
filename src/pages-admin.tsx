@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
-import { SetupChecklist, ModeSwitch } from './pages-kolay';
+import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES } from './lib';
 import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn } from './ui';
@@ -25,15 +25,16 @@ export function Panel() {
   const groups = [...o.groups].sort((a: any, b: any) => (a.name ? (b.name ? a.name.localeCompare(b.name, 'tr') : -1) : 1));
   return (
     <div className="page">
-      <ModeSwitch />
       <header className="hello">
         <div><span className="muted">{mem.vakif_name}</span><h1>{isBaskan ? 'Vakıf paneli' : 'Grup paneli'}</h1></div>
-        <div className="row-gap">
+        <div className="row-gap hello-r">
+          <ModeBtn />
           {isBaskan && <button className="icon-btn" aria-label="Vakıf ayarları" onClick={() => go('/y/ayarlar')}><LuSettings size={20} /></button>}
           <LookBtn />
         </div>
       </header>
 
+      <ModeHint />
       {waiting > 0 && (
         <button className="band gold" onClick={() => go(isBaskan && o.pending ? '/y/onaylar' : '/vazife')}>
           <span>Kararını bekleyenler<small className="band-sub">{[isBaskan && o.pending ? `${o.pending} katılım ve hedef` : '', dutyPending ? `${dutyPending} vazife değişimi` : ''].filter(Boolean).join(' · ')}</small></span>

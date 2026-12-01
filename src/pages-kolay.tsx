@@ -1,9 +1,9 @@
 // Kolaylaştırıcılar: telefona kurma rehberi, grup yöneticisi için "İlk adımlar", hazır fihrist.
 import { useEffect, useState } from 'react';
-import { LuSmartphone, LuShare, LuSquarePlus, LuEllipsisVertical, LuCheck, LuChevronRight, LuX, LuDownload, LuBellRing } from 'react-icons/lu';
+import { LuSmartphone, LuShare, LuSquarePlus, LuEllipsisVertical, LuCheck, LuChevronRight, LuX, LuDownload, LuBellRing, LuLayoutDashboard, LuUserRound } from 'react-icons/lu';
 import { db, store, shareText } from './lib';
 import { useApp } from './ctx';
-import { Sheet, useAsync, useToast, go, Progress, Seg } from './ui';
+import { Sheet, useAsync, useToast, go, Progress } from './ui';
 
 // ---------- Telefona kurma ----------
 let bip: any = null;
@@ -242,14 +242,29 @@ export function OnboardCard() {
   return showInstall ? <InstallCard /> : <NotifyCard />;
 }
 
-// ---------- Yönetim / kendi sayfam: tek anahtar ----------
-export function ModeSwitch() {
+// ---------- Yönetim / kendi sayfam: sağ üstte tek simge ----------
+export function ModeBtn() {
   const { mode, setMode, isBaskan, isLead } = useApp();
   if (!isBaskan && !isLead) return null;
-  const to = (m: 'talebe' | 'yonetim') => { if (m === mode) return; setMode(m); go(m === 'yonetim' ? '/y' : '/'); };
+  const toAdmin = mode !== 'yonetim';
+  const label = toAdmin ? (isBaskan ? 'Vakıf paneline geç' : 'Grup paneline geç') : 'Kendi sayfama geç';
   return (
-    <div className="mode-sw">
-      <Seg label="Hangi ekran" items={[['yonetim', isBaskan ? 'Vakıf paneli' : 'Grup paneli'], ['talebe', 'Kendi sayfam']]} value={mode} set={to} />
+    <button className="icon-btn mode-btn" aria-label={label} title={label}
+      onClick={() => { store.set('nt_mode_hint', true); const m = toAdmin ? 'yonetim' : 'talebe'; setMode(m); go(m === 'yonetim' ? '/y' : '/'); }}>
+      {toAdmin ? <LuLayoutDashboard size={20} /> : <LuUserRound size={20} />}
+    </button>
+  );
+}
+// Simgenin ne işe yaradığını ilk kullanıma kadar bir satırla anlat
+export function ModeHint() {
+  const { mode, isBaskan, isLead } = useApp();
+  const [hide, setHide] = useState<boolean>(() => !!store.get('nt_mode_hint'));
+  if ((!isBaskan && !isLead) || hide) return null;
+  const panel = isBaskan ? 'vakıf paneline' : 'grup paneline';
+  return (
+    <div className="hint-row" role="note">
+      <span>{mode === 'yonetim' ? <>Sağ üstteki <LuUserRound size={14} className="inl" /> simgesiyle kendi okuma sayfana geçersin.</> : <>Sağ üstteki <LuLayoutDashboard size={14} className="inl" /> simgesiyle {panel} geçersin.</>}</span>
+      <button className="icon-btn sm" aria-label="İpucunu kapat" onClick={() => { store.set('nt_mode_hint', true); setHide(true); }}><LuX size={14} /></button>
     </div>
   );
 }

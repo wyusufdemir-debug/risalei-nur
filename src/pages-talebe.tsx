@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus } from 'react-icons/lu';
 import { whenText, ThisWeek, useHatims, activeCuz, CUZ } from './core';
-import { OnboardCard, ModeSwitch, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
+import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';
 import { Header, Ring, Bars, Progress, Empty, Sheet, Stepper, Seg, useAsync, Loading, useToast, go, LookBtn, useLook, setLook, FONTS } from './ui';
@@ -44,13 +44,13 @@ export function Home() {
   const cur = sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : '';
   return (
     <div className="page">
-      <ModeSwitch />
       <header className="hello">
         <div>
           <span className="muted">{fmtDate(sum.today, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           <h1>Selamün aleyküm, {firstName(mem.full_name)}</h1>
         </div>
-        <div className="row-gap">
+        <div className="row-gap hello-r">
+          <ModeBtn />
           <button className="icon-btn bell" aria-label={`Gelen kutusu, ${sum.unread} okunmamış`} onClick={() => go('/gelen')}>
             <LuBell size={22} />{sum.unread > 0 && <span className="badge">{sum.unread}</span>}
           </button>
@@ -58,6 +58,7 @@ export function Home() {
         </div>
       </header>
 
+      <ModeHint />
       <OnboardCard />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
