@@ -12,15 +12,20 @@ const out = 'dist';
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
 
+// Kod bölme: ana sayfa için gereken çekirdek tek dosyada, ağır ekranlar ayrı parçalarda (ihtiyaç anında yüklenir)
 const r = await esbuild.build({
-  entryPoints: ['src/app.tsx'], bundle: true, minify: true, format: 'esm', target: ['es2020'],
+  entryPoints: { app: 'src/app.tsx' }, bundle: true, minify: true, format: 'esm', target: ['es2020'], splitting: true,
+  outdir: path.join(out, 'assets'), entryNames: '[name]-[hash]', chunkNames: 'p-[hash]',
   jsx: 'automatic', nodePaths: [GLOBAL], write: false, define: { 'process.env.NODE_ENV': '"production"' }, legalComments: 'none',
 });
-const js = r.outputFiles[0].contents;
+const rel = (f) => path.relative(out, f.path).split(path.sep).join('/');
+for (const f of r.outputFiles) fs.writeFileSync(f.path, f.contents);
+const entry = r.outputFiles.find((f) => /assets\/app-[^/]+\.js$/.test(rel(f)));
+const chunks = r.outputFiles.filter((f) => f !== entry).map(rel);
+const js = Buffer.concat(r.outputFiles.map((f) => Buffer.from(f.contents)));
 const css = fs.readFileSync('src/styles.css');
 const h = (b) => createHash('sha256').update(b).digest('hex').slice(0, 10);
-const jsName = `assets/app-${h(js)}.js`, cssName = `assets/styles-${h(css)}.css`;
-fs.writeFileSync(path.join(out, jsName), js);
+const jsName = rel(entry), cssName = `assets/styles-${h(css)}.css`;
 fs.writeFileSync(path.join(out, cssName), css);
 for (const f of fs.readdirSync('public')) fs.copyFileSync(path.join('public', f), path.join(out, f));
 
@@ -55,6 +60,6 @@ fs.writeFileSync(path.join(out, 'index.html'), html);
 const version = h(Buffer.concat([Buffer.from(js), css]));
 const sw = fs.readFileSync('sw.template.js', 'utf8')
   .replace('__VERSION__', version)
-  .replace('__ASSETS__', JSON.stringify(['./', 'index.html', jsName, cssName, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']));
+  .replace('__ASSETS__', JSON.stringify(['./', 'index.html', jsName, ...chunks, cssName, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']));
 fs.writeFileSync(path.join(out, 'sw.js'), sw);
-console.log('dist hazır:', jsName, (js.length / 1024).toFixed(0) + ' KB', cssName, 'sürüm', version);
+console.log('dist hazır:', jsName, (entry.contents.length / 1024).toFixed(0) + ' KB ilk açılış,', chunks.length, 'parça', (js.length / 1024).toFixed(0) + ' KB toplam ·', cssName, 'sürüm', version);

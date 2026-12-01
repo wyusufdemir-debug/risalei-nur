@@ -5,7 +5,7 @@ Risale-i Nur vakıfları için okuma takip uygulaması. Arayüz Türkçe; kullan
 
 - Arayüz: React 19 + TypeScript, `src/`. Supabase istemcisi elle yazıldı (`src/lib.ts`), supabase-js yok.
 - Veritabanı: Supabase projesi `pgkoackeueinxkfyoikd` (RLS + SECURITY DEFINER RPC'ler). Şema değişikliği Supabase bağlayıcısıyla migration olarak yapılır; `supabase/README.sql` özet.
-- Derleme: `node build.mjs` → `dist/`. esbuild `/opt/npm-tools/node_modules/esbuild`, React/react-icons `/home/claude/.npm-global/lib/node_modules` (npm çoğu zaman kapalı). Hedef `es2020`.
+- Derleme: `node build.mjs` → `dist/` (kod bölme açık: ilk açılış çekirdeği `src/core.tsx` + talebe ekranları; yönetim, program, vazife, hatim, etkinlik, giriş ekranları `app.tsx` içinde `later()` ile ihtiyaç anında yüklenir; ana sayfanın kullandığı ortak parçaları ağır dosyalara değil `core.tsx`'e koy). esbuild `/opt/npm-tools/node_modules/esbuild`, React/react-icons `/home/claude/.npm-global/lib/node_modules` (npm çoğu zaman kapalı). Hedef `es2020`.
 - Yollar göreli: site alt klasörde (GitHub Pages `/risalei-nur/`) ve kökte (Netlify) aynı derlemeyle çalışır. Mutlak `/` yol ekleme.
 - Yayın: `bash tools/yayinla.sh "Ne değişti"` → `dist/` içeriğini `gh-pages` dalına yazar (asıl adres) ve main'e gönderir (Netlify de yayınlar ama `public/_redirects` ile her isteği GitHub Pages'e 301 yönlendirir).
 - Kalıcı adres: https://wyusufdemir-debug.github.io/risalei-nur/ (1 Aralık 2026'dan beri; Supabase Site URL bu). Netlify (https://nur-takip.netlify.app) ücretsiz planda "Powered by Netlify" rozeti gösterdiği için yalnızca yönlendirme yapıyor.
@@ -14,3 +14,5 @@ Risale-i Nur vakıfları için okuma takip uygulaması. Arayüz Türkçe; kullan
 - Telefona bildirim: Supabase edge function `push` (verify_jwt kapalı; `x-hook` gizli değeriyle yalnızca veritabanından çağrılır, kaynak `supabase/functions/push/index.ts`). Gelen kutusuna (`inbox`) yazılan her mesaj otomatik olarak bildirimi açık kardeşin telefonuna da gider; ayrı bir şey yapma. Gece 22:30–07:00 sessiz (kişi kapatabilir).
 - Görsel deneme: `tools/test.mjs` (Playwright, sahte veriyle) → `shots/`.
 - Tasarım kararları ve yapım durumu claude.ai projesindeki `claude/tasarim-kararlari.md` ve `claude/yapim-durumu.md` belgelerinde.
+- Görünüm: tema ve yazı boyutu `ui.tsx` (`applyLook`, `setLook`, `LookBtn`); `Header` her ekranın sağ üstüne koyu/açık düğmesini kendisi koyar.
+- Namaz vaktine bağlı ders saati: `lessons.vakit` + `vakit_offset`; saat SQL'de `lesson_start(l, tarih)` ile hesaplanır, `l.start_time`'ı doğrudan okuma.

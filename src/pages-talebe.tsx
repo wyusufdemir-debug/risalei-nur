@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuSparkles, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus } from 'react-icons/lu';
-import { whenText } from './pages-vazife';
-import { ThisWeek } from './pages-program';
-import { useHatims, activeCuz, CUZ } from './pages-hatim';
+import { whenText, ThisWeek, useHatims, activeCuz, CUZ } from './core';
 import { OnboardCard, ModeSwitch, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow } from './lib';
 import { useApp, AddPreset } from './ctx';

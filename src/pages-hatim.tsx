@@ -4,22 +4,10 @@ import { LuBookOpen, LuCheck, LuX, LuArrowLeftRight, LuPlus, LuBellRing, LuUserP
 import { db, store, fmtDate } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Ring, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
+import { CUZ, useHatims, activeCuz } from './core';
+export { CUZ, useHatims, activeCuz };
 
-export const CUZ = 20;
 const dayLeft = (n: number) => (n > 1 ? `${n} gün var` : n === 1 ? 'yarın son gün' : n === 0 ? 'bugün son gün' : 'süresi geçti');
-
-// Program, ana sayfa ve okuma ekle için hatim özeti (önbellekli)
-export function useHatims() {
-  const { bump, online } = useApp();
-  const [list, setList] = useState<any[]>(() => store.get('nt_cache_hatim') || []);
-  useEffect(() => { if (!online) return; db.hatimList().then((x) => { setList(x || []); store.set('nt_cache_hatim', x || []); }).catch(() => {}); }, [bump, online]);
-  return list;
-}
-// Hatimde sende olan, bitmemiş ilk cüz
-export function activeCuz(list: any[]) {
-  for (const h of list) if (h.status === 'acik') { const c = (h.mine || []).find((x: any) => !x.done); if (c) return { hatim: h, cuz: c }; }
-  return null;
-}
 
 // ---------- Talebe: hatim sayfası ----------
 export function HatimHome() {

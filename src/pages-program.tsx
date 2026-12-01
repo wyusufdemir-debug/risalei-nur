@@ -9,15 +9,13 @@ import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToa
 import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
 import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
-import { useHatims, HatimRow, CUZ } from './pages-hatim';
+import { HatimRow } from './pages-hatim';
+import { useHatims, CUZ, KC, GUN, isoDow, shortWhen } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number };
-const GUN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-const KC: Record<string, string> = { ders: 'var(--green)', vazife: 'var(--blue)', nobet: 'var(--gold)', etkinlik: 'var(--gold-t2)', hatim: '#5FAE87' };
 const KIND_C: Record<string, string> = { medrese: 'var(--green)', sohbet: 'var(--blue)', diger: 'var(--gold-t2)' };
 const FREQ: Record<string, string> = { hafta: 'Her hafta', iki: 'İki haftada bir', ay: 'Ayın ilk haftası' };
-const isoDow = (iso: string) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
 const dayList = (days: number[]) => {
   const n = [...days].sort().map((d) => GUN[d - 1]);
   return n.length <= 1 ? n.join('') : n.slice(0, -1).join(', ') + ' ve ' + n[n.length - 1];
@@ -26,7 +24,6 @@ const dayHead = (iso: string, today: string) => {
   const f = fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
   return iso === today ? 'Bugün · ' + f : iso === addDays(today, 1) ? 'Yarın · ' + f : f;
 };
-const shortWhen = (iso: string, today: string) => (iso === today ? 'Bugün' : iso === addDays(today, 1) ? 'Yarın' : GUN[isoDow(iso) - 1]);
 
 // ---------- Akış satırları ----------
 function FeedRow({ it }: { it: any }) {
@@ -59,36 +56,6 @@ function Feed({ items, today }: { items: any[]; today: string }) {
 }
 
 // Ana sayfa: "Senin için bu hafta"
-export function ThisWeek() {
-  const { bump, online } = useApp();
-  const [f, setF] = useState<any>(() => store.get('nt_cache_feed'));
-  useEffect(() => { if (!online) return; db.programFeed(7).then((x) => { setF(x); store.set('nt_cache_feed', x); }).catch(() => {}); }, [bump, online]);
-  const hatims = useHatims();
-  const h = hatims.find((x: any) => x.status === 'acik' && ((x.mine || []).some((c: any) => !c.done) || (x.can_take && x.free > 0)));
-  const hc = h && (h.mine || []).find((c: any) => !c.done);
-  const items = (f?.items || []).filter((i: any) => i.date >= (f?.today || '') && i.kind !== 'hatim').slice(0, h ? 2 : 3);
-  if ((!f || items.length === 0) && !h) return null;
-  return (
-    <section className="card stack-s">
-      <div className="row-between"><h2 className="h2">Senin için bu hafta</h2><button className="link" onClick={() => go('/program')}>Tümü</button></div>
-      {h && (
-        <button className="wk-row" onClick={() => go(`/hatim/${h.id}`)}>
-          <i className="fi-bar" style={{ background: KC.hatim }} aria-hidden="true" />
-          <span className="row-t"><b>{hc ? `Kur'an hatmi · ${hc.n}. cüz` : "Kur'an hatmi açıldı"}</b><span className="muted small">{hc ? `${hc.pages} / ${CUZ} sayfa · ${h.days_left} gün var` : `${h.free} cüz boşta; bir cüz al, birlikte bitirelim`}</span></span>
-          <LuChevronRight size={18} />
-        </button>
-      )}
-      {items.map((it: any, i: number) => (
-        <button key={i} className={'wk-row' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
-          <i className="fi-bar" style={{ background: KC[it.kind] || 'var(--line)' }} aria-hidden="true" />
-          <span className="row-t"><b>{shortWhen(it.date, f!.today)}{/^\d/.test(it.time) ? ' ' + it.time : ''} · {it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
-          {it.tag ? <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span> : <LuChevronRight size={18} />}
-        </button>
-      ))}
-    </section>
-  );
-}
-
 // ---------- Program (talebe) ----------
 export function Program() {
   const { mem, bump, isBaskan } = useApp();

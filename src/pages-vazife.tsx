@@ -6,17 +6,11 @@ import { db, trToday, fmtDate, waLink } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
 import { ProgramForm } from './pages-ev';
+import { addDays, isoDow, diffDays, longDate, whenText } from './core';
+export { addDays, longDate, whenText };
 import { LuHouse, LuClock, LuUsers, LuMapPin, LuCircleCheck, LuHeart, LuChevronDown, LuChevronUp } from 'react-icons/lu';
 
 const WEEK: [number, string][] = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6, 'Cmt'], [7, 'Paz']];
-export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const isoDow = (iso: string) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
-const diffDays = (a: string, b: string) => Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000);
-export const longDate = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'long', weekday: 'long' });
-export const whenText = (iso: string, today = trToday()) => {
-  const n = diffDays(today, iso);
-  return n <= 0 ? 'bugün' : n === 1 ? 'yarın' : n < 7 ? `${n} gün sonra` : n < 14 ? 'gelecek hafta' : `${Math.floor(n / 7)} hafta sonra`;
-};
 const ST: Record<string, string> = { atandi: 'Yeni', kabul: 'Kabul edildi', degisim: 'Değişim istendi', tamam: 'Yapıldı' };
 const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 const remindText = (name: string, duty: string, date: string) =>

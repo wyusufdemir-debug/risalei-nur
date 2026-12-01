@@ -1,17 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LuHouse, LuBookOpen, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
 import { auth, db, getSession, onAuth, queue, store } from './lib';
 import { AppCtx, AddPreset } from './ctx';
 import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook } from './ui';
-import { Login, Join, Setup, Pending } from './pages-auth';
 import { Home, AddReading, Kulliyat, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
-import { Panel, Members, MemberDetail, Approvals, Groups, Announce, Settings, CreateMenu } from './pages-admin';
-import { Vazifeler, VazifeTanim } from './pages-vazife';
-import { EvDersi } from './pages-ev';
-import { Program, DersSayfasi, ProgramYonetim } from './pages-program';
-import { Hatim, HatimHome, HatimTakip, HatimAc } from './pages-hatim';
-import { Etkinlikler, EtkinlikDetay, Anket, AnketForm, EtkinlikForm, EtkinlikYonetim, AracEslestir, OdemeTakip } from './pages-etkinlik';
+
+// Ağır ekranlar ihtiyaç anında yüklenir; yeni sürüm yayınlanınca eski parça bulunamazsa sayfa bir kez yenilenir.
+function later(load: () => Promise<any>, name: string) {
+  return lazy(() => load().then((m) => { sessionStorage.removeItem('nt_chunk_reload'); return { default: m[name] }; }).catch((e) => {
+    if (!sessionStorage.getItem('nt_chunk_reload')) { sessionStorage.setItem('nt_chunk_reload', '1'); location.reload(); return new Promise<any>(() => {}); }
+    throw e;
+  }));
+}
+const auth_ = () => import('./pages-auth'), admin = () => import('./pages-admin'), vazife = () => import('./pages-vazife'), ev = () => import('./pages-ev');
+const program = () => import('./pages-program'), hatim = () => import('./pages-hatim'), etkinlik = () => import('./pages-etkinlik');
+const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending');
+const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
+const Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
+const Vazifeler = later(vazife, 'Vazifeler'), VazifeTanim = later(vazife, 'VazifeTanim'), EvDersi = later(ev, 'EvDersi');
+const Program = later(program, 'Program'), DersSayfasi = later(program, 'DersSayfasi'), ProgramYonetim = later(program, 'ProgramYonetim');
+const Hatim = later(hatim, 'Hatim'), HatimHome = later(hatim, 'HatimHome'), HatimTakip = later(hatim, 'HatimTakip'), HatimAc = later(hatim, 'HatimAc');
+const Etkinlikler = later(etkinlik, 'Etkinlikler'), EtkinlikDetay = later(etkinlik, 'EtkinlikDetay'), Anket = later(etkinlik, 'Anket'), AnketForm = later(etkinlik, 'AnketForm');
+const EtkinlikForm = later(etkinlik, 'EtkinlikForm'), EtkinlikYonetim = later(etkinlik, 'EtkinlikYonetim'), AracEslestir = later(etkinlik, 'AracEslestir'), OdemeTakip = later(etkinlik, 'OdemeTakip');
+const Wait = () => <div className="center-pad"><Spinner /></div>;
 
 function Root() {
   const [session, setSession] = useState(getSession());
@@ -24,7 +36,7 @@ function Root() {
     auth.fromUrl().then((e) => setAuthErr(e)).catch((e) => setAuthErr(e.message)).finally(() => setBoot(false));
   }, []);
   if (boot) return <div className="center-full"><Spinner /></div>;
-  if (!session) return <>{authErr && <p className="err top" role="alert">{authErr}</p>}<Login /></>;
+  if (!session) return <Suspense fallback={<div className="center-full"><Spinner /></div>}>{authErr && <p className="err top" role="alert">{authErr}</p>}<Login /></Suspense>;
   return <Member key={session.user.id} uid={session.user.id} />;
 }
 
@@ -35,8 +47,8 @@ function Member({ uid }: { uid: string }) {
   const reloadMem = useCallback(async () => { try { setMem(await db.membership()); setErr(null); } catch (e: any) { setErr(e.message); } }, []);
   useEffect(() => { reloadMem(); }, []);
   if (!mem) return err ? <div className="center-full stack"><p className="err">{err}</p><button className="btn" onClick={reloadMem}>Tekrar dene</button></div> : <div className="center-full"><Spinner /></div>;
-  if (mem.status === 'pending') return <Pending mem={mem} reload={reloadMem} />;
-  if (mem.status !== 'active') return route === '/kurulum' ? <Setup mem={mem} reload={reloadMem} /> : <Join mem={mem} reload={reloadMem} />;
+  if (mem.status === 'pending') return <Suspense fallback={<div className="center-full"><Spinner /></div>}><Pending mem={mem} reload={reloadMem} /></Suspense>;
+  if (mem.status !== 'active') return <Suspense fallback={<div className="center-full"><Spinner /></div>}>{route === '/kurulum' ? <Setup mem={mem} reload={reloadMem} /> : <Join mem={mem} reload={reloadMem} />}</Suspense>;
   return <Shell mem={mem} uid={uid} reloadMem={reloadMem} />;
 }
 
@@ -130,7 +142,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   return (
     <AppCtx.Provider value={ctx}>
       {!online && <div className="offline"><LuWifiOff size={14} /> Çevrimdışısın · kayıtların bağlantı gelince gönderilecek</div>}
-      <main className="main">{page}</main>
+      <main className="main"><Suspense fallback={<Wait />}>{page}</Suspense></main>
       <nav className="nav" aria-label={showAdminNav ? 'Yönetici menüsü' : 'Ana menü'}>
         {showAdminNav ? (
           <>
@@ -153,7 +165,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
       <Sheet open={add.open} onClose={() => setAdd({ open: false, preset: null })} title="Okuma ekle">
         <AddReading preset={add.preset} onClose={() => setAdd({ open: false, preset: null })} />
       </Sheet>
-      <Sheet open={create} onClose={() => setCreate(false)} title="Oluştur"><CreateMenu close={() => setCreate(false)} /></Sheet>
+      <Sheet open={create} onClose={() => setCreate(false)} title="Oluştur"><Suspense fallback={<Wait />}><CreateMenu close={() => setCreate(false)} /></Suspense></Sheet>
     </AppCtx.Provider>
   );
 }
