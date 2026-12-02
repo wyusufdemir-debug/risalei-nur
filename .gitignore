@@ -2,3 +2,10 @@ shots/
 .netlify
 node_modules/
 .claude-tmp/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+.sifre

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Nur Takip</string>
+    <string name="launcherName">Nur Takip</string>
+    <string name="hostName">wyusufdemir-debug.github.io</string>
+    <string name="launchUrl">https://wyusufdemir-debug.github.io/risalei-nur/?kaynak=android</string>
+    <string name="providerAuthority">tr.nurtakip.app.fileprovider</string>
+    <string name="assetStatements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+           \"target\": { \"namespace\": \"web\", \"site\": \"https://wyusufdemir-debug.github.io\" } }]
+    </string>
+</resources>

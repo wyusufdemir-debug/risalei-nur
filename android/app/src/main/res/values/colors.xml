@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Web uygulamasının renkleri (styles.css :root, ui.tsx theme-color) -->
+    <color name="statusBar">#F3F5F1</color>
+    <color name="statusBarDark">#0E1713</color>
+    <color name="navigationBar">#FFFFFF</color>
+    <color name="navigationBarDark">#16231D</color>
+    <color name="splashBackground">#F3F5F1</color>
+    <color name="iconBackground">#1E6A4E</color>
+</resources>
