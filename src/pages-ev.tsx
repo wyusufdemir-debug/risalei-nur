@@ -574,12 +574,16 @@ function ZamanForm({ o, done }: { o: any; done: () => void }) {
   const [list, setList] = useState<Item[]>(o.items?.length ? o.items.map((x: Item) => ({ t: x.t, m: Number(x.m) })) : [{ t: 'Ders', m: 45 }, { t: 'İkram', m: 15 }]);
   const [dl, setDl] = useState<string>(o.deadline || '');
   const [busy, setBusy] = useState(false);
-  const sure = okT(st) && okT(en) ? dakika(st, en) : 0;
   const top = list.reduce((a, y) => a + (Number(y.m) || 0), 0);
-  const ok = !!gun && sure > 0 && (!akis || (programOk(st, list) && top <= sure));
+  // Akış yazılınca bitiş akıştan hesaplanır (3 Aralık, grup yöneticisi istedi): başlama + bölümlerin toplam süresi
+  const oto = akis && top > 0 && okT(st);
+  const bitis = oto ? addMin(st, top) : en;
+  const sure = okT(st) && okT(bitis) ? dakika(st, bitis) : 0;
+  const ok = !!gun && sure > 0 && (!akis || programOk(st, list));
+  const akisDegis = (v: boolean) => { if (!v && oto) setEn(bitis); setAkis(v); };
   const save = async () => {
     setBusy(true);
-    try { await evKaydet(o, { start: st, end: en, gun, siklik: Number(sik), deadline: dl || null, items: akis ? cleanProgram(list) : [] }); toast({ text: 'Dersin zamanı kaydedildi.' }); done(); }
+    try { await evKaydet(o, { start: st, end: bitis, gun, siklik: Number(sik), deadline: dl || null, items: akis ? cleanProgram(list) : [] }); toast({ text: 'Dersin zamanı kaydedildi.' }); done(); }
     catch (err: any) { toast({ text: err.message }); } finally { setBusy(false); }
   };
   return (
@@ -591,14 +595,13 @@ function ZamanForm({ o, done }: { o: any; done: () => void }) {
       <Seg label="Ne sıklıkla?" items={[['1', 'Her hafta'], ['2', '2 haftada bir'], ['4', '4 haftada bir']]} value={sik} set={setSik} />
       <div className="grid2">
         <div className="stack-s"><label className="lbl" htmlFor="est">Başlama</label><input id="est" type="time" className="inp" value={st} onChange={(ev) => setSt(ev.target.value)} /></div>
-        <div className="stack-s"><label className="lbl" htmlFor="een">Bitiş</label><input id="een" type="time" className="inp" value={en} onChange={(ev) => setEn(ev.target.value)} /></div>
+        {oto
+          ? <div className="stack-s"><span className="lbl" id="een-l">Bitiş <small className="muted">· akışa göre</small></span><output className="inp inp-oto" aria-labelledby="een-l">{bitis}</output></div>
+          : <div className="stack-s"><label className="lbl" htmlFor="een">Bitiş</label><input id="een" type="time" className="inp" value={en} onChange={(ev) => setEn(ev.target.value)} /></div>}
       </div>
-      {sure > 0 ? <span className="muted small">Ders {sure} dakika sürer.</span> : <span className="warn-t small">Bitiş saati başlamadan sonra olmalı.</span>}
-      <label className="check"><input type="checkbox" checked={akis} onChange={(ev) => setAkis(ev.target.checked)} /> Akışı da yaz (ders, ikram, sohbet…)</label>
-      {akis && (<>
-        <ProgramEditor start={st} list={list} setList={setList} />
-        {sure > 0 && top > sure && <span className="warn-t small">Akış {top} dakika; ders {sure} dakika. Süreleri kısalt ya da bitişi uzat.</span>}
-      </>)}
+      {sure > 0 ? <span className="muted small">Ders {sure} dakika sürer.{oto ? ' Bitiş, akıştaki sürelerin toplamından hesaplanır.' : ''}</span> : <span className="warn-t small">Bitiş saati başlamadan sonra olmalı.</span>}
+      <label className="check"><input type="checkbox" checked={akis} onChange={(ev) => akisDegis(ev.target.checked)} /> Akışı da yaz (ders, ikram, sohbet…)</label>
+      {akis && <ProgramEditor start={st} list={list} setList={setList} />}
       <label className="lbl" htmlFor="edl">Katılım bildirimi son saati (ders günü, isteğe bağlı)</label>
       <input id="edl" type="time" className="inp" value={dl} onChange={(ev) => setDl(ev.target.value)} />
       <button className="btn btn-lg" disabled={!ok || busy} onClick={save}>Kaydet</button>
