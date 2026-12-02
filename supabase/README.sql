@@ -36,5 +36,5 @@
 -- Aşama 17: asama17_uye_yetki.sql (uye_listesi: grup yöneticisi bütün vakfı, rehber kendi grubunu, okuma sayısı olmadan görevlerle;
 --          uye_yetkileri(p_user) ve uye_yetki_ver(p_user, tur, ref, on): yonetici | rehber | etkinlik | vazife (ev dersi dahil) | ders; bildirim gider).
 -- asama18_ders_sayfasi.sql: lesson_remind_rsvp (bildirmeyenlere hatırlat, 6 saatte bir) ve lesson_log_remind + cron nur-takip-ders-kayit (*/5; ders bitince kayıt sorumlusuna ya da grup yöneticilerine "Ders bitti").
--- asama19_vazife_cizelgesi.sql: HENÜZ UYGULANMADI (onay bekliyor). tools/asama19.py üretir.
+-- asama19_vazife_cizelgesi.sql: vazife çizelgesi (duties.ev_duty_ids, duty_slots.ev_duty_id, vazife_mesgul/bagla/cizelgesi/cizelge_olustur/ata; aynı gün tek vazife). tools/asama19.py üretir. 2 Aralık uygulandı.
 -- asama20_etkinlik_akis.sql: event_program_ok + event_save denetimi (günde 40 bölüm, ad 60, süre 1-600, 31 gün).
