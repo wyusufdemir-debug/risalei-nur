@@ -649,16 +649,21 @@ export function Cizelge() {
   const [days, setDays] = useState(35);
   const q = useAsync(() => db.cizelge(null, days), [bump, days]);
   const [sh, setSh] = useState<CzSh>(null);
+  // Vazife süzgeci (3 Aralık): tek vazifeyi seçince yalnız onun satırları ve onun olduğu dersler görünür
+  const [vz, setVzRaw] = useState<string>(() => { try { return sessionStorage.getItem('nt_cz_vz') || ''; } catch { return ''; } });
+  const setVz = (v: string) => { setVzRaw(v); try { sessionStorage.setItem('nt_cz_vz', v); } catch { /* yok say */ } };
   const c = q.data;
   if (!c) return <div className="page"><Header title="Vazife çizelgesi" onBack={() => back('/vazife')} /><Loading error={q.error} retry={q.reload} /></div>;
   const done = () => { setSh(null); q.reload(); refresh(); };
   const yonet = c.duties.filter((d: any) => d.i_manage);
-  const yerler = [...new Set(c.duties.flatMap((d: any) => [d.lesson, ...d.ev.map((e: any) => `${e.group} ev dersi`)]).filter(Boolean))] as string[];
+  const secili = c.duties.some((d: any) => d.id === vz) ? vz : '';
+  const vzOf = (ev: any) => dutiesFor(c, ev).filter((d: any) => !secili || d.id === secili);
+  const olaylar = (c.events as any[]).filter((ev) => vzOf(ev).length > 0);
   const paylas = () => {
-    const L = ['*Vazife çizelgesi*'];
-    for (const ev of c.events) {
+    const L = [`*${secili ? c.duties.find((d: any) => d.id === secili).name + ' çizelgesi' : 'Vazife çizelgesi'}*`];
+    for (const ev of olaylar) {
       L.push('', `*${fmtDate(ev.date, { day: 'numeric', month: 'long', weekday: 'long' })}* · ${evAdi(ev)}${ev.kind === 'ev' && ev.host ? ` (${ev.host})` : ''}${ev.start ? ' · ' + ev.start : ''}`);
-      for (const du of dutiesFor(c, ev)) L.push(`• ${du.name}: ${ev.slots.filter((s: any) => s.duty_id === du.id).map((s: any) => s.name).join(', ') || '—'}`);
+      for (const du of vzOf(ev)) L.push(`• ${du.name}: ${ev.slots.filter((s: any) => s.duty_id === du.id).map((s: any) => s.name).join(', ') || '—'}`);
     }
     L.push('', 'Hizmetiniz kabul olsun.');
     shareText(L.join('\n'));
@@ -675,18 +680,24 @@ export function Cizelge() {
   }
   return (
     <div className="page">
-      <Header title="Vazife çizelgesi" sub={yerler.join(' · ')} onBack={() => back('/vazife')} />
-      <div className={yonet.length ? 'grid2 duo' : ''}>
-        {yonet.length > 0 && <button className="btn" onClick={() => setSh({ kind: 'olustur' })}><LuShuffle size={15} /> Çizelge oluştur</button>}
-        <button className="btn btn-ghost" onClick={paylas}><LuShare2 size={15} /> Paylaş</button>
+      <Header title="Vazife çizelgesi" sub={c.duties.map((d: any) => d.name).join(' · ')} onBack={() => back('/vazife')} />
+      <div className={'cz-ust-dugme' + (yonet.length ? ' iki' : '')}>
+        {yonet.length > 0 && <button className="btn sm" onClick={() => setSh({ kind: 'olustur' })}><LuShuffle size={15} /> Çizelge oluştur</button>}
+        <button className="btn btn-ghost sm" onClick={paylas}><LuShare2 size={15} /> Paylaş</button>
       </div>
-      <p className="muted small cz-kural">Aynı gün bir kardeşe tek vazife verilir; ev dersi kimdeyse o gün başka vazife almaz.</p>
-      {c.events.length === 0 ? (
+      {c.duties.length > 1 && (
+        <div className="chips scroll cz-suz" role="group" aria-label="Vazife">
+          <button className={'chip' + (!secili ? ' on' : '')} aria-pressed={!secili} onClick={() => setVz('')}>Tümü</button>
+          {c.duties.map((d: any) => <button key={d.id} className={'chip' + (secili === d.id ? ' on' : '')} aria-pressed={secili === d.id} onClick={() => setVz(d.id)}>{d.name}</button>)}
+        </div>
+      )}
+      {olaylar.length === 0 ? (
         <Empty title="Bu aralıkta ders günü yok" text="Ev dersi günleri, ev dersi sırası oluşturulunca burada görünür." />
-      ) : c.events.map((ev: any) => (
-        <CzGun key={ev.date + ev.kind + ev.ref} ev={ev} c={c} onTap={(duty, slot) => setSh({ kind: 'ata', ev, duty, slot })} />
-      ))}
+      ) : <div className="cz-liste">{olaylar.map((ev: any) => (
+        <CzGun key={ev.date + ev.kind + ev.ref} ev={ev} c={c} duties={vzOf(ev)} onTap={(duty, slot) => setSh({ kind: 'ata', ev, duty, slot })} />
+      ))}</div>}
       {days < 119 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={15} /> Sonraki 4 haftayı da göster</button>}
+      <p className="muted small cz-kural">Aynı gün bir kardeşe tek vazife verilir; ev dersi kimdeyse o gün başka vazife almaz.</p>
       <div className="infobox"><span>“İyilik ve takva üzerinde yardımlaşın.” <small>(Mâide, 2)</small></span></div>
 
       <Sheet open={sh?.kind === 'olustur'} onClose={() => setSh(null)} title="Çizelge oluştur">
@@ -699,42 +710,43 @@ export function Cizelge() {
   );
 }
 
-function CzGun({ ev, c, onTap }: { ev: any; c: any; onTap: (duty: any, slot: any | null) => void }) {
+function CzGun({ ev, c, duties, onTap }: { ev: any; c: any; duties: any[]; onTap: (duty: any, slot: any | null) => void }) {
   const [y, m, d] = ev.date.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  const past = ev.date < c.today;
+  const past = ev.date < c.today, bugun = ev.date === c.today;
   const hs = useHesapsiz();
+  const meta = [dt.toLocaleDateString('tr-TR', { weekday: 'long' }), ev.start, whenText(ev.date, c.today), ev.kind === 'ev' && ev.host ? `ev sahibi ${ev.host}` : ''].filter(Boolean).join(' · ');
   return (
-    <section className={'card cz-gun' + (ev.kind === 'ev' ? ' ev' : '') + (past ? ' past' : '')}>
-      <div className="cz-tarih" aria-hidden="true"><b>{d}</b><span>{dt.toLocaleDateString('tr-TR', { month: 'short' })}</span></div>
-      <div className="cz-govde">
-        <div className="cz-bas">
-          <span className="muted small">{dt.toLocaleDateString('tr-TR', { weekday: 'long' })}{ev.start ? ` · ${ev.start}` : ''} · {whenText(ev.date, c.today)}</span>
-          <b>{ev.kind === 'ev' ? <LuHouse size={15} /> : <LuGraduationCap size={15} />} {evAdi(ev)}</b>
-          {ev.kind === 'ev' && <span className="muted small">Ev sahibi: {ev.host}</span>}
+    <section className={'card cz-gun2' + (ev.kind === 'ev' ? ' ev' : '') + (past ? ' past' : '') + (bugun ? ' bugun' : '')} aria-label={`${fmtDate(ev.date, { day: 'numeric', month: 'long' })} ${evAdi(ev)}`}>
+      <div className="cz-ust">
+        <div className="cz-tarih2" aria-hidden="true"><b>{d}</b><span>{dt.toLocaleDateString('tr-TR', { month: 'short' })}</span></div>
+        <div className="cz-bas2">
+          <b>{ev.kind === 'ev' ? <LuHouse size={14} /> : <LuGraduationCap size={14} />}<span>{evAdi(ev)}</span></b>
+          <span className="muted small">{meta}</span>
         </div>
-        {dutiesFor(c, ev).map((du: any) => {
-          const ss = ev.slots.filter((s: any) => s.duty_id === du.id);
-          const bos = Math.max(0, du.per_day - ss.length);
-          const can = du.i_manage && !past;
-          return (
-            <div key={du.id} className="cz-satir">
-              <span className="cz-vz">{du.name}</span>
-              <span className="cz-kisi">
-                {ss.map((s: any) => (
-                  <button key={s.id} className={'cz-ad' + (s.mine ? ' mine' : '') + (s.cakisma ? ' uyari' : '')} disabled={!can} onClick={() => onTap(du, s)}>
-                    <span>{s.name}{s.mine ? ' (sen)' : ''}{hs.has(s.user_id) && <span className="hs-pill">uygulamasız</span>}</span>
-                    {s.cakisma && <small><LuTriangleAlert size={12} /> Aynı gün: {s.cakisma}</small>}
-                  </button>
-                ))}
-                {Array.from({ length: bos }).map((_, i) => can
-                  ? <button key={i} className="cz-bos" onClick={() => onTap(du, null)}><LuPlus size={14} /> Ata</button>
-                  : <span key={i} className="cz-bos off">boş</span>)}
-              </span>
-            </div>
-          );
-        })}
       </div>
+      {duties.map((du: any) => {
+        const ss = ev.slots.filter((s: any) => s.duty_id === du.id);
+        const bos = Math.max(0, du.per_day - ss.length);
+        const can = du.i_manage && !past;
+        return (
+          <div key={du.id} className="cz-r">
+            <span className="cz-vz2">{du.name}</span>
+            <span className="cz-kisi2">
+              {ss.map((s: any) => (
+                <button key={s.id} className={'cz-ad2' + (s.mine ? ' mine' : '') + (s.cakisma ? ' uyari' : '') + (hs.has(s.user_id) ? ' hs' : '')} disabled={!can} onClick={() => onTap(du, s)}
+                  title={hs.has(s.user_id) ? 'Uygulamayı kullanmıyor' : undefined}>
+                  <span>{s.name}{s.mine ? ' (sen)' : ''}</span>
+                  {s.cakisma && <small><LuTriangleAlert size={12} /> Aynı gün: {s.cakisma}</small>}
+                </button>
+              ))}
+              {Array.from({ length: bos }).map((_, i) => can
+                ? <button key={i} className="cz-bos2" onClick={() => onTap(du, null)}><LuPlus size={14} /> Ata</button>
+                : <span key={i} className="cz-bos2 off">boş</span>)}
+            </span>
+          </div>
+        );
+      })}
     </section>
   );
 }

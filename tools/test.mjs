@@ -462,9 +462,11 @@ await shot('300-cizelge', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', full
 await shot('300b-cizelge-ust', memBaskan, '#/vazife/cizelge', { mode: 'yonetim' });
 await shot('301-cizelge-olustur', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('text=Çizelge oluştur'); await p.waitForTimeout(300); } });
 await shot('302-cizelge-onizle', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('text=Çizelge oluştur'); await p.waitForTimeout(300); await p.click('.sheet .chip >> nth=1'); await p.click('text=Önizle'); await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.sheet'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200); } });
-await shot('303-cizelge-ata', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-gun.ev .cz-bos'); await p.waitForTimeout(400); } });
-await shot('304-cizelge-degistir', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-ad >> nth=0'); await p.waitForTimeout(400); } });
+await shot('303-cizelge-ata', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-gun2.ev .cz-bos2'); await p.waitForTimeout(400); } });
+await shot('304-cizelge-degistir', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-ad2 >> nth=0'); await p.waitForTimeout(400); } });
 await shot('305-cizelge-talebe', memTalebe, '#/vazife/cizelge', { full: true });
+await shot('305b-cizelge-suzgec', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-suz .chip >> nth=1'); await p.waitForTimeout(300); } });
+globalThis.__hs = ['u2']; await shot('305c-cizelge-hs', memBaskan, '#/vazife/cizelge', { mode: 'yonetim' }); globalThis.__hs = null;
 await shot('306-cizelge-koyu', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', store: { nt_theme: 'dark' } });
 await shot('307-vazife-tanim-bagla', memBaskan, '#/y/vazifeler', { mode: 'yonetim', act: async (p) => { await p.click('text=Lahika okuma'); await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.sheet'); s.scrollTop = 420; }); await p.waitForTimeout(200); } });
 await shot('308-vazifeler-giris', memBaskan, '#/vazife', { mode: 'yonetim' });

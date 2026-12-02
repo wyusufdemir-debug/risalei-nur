@@ -1505,3 +1505,36 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .hb-n.on b { color: var(--green); }
 .hb-alt { text-align: center; }
 .hb-kart .stepper, .auth .hb-sec + .stepper { align-self: center; }
+
+/* ---------- Vazife çizelgesi, sıkı görünüm (3 Aralık) ---------- */
+.cz-ust-dugme { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.cz-ust-dugme.iki { grid-template-columns: 1fr 1fr; }
+.cz-suz { margin-top: -2px; }
+.cz-liste { display: flex; flex-direction: column; gap: 8px; }
+.cz-gun2 { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.cz-gun2.past { opacity: .6; }
+.cz-gun2.bugun { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.cz-ust { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cz-tarih2 { flex: 0 0 40px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px 12px 8px 8px; background: var(--green); color: #fff; }
+.cz-gun2.ev .cz-tarih2 { background: var(--gold-l); color: var(--gold-t2); }
+.cz-tarih2 b { font-family: var(--serif); font-size: 1.125rem; line-height: 1; }
+.cz-tarih2 span { font-size: .625rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.cz-bas2 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cz-bas2 b { display: flex; align-items: center; gap: 6px; font-family: var(--serif); font-weight: 600; font-size: 1rem; line-height: 1.25; min-width: 0; }
+.cz-bas2 b > svg { flex: none; color: var(--muted); }
+.cz-bas2 b > span, .cz-bas2 > .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cz-r { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.cz-vz2 { font-size: .8125rem; color: var(--muted); font-weight: 600; line-height: 1.2; }
+.cz-kisi2 { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
+.cz-ad2, .cz-bos2 { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 36px; padding: 4px 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: .875rem; font-weight: 600; text-align: left; max-width: 100%; }
+.cz-ad2 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.cz-ad2:disabled { opacity: 1; cursor: default; }
+.cz-ad2.mine { background: var(--green-l); border-color: transparent; color: var(--green); }
+.cz-ad2.hs { border-style: dashed; }
+.cz-ad2.hs > span::after { content: ' · uygulamasız'; font-weight: 500; font-size: .75rem; color: var(--muted); }
+.cz-ad2.uyari { border-color: #D9A441; background: #FBF3E2; }
+[data-theme="dark"] .cz-ad2.uyari { background: #3A2F17; border-color: #8A6A28; }
+.cz-ad2 small { display: inline-flex; align-items: center; gap: 4px; font-size: .6875rem; font-weight: 700; color: var(--gold-t2); }
+.cz-bos2 { flex-direction: row; align-items: center; gap: 4px; border-style: dashed; color: var(--green); background: transparent; }
+.cz-bos2.off { color: var(--muted); font-weight: 500; }
