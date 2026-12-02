@@ -246,6 +246,17 @@ export const db = {
   // Okuma takibi (asama23): liste kaydı (dizidekiler takipte) ve tek kişi
   okumaTakibiKaydet: (takipte: string[]) => rpc('okuma_takibi_kaydet', { p_takipte: takipte }),
   okumaTakibiAyarla: (user: string, on: boolean) => rpc('okuma_takibi_ayarla', { p_user: user, p_on: on }),
+  // Uygulamasız kardeş (asama26)
+  hesapsizIdler: () => rpc('hesapsiz_idler') as Promise<string[]>,
+  uygulamasizEkle: (o: { ad: string; tel: string; group: string | null; minor: boolean; hedef: number; takip: boolean }) =>
+    rpc('uygulamasiz_ekle', { p_ad: o.ad, p_tel: o.tel, p_group: o.group, p_minor: o.minor, p_hedef: o.hedef, p_takip: o.takip }) as Promise<string>,
+  uygulamasizDuzenle: (id: string, ad: string, tel: string, minor: boolean) => rpc('uygulamasiz_duzenle', { p_id: id, p_ad: ad, p_tel: tel, p_minor: minor }),
+  uygulamasizSil: (id: string) => rpc('uygulamasiz_sil', { p_id: id }),
+  okumaGirisi: (from: string | null) => rpc('okuma_girisi', { p_from: from }),
+  okumaGirisiKaydet: (list: { u: string; d: string; s: number }[]) => rpc('okuma_girisi_kaydet', { p: list }) as Promise<number>,
+  vazifeYerine: (slot: string, durum: 'atandi' | 'kabul' | 'tamam') => rpc('vazife_yerine', { p_slot: slot, p_durum: durum }),
+  hatimYerine: (id: string, n: number) => rpc('hatim_yerine', { p_hatim: id, p_n: n }),
+  uygulamasizEsle: (request: string, shadow: string, parentOk: boolean) => rpc('uygulamasiz_esle', { p_request: request, p_shadow: shadow, p_parent_ok: parentOk }),
   // Öneri kutusu
   oneriGonder: (tur: string, alan: string | null, metin: string, isimsiz: boolean) => rpc('oneri_gonder', { p_tur: tur, p_alan: alan, p_metin: metin, p_isimsiz: isimsiz }),
   oneriListem: () => rpc('oneri_listem', {}),

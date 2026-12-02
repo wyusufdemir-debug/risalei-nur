@@ -2,11 +2,11 @@
 // Her gün o günkü hedefe göre sınıflanır: tam (≥ hedef), kısmi (0 < sayfa < hedef), okunmadı (0). Veri: RPC okuma_raporu (supabase/asama12_rapor.sql).
 // Sade tutuldu (1 Aralık 2026, grup yöneticisi): yalnızca takvim; ismin solunda göz (ayrıntı), sağında sohbet (WhatsApp hâl-hatır) ve telefon (ara).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuDownload, LuMessageCircle, LuPhone, LuEye, LuUser, LuBookOpenCheck } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuDownload, LuMessageCircle, LuPhone, LuEye, LuUser, LuBookOpenCheck, LuNotebookPen } from 'react-icons/lu';
 import { db, fmtNum, fmtDate, relDay, trToday, waLink } from './lib';
 import { useApp } from './ctx';
 import { Header, Seg, Loading, Empty, Sheet, useAsync, useToast, go } from './ui';
-import { addDays } from './core';
+import { addDays, useHesapsiz } from './core';
 
 type Cls = 'tam' | 'kismi' | 'hic' | 'bugun' | 'once';
 type Mem = { id: string; name: string; group: string | null; role: string; phone: string | null; joined: string; target: number; p: number[]; t: number[]; k: number; last: string | null };
@@ -56,6 +56,8 @@ export function Rapor() {
   const to = addDays(today0, -off * len), from = addDays(to, -(len - 1));
   const q = useAsync(() => db.rapor(from, to, group || null), [from, to, group, bump]);
   const r = q.data;
+  const hs = useHesapsiz();
+  const hsSay = ((r?.members || []) as any[]).filter((m) => hs.has(m.id)).length;
 
   const v = useMemo(() => {
     if (!r) return null;
@@ -89,6 +91,7 @@ export function Rapor() {
         </div>
       )}
 
+      {hsSay > 0 && <button className="band" onClick={() => go('/y/okuma-girisi')}><LuNotebookPen size={16} /><span>Uygulamasız {hsSay} kardeşin okumasını gir</span><LuChevronRight size={16} /></button>}
       {r?.takipsiz > 0 && (r.is_baskan
         ? <button className="band" onClick={() => go('/y/okuma-takibi')}><LuBookOpenCheck size={16} /><span>Yalnız okuma takibindekiler · <b>{r.takipsiz}</b> kardeş takip dışında</span><LuChevronRight size={16} /></button>
         : <p className="note">Yalnız okuma takibindeki kardeşler görünür; {r.takipsiz} kardeş takip dışında.</p>)}

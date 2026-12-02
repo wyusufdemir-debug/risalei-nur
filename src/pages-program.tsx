@@ -11,7 +11,7 @@ import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { HatimRow } from './pages-hatim';
 import { Yorumlar } from './pages-sohbet';
-import { useHatims, KC, GUN, isoDow, useKulliyat, textFor } from './core';
+import { useHatims, KC, GUN, isoDow, useKulliyat, textFor, useHesapsiz } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number; k?: string };
@@ -256,6 +256,7 @@ const simdiHM = () => { const d = new Date(); return `${String(d.getHours()).pad
 export function DersSayfasi({ id, date }: { id: string; date: string }) {
   const { bump, refresh, uid } = useApp();
   const toast = useToast();
+  const hs = useHesapsiz();
   const [hbusy, setHbusy] = useState(false);
   const q = useAsync(() => db.lessonEvent(id, date), [id, date, bump]);
   const [sheet, setSheet] = useState<null | 'log' | 'exc'>(null);
@@ -273,7 +274,7 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
   // Ders bitti, kayıt yok: kayıt girebilen kişiye üstte hatırlat
   const bitti = !off && e.can_record && !e.log && (past || (e.date === e.today && !!e.end && simdiHM() >= e.end));
   // Katılım bildirmeyenler (yalnız yönetene; kendisi hariç)
-  const bekleyen = e.can_manage && e.rsvp_on && !past && !e.rsvp_closed ? (e.members || []).filter((m: any) => m.id !== uid && !(r.list || []).some((y: any) => y.id === m.id)) : [];
+  const bekleyen = e.can_manage && e.rsvp_on && !past && !e.rsvp_closed ? (e.members || []).filter((m: any) => m.id !== uid && !hs.has(m.id) && !(r.list || []).some((y: any) => y.id === m.id)) : [];
   const hatirlat = async () => { setHbusy(true); try { const n = await db.lessonRemindRsvp(e.id, e.date); toast({ text: n ? `${n} kardeşe hatırlatma gönderildi.` : 'Hatırlatılacak kimse kalmadı (son 6 saatte gönderildi).' }); } catch (err: any) { toast({ text: err.message }); } finally { setHbusy(false); } };
   // Okunacak yer, akıştaki Risale dersinin altında da görünsün
   const ri = (e.program || []).findIndex((it: any) => /risale/i.test(it.t)) >= 0 ? (e.program || []).findIndex((it: any) => /risale/i.test(it.t)) : (e.program || []).findIndex((it: any) => /ders|okuma|kitap/i.test(it.t));
@@ -582,6 +583,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
   const [rsvp, setRsvp] = useState<boolean>(l.rsvp ?? true);
   const [deadline, setDeadline] = useState<string>(l.rsvp_deadline || '');
   const [rec, setRec] = useState<string>(l.recorder_id || '');
+  const hs = useHesapsiz();
   const [note, setNote] = useState<string>(l.note || '');
   const linkedBefore = useMemo(() => o.duties.filter((d: any) => l.id && d.lesson_id === l.id).map((d: any) => d.id), [o, l]);
   const [duties, setDuties] = useState<string[]>(linkedBefore);
@@ -673,7 +675,7 @@ function LessonForm({ o, l, done }: { o: any; l: any; done: () => void }) {
 
       <span className="lbl">Ders sonu kaydı · ders sorumlusu</span>
       <select className="inp" aria-label="Ders sorumlusu" value={rec} onChange={(e) => setRec(e.target.value)}>
-        <option value="">Grup yöneticisi girer</option>{o.members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        <option value="">Grup yöneticisi girer</option>{o.members.filter((m: any) => !hs.has(m.id) || m.id === rec).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
       <span className="muted small">“Nerede kaldık” ve “kimler geldi”yi girer; gelenlere “Derste” okuması yazılır. Tarihe özel değişiklik de yapabilir.</span>
 

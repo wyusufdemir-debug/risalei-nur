@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck, LuUserRoundPlus, LuNotebookPen, LuChevronLeft, LuLink, LuPencilLine } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
-import { MesajBtn } from './core';
-import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES, telGoster } from './lib';
+import { MesajBtn, useHesapsiz } from './core';
+import { db, fmtNum, fmtDate, relDay, waLink, shareText, CITIES, telGoster, telGecerli, adDuzelt } from './lib';
 import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn } from './ui';
 
@@ -118,8 +118,9 @@ function HalButton({ id, name }: { id: string; name: string }) {
 }
 
 export function Members() {
-  const { mem, isBaskan, bump } = useApp();
+  const { mem, isBaskan, bump, uid, refresh } = useApp();
   const [group, setGroup] = useState<string>('');
+  const [ekle, setEkle] = useState(false);
   const [qtext, setQ] = useState('');
   const q = useAsync(() => db.uyeListesi(), [bump]);
   const groups = useAsync(() => db.groups(), [bump]);
@@ -130,11 +131,19 @@ export function Members() {
     .filter((m: any) => m.name.toLocaleLowerCase('tr').includes(qtext.toLocaleLowerCase('tr')))
     .sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr')), [all, group, qtext]);
   const grupsuz = all.filter((m: any) => !m.group_id).length;
+  const kapsam = (groups.data || []).filter((g: any) => isBaskan || g.lead_id === uid);
   return (
     <div className="page">
       <Header title="Talebeler" sub={q.data ? `${all.length} kardeş` : ''}
         right={isBaskan ? <button className="btn sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuUserPlus size={15} /> Davet et</button> : undefined} />
       <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Kim ne kadar okudu? Okuma raporu</span><LuChevronRight size={16} /></button>
+      <div className="grid2 duo">
+        <button className="btn btn-ghost" onClick={() => setEkle(true)}><LuUserRoundPlus size={15} /> Uygulamasız ekle</button>
+        <button className="btn btn-ghost" onClick={() => go('/y/okuma-girisi')}><LuNotebookPen size={15} /> Okuma girişi</button>
+      </div>
+      <Sheet open={ekle} onClose={() => setEkle(false)} title="Uygulamasız kardeş ekle">
+        {ekle && <UygulamasizForm groups={kapsam} done={(id) => { setEkle(false); q.reload(); refresh(); if (id) go(`/y/talebe/${id}`); }} />}
+      </Sheet>
       <div className="search"><LuSearch size={16} /><input aria-label="Ara" placeholder="İsimle ara" value={qtext} onChange={(e) => setQ(e.target.value)} /></div>
       {(groups.data || []).length > 0 && (
         <div className="chips scroll">
@@ -150,7 +159,7 @@ export function Members() {
           {list.map((m: any) => (
             <button key={m.id} className="card member" onClick={() => go(`/y/talebe/${m.id}`)}>
               <span className="row-t">
-                <b>{m.name}</b>
+                <b>{m.name}{m.hesapsiz && <span className="hs-pill">uygulamasız</span>}</b>
                 <span className="muted small">{m.group || 'Grubu yok'}{m.is_minor ? ' · 18 yaş altı' : ''}{m.okuma === false ? ' · okuma takibi yok' : ''}</span>
                 <Gorevler m={m} />
               </span>
@@ -181,6 +190,7 @@ export function MemberDetail({ id }: { id: string }) {
   const pend = useAsync(() => (isBaskan ? db.pending() : Promise.resolve([])), [bump]);
   const toast = useToast();
   const [t, setT] = useState<number | null>(null);
+  const [duz, setDuz] = useState(false);
   const m = d.data;
   if (!m) return <Loading error={d.error} retry={d.reload} />;
   const target = t ?? m.daily_target;
@@ -188,7 +198,15 @@ export function MemberDetail({ id }: { id: string }) {
   const run = async (f: () => Promise<any>, ok: string) => { try { await f(); toast({ text: ok }); refresh(); } catch (e: any) { toast({ text: e.message }); } };
   return (
     <div className="page">
-      <Header title={m.name} sub={`${m.group || 'Grubu yok'}${m.is_minor ? ' · 18 yaş altı' : ''}`} onBack={() => go('/y/talebeler')} />
+      <Header title={m.name} sub={`${m.group || 'Grubu yok'}${m.hesapsiz ? ' · uygulamasız' : ''}${m.is_minor ? ' · 18 yaş altı' : ''}`} onBack={() => go('/y/talebeler')}
+        right={m.hesapsiz ? <button className="icon-btn" aria-label="Adı ve telefonu düzenle" onClick={() => setDuz(true)}><LuPencilLine size={18} /></button> : undefined} />
+      {m.hesapsiz && (<>
+        <div className="infobox"><span><b>Uygulamayı kullanmıyor</b>{m.ekleyen ? ` · ${m.ekleyen} ekledi` : ''}. Okumasını Okuma girişinden sen girersin. Vazife, ev dersi ve hatim cüzü verilebilir; bildirim gitmediği için WhatsApp'la haber ver. Uygulamaya katılırsa Onaylar'da eşleştirince geçmişi kendi hesabına geçer.</span></div>
+        <button className="band" onClick={() => go('/y/okuma-girisi')}><LuNotebookPen size={16} /><span>Okumasını gir</span><LuChevronRight size={16} /></button>
+        <Sheet open={duz} onClose={() => setDuz(false)} title="Uygulamasız kardeşi düzenle">
+          {duz && <UygulamasizForm groups={[]} edit={m} done={() => { setDuz(false); d.reload(); refresh(); }} />}
+        </Sheet>
+      </>)}
       <section className="card stack-s">
         <div className="row-between"><span className="muted">Telefon</span><b>{m.phone ? telGoster(m.phone) : 'kayıtlı değil'}</b></div>
         {m.phone && id !== uid && (
@@ -231,8 +249,9 @@ export function MemberDetail({ id }: { id: string }) {
           {target !== m.daily_target && <button className="btn" onClick={() => run(() => db.setMember(id, { target }), 'Hedef kaydedildi; kardeşe bildirildi')}>Hedefi kaydet ({target * 7} sayfa/hafta)</button>}
           </>}
         </section>
-        <GorevYetki id={id} />
-        {id !== uid && <button className="btn btn-danger" onClick={() => confirm(`${m.name} vakıftan çıkarılsın mı? Okuma kayıtları silinmez.`) && run(async () => { await db.removeMember(id); go('/y/talebeler'); }, 'Vakıftan çıkarıldı')}>Vakıftan çıkar</button>}
+        {!m.hesapsiz && <GorevYetki id={id} />}
+        {m.hesapsiz && <button className="btn btn-danger" onClick={() => confirm(`${m.name} kaydı silinsin mi? Girilen okumaları, vazifeleri ve cüzleri de silinir. Uygulamaya katılacaksa silme; Onaylar'da eşleştir.`) && run(async () => { await db.uygulamasizSil(id); go('/y/talebeler'); }, 'Kayıt silindi')}><LuTrash2 size={15} /> Kaydı sil</button>}
+        {id !== uid && !m.hesapsiz && <button className="btn btn-danger" onClick={() => confirm(`${m.name} vakıftan çıkarılsın mı? Okuma kayıtları silinmez.`) && run(async () => { await db.removeMember(id); go('/y/talebeler'); }, 'Vakıftan çıkarıldı')}>Vakıftan çıkar</button>}
       </>)}
       <p className="note center">Bu sayfayı yalnızca grup yöneticisi ve grup rehberi görür.</p>
     </div>
@@ -323,10 +342,17 @@ export function Approvals() {
 
 function JoinCard({ r, groups, done }: { r: any; groups: any[]; done: () => void }) {
   const toast = useToast();
+  const [esle, setEsle] = useState(false);
   const [g, setG] = useState('');
   const [t, setT] = useState(10);
   const [parentOk, setParentOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const eslestir = async (shadow: string) => {
+    if (r.is_minor && !parentOk) return toast({ text: 'Önce veli onayını işaretle' });
+    setBusy(true);
+    try { await db.uygulamasizEsle(r.id, shadow, parentOk); toast({ text: `${r.full_name} aramıza katıldı; geçmiş kayıtları hesabına geçti` }); done(); } catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  };
   const go2 = async (approve: boolean) => {
     setBusy(true);
     try { await db.decideJoin(r.id, approve, g || null, t, parentOk); toast({ text: approve ? `${r.full_name} aramıza katıldı` : 'İstek reddedildi' }); done(); } catch (e: any) { toast({ text: e.message }); }
@@ -343,7 +369,18 @@ function JoinCard({ r, groups, done }: { r: any; groups: any[]; done: () => void
           <label className="check"><input type="checkbox" checked={parentOk} onChange={(e) => setParentOk(e.target.checked)} /> Veli onayı alındı</label>
         </div>
       )}
-      <span className="lbl">Günlük hedef</span>
+      {r.esles && (
+        <div className="hs-esles stack-s">
+          <span><LuLink size={15} className="inl" /> Bu {r.esles.phone && r.esles.phone === r.phone ? 'telefon' : 'isim'} uygulamasız listede kayıtlı: <b>{r.esles.ad}</b>{r.esles.grup ? `, ${r.esles.grup}` : ''}.</span>
+          <span className="muted small">{[r.esles.gun ? `${r.esles.gun} okuma günü` : '', r.esles.vazife ? `${r.esles.vazife} vazife` : '', r.esles.cuz ? `${r.esles.cuz} hatim cüzü` : ''].filter(Boolean).join(', ') || 'Henüz kaydı yok'}; eşleştirirsen grubu, hedefi ve geçmişi bu hesaba geçer.</span>
+          <button className="btn" disabled={busy || (r.is_minor && !parentOk)} onClick={() => eslestir(r.esles.id)}><LuLink size={15} /> Eşleştir ve onayla</button>
+        </div>
+      )}
+      {!r.esles && <button className="link left" onClick={() => setEsle(true)}><LuLink size={14} /> Uygulamasız biriyle eşleştir</button>}
+      <Sheet open={esle} onClose={() => setEsle(false)} title="Uygulamasız kardeşle eşleştir">
+        {esle && <EslePick ad={r.full_name} pick={(id) => { setEsle(false); eslestir(id); }} />}
+      </Sheet>
+      <span className="lbl">{r.esles ? 'Ayrı kişi olarak onaylarsan günlük hedef' : 'Günlük hedef'}</span>
       <Stepper value={t} set={setT} unit="sayfa" />
       {groups.length > 0 && (
         <select className="inp" aria-label="Grup" value={g} onChange={(e) => setG(e.target.value)}>
@@ -351,7 +388,7 @@ function JoinCard({ r, groups, done }: { r: any; groups: any[]; done: () => void
         </select>
       )}
       <div className="row-gap">
-        <button className="btn" disabled={busy || (r.is_minor && !parentOk)} onClick={() => go2(true)}><LuCheck size={15} /> Onayla</button>
+        <button className={'btn' + (r.esles ? ' btn-ghost' : '')} disabled={busy || (r.is_minor && !parentOk)} onClick={() => go2(true)}><LuCheck size={15} /> {r.esles ? 'Ayrı kişi olarak onayla' : 'Onayla'}</button>
         <button className="btn btn-ghost" disabled={busy} onClick={() => go2(false)}><LuX size={15} /> Reddet</button>
       </div>
     </section>
@@ -435,13 +472,14 @@ export function EtkinlikSorumlulari() {
   const { bump, refresh } = useApp();
   const people = useAsync(() => db.overview(null), [bump]);
   const cur = useAsync(() => db.etkinlikSorumlulari(), [bump]);
+  const hs = useHesapsiz();
   const toast = useToast();
   const [sec, setSec] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   if (!people.data || !cur.data) return <Loading error={people.error || cur.error} />;
   const ilk: string[] = (cur.data as any[]).map((x) => x.id);
   const secili = sec ?? ilk;
-  const uyeler = (people.data.members || []).slice().sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr'));
+  const uyeler = (people.data.members || []).filter((m: any) => !hs.has(m.id)).sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr'));
   const degisti = secili.length !== ilk.length || secili.some((x) => !ilk.includes(x));
   const kaydet = async () => {
     setBusy(true);
@@ -476,6 +514,7 @@ export function Groups() {
   const q = useAsync(() => db.groups(), [bump]);
   const people = useAsync(() => db.overview(null), [bump]);
   const evq = useAsync(async () => { const [d, m] = await Promise.all([db.grupEvDersleri(), db.evSorumlulari()]); return { d: d as any[], m: m as any[] }; }, [bump]);
+  const hs = useHesapsiz();
   const toast = useToast();
   const [edit, setEdit] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -504,6 +543,7 @@ export function Groups() {
   };
   const members = people.data?.members || [];
   const inGroup = (gid: string) => members.filter((m: any) => m.group_id === gid);
+  const yetkili = members.filter((m: any) => !hs.has(m.id));
   return (
     <div className="page">
       <Header title="Gruplar" sub="İsteğe bağlı" onBack={() => go('/y/ayarlar')} right={<button className="btn sm" onClick={() => open({ name: '' })}><LuPlus size={15} /> Grup</button>} />
@@ -524,7 +564,7 @@ export function Groups() {
             <input id="gad" className="inp" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
             <label className="lbl" htmlFor="gso">Grup rehberi</label>
             <select id="gso" className="inp" value={edit.lead_id || ''} onChange={(e) => setEdit({ ...edit, lead_id: e.target.value, sorumlu: edit.sorumlu || e.target.value })}>
-              <option value="">Rehber yok</option>{members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              <option value="">Rehber yok</option>{yetkili.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <label className="check"><input type="checkbox" checked={!!edit.is_minor_group} onChange={(e) => setEdit({ ...edit, is_minor_group: e.target.checked })} /> 18 yaş altı grup (veli onayı zorunlu)</label>
             <div className="ev-soru">
@@ -538,8 +578,8 @@ export function Groups() {
                 <label className="lbl" htmlFor="gev">Ev dersi sorumlusu</label>
                 <select id="gev" className="inp" value={edit.sorumlu || ''} onChange={(e) => setEdit({ ...edit, sorumlu: e.target.value })}>
                   <option value="">Sorumlu yok (grup yöneticisi düzenler)</option>
-                  {edit.id && inGroup(edit.id).length > 0 && <optgroup label="Bu gruptan">{inGroup(edit.id).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>}
-                  <optgroup label={edit.id ? 'Diğer kardeşler' : 'Kardeşler'}>{members.filter((m: any) => !edit.id || m.group_id !== edit.id).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
+                  {edit.id && inGroup(edit.id).some((m: any) => !hs.has(m.id)) && <optgroup label="Bu gruptan">{inGroup(edit.id).filter((m: any) => !hs.has(m.id)).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>}
+                  <optgroup label={edit.id ? 'Diğer kardeşler' : 'Kardeşler'}>{yetkili.filter((m: any) => !edit.id || m.group_id !== edit.id).map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
                 </select>
                 {edit.ev_id && <button className="link left" onClick={() => go(`/evsira/${edit.ev_id}`)}>Ev dersi gününü, saatini ve sırasını aç <LuChevronRight size={14} /></button>}
               </>)}
@@ -603,6 +643,7 @@ export function Settings() {
       <div className="list">
         <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={18} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">Gruplar, rehberler, ev dersleri</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/okuma-girisi')}><span className="row-ic"><LuNotebookPen size={18} /></span><span className="row-t"><b>Uygulamasız kardeşler</b><span className="muted small">Ekle, okumasını haftalık gir</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/okuma-takibi')}><span className="row-ic"><LuBookOpenCheck size={18} /></span><span className="row-t"><b>Okuma takibi</b><span className="muted small">Okuma raporunda kimler görünsün</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/etkinlik-sorumlulari')}><span className="row-ic"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik sorumluları</b><span className="muted small">Kamp ve etkinlikleri yönetecek kardeşler</span></span><LuChevronRight size={18} /></button>
       </div>
@@ -677,6 +718,171 @@ export function CreateMenu({ close }: { close: () => void }) {
       {item(<LuGraduationCap size={20} />, 'Ders', 'ders ya da tarihe özel değişiklik', () => go('/y/program/yeni'))}
       {item(<LuShuffle size={20} />, 'Vazife', 'kişi ata, sırayla dağıt', () => go('/vazife'))}
       <button className="tile-btn wide" onClick={() => setMore(true)}><LuTent size={20} /><span>Etkinlik · Anket · Hatim<small className="muted tile-sub">kamp, gezi, anket, Kur'an hatmi</small></span></button>
+    </div>
+  );
+}
+
+// ---------- Uygulamasız kardeş (asama26) ----------
+// Ekle ya da düzenle. Grup yöneticisi her gruba, grup rehberi kendi grubuna ekler.
+function UygulamasizForm({ groups, edit, done }: { groups: any[]; edit?: any; done: (id?: string) => void }) {
+  const { isBaskan } = useApp();
+  const toast = useToast();
+  const [ad, setAd] = useState<string>(edit?.name || '');
+  const [tel, setTel] = useState<string>(edit?.phone ? telGoster(edit.phone) : '');
+  const [grp, setGrp] = useState<string>(edit ? '' : (groups.length === 1 ? groups[0].id : ''));
+  const [minor, setMinor] = useState<boolean>(!!edit?.is_minor);
+  const [hedef, setHedef] = useState(10);
+  const [takip, setTakip] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const adOk = adDuzelt(ad).split(' ').filter(Boolean).length >= 2;
+  const telOk = !tel.trim() || telGecerli(tel);
+  const grupGerek = !edit && !isBaskan;
+  const kaydet = async () => {
+    if (!adOk) return toast({ text: 'Adını ve soyadını birlikte yaz' });
+    if (!telOk) return toast({ text: 'Telefonu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67)' });
+    if (grupGerek && !grp) return toast({ text: 'Grubunu seç' });
+    setBusy(true);
+    try {
+      if (edit) { await db.uygulamasizDuzenle(edit.id, adDuzelt(ad), tel, minor); toast({ text: 'Kaydedildi' }); done(); }
+      else { const id = await db.uygulamasizEkle({ ad: adDuzelt(ad), tel, group: grp || null, minor, hedef, takip }); toast({ text: `${adDuzelt(ad)} eklendi` }); done(id); }
+    } catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  };
+  return (
+    <div className="stack">
+      {!edit && <span className="muted small">Uygulamayı kullanmayan kardeş için: okumasını sen girersin; vazife, ev dersi ve hatim cüzü verebilirsin. Bildirim gitmez.</span>}
+      <label className="lbl" htmlFor="hs-ad">Adı soyadı</label>
+      <input id="hs-ad" className="inp" autoComplete="off" value={ad} onChange={(e) => setAd(e.target.value)} placeholder="Mehmet Kaya" />
+      {ad.trim() && adDuzelt(ad) !== ad.trim() && <span className="muted small">Şöyle kaydedilecek: {adDuzelt(ad)}</span>}
+      <label className="lbl" htmlFor="hs-tel">Telefonu (isteğe bağlı)</label>
+      <input id="hs-tel" className="inp" type="tel" inputMode="tel" autoComplete="off" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="0555 123 45 67" />
+      {!telOk ? <span className="warn-t small">0 ile başlayan 11 haneli yaz</span> : <span className="muted small">WhatsApp'la haber vermek ve uygulamaya katılınca eşleştirmek için.</span>}
+      {!edit && groups.length > 0 && (<>
+        <label className="lbl" htmlFor="hs-grp">Grubu</label>
+        <select id="hs-grp" className="inp" value={grp} onChange={(e) => setGrp(e.target.value)}>
+          {isBaskan ? <option value="">Grubu yok</option> : <option value="">Seç</option>}
+          {groups.map((g: any) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+      </>)}
+      <label className="check"><input type="checkbox" checked={minor} onChange={(e) => setMinor(e.target.checked)} /> 18 yaşından küçük</label>
+      {!edit && (<>
+        <div className="yt-row">
+          <span className="yt-t"><b>Okuma takibinde</b><span className="muted small">{takip ? 'Okumasını girersin; raporda ve panelde görünür' : 'Yalnız vazife, ev dersi ve hatim için'}</span></span>
+          <button className={'anahtar' + (takip ? ' on' : '')} role="switch" aria-checked={takip} aria-label="Okuma takibinde" onClick={() => setTakip(!takip)}><i /></button>
+        </div>
+        {takip && (<><span className="lbl">Günlük okuma hedefi</span><Stepper value={hedef} set={setHedef} unit="sayfa/gün" /></>)}
+      </>)}
+      <button className="btn btn-lg" disabled={busy} onClick={kaydet}>{edit ? 'Kaydet' : 'Ekle'}</button>
+    </div>
+  );
+}
+
+// Onaylar: katılım isteğini listedeki bir uygulamasız kardeşle eşleştir (telefon ya da ad tutmadıysa elle seçilir)
+function EslePick({ ad, pick }: { ad: string; pick: (id: string) => void }) {
+  const q = useAsync(() => db.uyeListesi(), []);
+  const l = ((q.data || []) as any[]).filter((m) => m.hesapsiz).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+  if (!q.data) return <Loading error={q.error} />;
+  if (!l.length) return <p className="muted">Uygulamasız kayıtlı kardeş yok.</p>;
+  return (
+    <div className="stack-s">
+      <span className="muted small">{ad} hangisi? Seçtiğin kişinin grubu, hedefi, okumaları, vazifeleri ve cüzleri bu hesaba geçer; uygulamasız kayıt silinir.</span>
+      <div className="pick" role="group" aria-label="Uygulamasız kardeşler">
+        {l.map((m) => (
+          <button key={m.id} className="pick-row" onClick={() => confirm(`${ad}, uygulamasız kayıttaki ${m.name} ile eşleşsin mi?`) && pick(m.id)}>
+            <span className="pick-n">{m.name}</span><span className="muted small">{[m.group, m.phone ? telGoster(m.phone) : ''].filter(Boolean).join(' · ')}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const gunEkle = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const GUN_KISA = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
+
+// Haftalık okuma girişi: uygulamasız kardeşlerin günlük Risale sayfası, kâğıttaki çizelge gibi
+export function OkumaGirisi() {
+  const { isBaskan, uid, refresh } = useApp();
+  const [from, setFrom] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  const q = useAsync(() => db.okumaGirisi(from), [from, n]);
+  const groups = useAsync(() => db.groups(), []);
+  const toast = useToast();
+  const [ed, setEd] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [ekle, setEkle] = useState(false);
+  const [grp, setGrp] = useState('');
+  const r = q.data;
+  const kapsam = (groups.data || []).filter((g: any) => isBaskan || g.lead_id === uid);
+  const dirty = Object.keys(ed).length > 0;
+  const hafta = (k: number) => { if (dirty && !confirm('Kaydedilmemiş değişiklikler var; vazgeçilsin mi?')) return; setEd({}); setFrom(gunEkle(r.from, 7 * k)); };
+  if (!r) return <Loading error={q.error} retry={q.reload} />;
+  const days = Array.from({ length: 7 }, (_, i) => gunEkle(r.from, i));
+  const kisiler: any[] = (r.kisiler || []).filter((k: any) => !grp || k.group_id === grp);
+  const deger = (k: any, d: string) => { const key = k.id + '|' + d; return key in ed ? ed[key] : (k.gunler?.[d] != null ? String(k.gunler[d]) : ''); };
+  const yaz = (k: any, d: string, v: string) => {
+    const key = k.id + '|' + d, temiz = v.replace(/\D/g, '').slice(0, 4), ilk = k.gunler?.[d] != null ? String(k.gunler[d]) : '';
+    setEd((e) => { const x = { ...e }; if ((temiz || '') === ilk || (!temiz && !ilk)) delete x[key]; else x[key] = temiz; return x; });
+  };
+  const kaydet = async () => {
+    const list = Object.entries(ed).map(([key, v]: [string, string]) => { const [u, d] = key.split('|'); return { u, d, s: v ? Math.min(1000, parseInt(v, 10)) : 0 }; });
+    setBusy(true);
+    try { await db.okumaGirisiKaydet(list); setEd({}); setN((x) => x + 1); refresh(); toast({ text: `Kaydedildi · ${list.length} gün` }); }
+    catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  };
+  const ileri = gunEkle(r.from, 7) > r.today;
+  const aralik = `${fmtDate(days[0], { day: 'numeric', month: 'short' })} – ${fmtDate(days[6], { day: 'numeric', month: 'short' })}`;
+  return (
+    <div className="page">
+      <Header title="Okuma girişi" sub="Uygulamasız kardeşler" onBack={() => (dirty && !confirm('Kaydedilmemiş değişiklikler var; çıkılsın mı?') ? null : go('/y/talebeler'))}
+        right={<button className="btn sm" onClick={() => setEkle(true)}><LuUserRoundPlus size={15} /> Ekle</button>} />
+      <div className="og-hafta">
+        <button className="icon-btn" aria-label="Önceki hafta" onClick={() => hafta(-1)}><LuChevronLeft size={18} /></button>
+        <b>{aralik}</b>
+        <button className="icon-btn" aria-label="Sonraki hafta" disabled={ileri} onClick={() => hafta(1)}><LuChevronRight size={18} /></button>
+      </div>
+      {(r.groups || []).length > 1 && (r.kisiler || []).length > 0 && (
+        <div className="chips scroll">
+          <button className={'chip' + (!grp ? ' on' : '')} onClick={() => setGrp('')}>Tümü</button>
+          {r.groups.filter((g: any) => (r.kisiler || []).some((k: any) => k.group_id === g.id)).map((g: any) => <button key={g.id} className={'chip' + (grp === g.id ? ' on' : '')} onClick={() => setGrp(g.id)}>{g.name}</button>)}
+        </div>
+      )}
+      {(r.kisiler || []).length === 0 ? (
+        <Empty title="Uygulamasız kardeş yok" text="Uygulamayı kullanmayan kardeşi ekle; okumasını burada haftalık girersin, vazife ve cüz de verebilirsin."
+          action={<button className="btn" onClick={() => setEkle(true)}><LuUserRoundPlus size={15} /> Kardeş ekle</button>} />
+      ) : (
+        <div className="list">
+          {kisiler.map((k: any) => {
+            const top = days.reduce((a, d) => a + (parseInt(deger(k, d) || '0', 10) || 0), 0);
+            return (
+              <section key={k.id} className="card og-kisi">
+                <div className="row-between">
+                  <button className="link-row" onClick={() => go(`/y/talebe/${k.id}`)}><b>{k.ad}</b><span className="muted small">{[k.grup, k.takip === false ? 'okuma takibi yok' : `hedef ${k.hedef}/gün`].filter(Boolean).join(' · ')}</span></button>
+                  <span className="og-top"><b>{fmtNum(top)}</b><small className="muted">sayfa</small></span>
+                </div>
+                <div className="og-gunler">
+                  {days.map((d) => {
+                    const gelecek = d > r.today, key = k.id + '|' + d, v = deger(k, d), hedefte = !!v && k.hedef && parseInt(v, 10) >= k.hedef;
+                    return (
+                      <label key={d} className={'og-gun' + (d === r.today ? ' bugun' : '') + (key in ed ? ' degisti' : '') + (hedefte ? ' tam' : '')}>
+                        <span>{GUN_KISA[new Date(d + 'T12:00:00Z').getUTCDay()]} {Number(d.slice(8))}</span>
+                        <input inputMode="numeric" pattern="[0-9]*" aria-label={`${k.ad} ${fmtDate(d, { day: 'numeric', month: 'long' })}`} placeholder={gelecek ? '' : '–'}
+                          disabled={gelecek} value={v} onChange={(e) => yaz(k, d, e.target.value)} />
+                      </label>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+      {(r.kisiler || []).length > 0 && <p className="note">Girdiğin sayfalar kardeşin okuma raporuna ve Nur Bahçesi'ne kendi okuması gibi yazılır. Boş gün okunmadı sayılır; yanlış girdiyi silip kaydetmen yeter.</p>}
+      {dirty && <div className="og-kaydet"><button className="btn btn-lg" disabled={busy} onClick={kaydet}>{busy ? 'Kaydediliyor…' : `Kaydet · ${Object.keys(ed).length} gün`}</button></div>}
+      <Sheet open={ekle} onClose={() => setEkle(false)} title="Uygulamasız kardeş ekle">
+        {ekle && <UygulamasizForm groups={kapsam} done={() => { setEkle(false); setN((x) => x + 1); refresh(); }} />}
+      </Sheet>
     </div>
   );
 }

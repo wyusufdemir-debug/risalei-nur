@@ -24,7 +24,7 @@ const oneri_ = () => import('./pages-oneri');
 const Oneri = later(oneri_, 'Oneri'), OneriYonetim = later(oneri_, 'OneriYonetim');
 const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending'), Tamamla = later(auth_, 'Tamamla');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
-const OkumaTakibi = later(admin, 'OkumaTakibi'), EtkinlikSorumlulari = later(admin, 'EtkinlikSorumlulari'), Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
+const OkumaTakibi = later(admin, 'OkumaTakibi'), OkumaGirisi = later(admin, 'OkumaGirisi'), EtkinlikSorumlulari = later(admin, 'EtkinlikSorumlulari'), Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
 const Vazifeler = later(vazife, 'Vazifeler'), Cizelge = later(vazife, 'Cizelge'), VazifeTanim = later(vazife, 'VazifeTanim'), EvDersi = later(ev, 'EvDersi'), EvSira = later(ev, 'EvSira');
 const Program = later(program, 'Program'), DersSayfasi = later(program, 'DersSayfasi'), ProgramYonetim = later(program, 'ProgramYonetim');
 const Hatim = later(hatim, 'Hatim'), HatimHome = later(hatim, 'HatimHome'), HatimTakip = later(hatim, 'HatimTakip'), HatimAc = later(hatim, 'HatimAc');
@@ -139,6 +139,7 @@ function Shell({ mem, uid, reloadMem }: { mem: any; uid: string; reloadMem: () =
   else if (route === '/y/oneriler' && isBaskan) page = <OneriYonetim />;
   else if (route === '/y/etkinlik-sorumlulari' && isBaskan) page = <EtkinlikSorumlulari />;
   else if (route === '/y/okuma-takibi' && isBaskan) page = <OkumaTakibi />;
+  else if (route === '/y/okuma-girisi') page = <OkumaGirisi />;
   else if (route === '/vazife') page = <Vazifeler />;
   else if (route === '/vazife/cizelge') page = <Cizelge />;
   else if (route === '/program') page = <Program />;

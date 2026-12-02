@@ -56,3 +56,11 @@
 --          badge 'vakit' (telefonda cami simgesi; diğerleri yıldız, public/badge-*.png). push fonksiyonu silent/badge geçirir. vakit_bildirim_save 'durum'u kabul eder.
 -- asama25b_vakit_durum_sade.sql (2 Aralık gece uygulandı): grup yöneticisi "çok karmaşık" dedi; durum bildirimi tek satır "Yatsı 19:05 · 23 dk kaldı".
 --          vakit_push 15 dakikada bir, vakte bir saat kala 5 dakikada bir ve vakit girince gönderir (ttl 15 dk); yükte durum {ad,saat,at}, SW kalan süreyi gösterirken hesaplar.
+-- asama26_uygulamasiz.sql (3 Aralık gece uygulandı): uygulamasız kardeş. profiles.hesapsiz (giriş hesabı yok), profiles.ekleyen,
+--          reading_logs.girdi (okumayı kim girdi). profiles.id → auth.users bağı kaldırıldı; yerine auth.users AFTER DELETE tetikleyicisi
+--          on_auth_user_deleted → auth_kullanici_silindi() profili siler. inbox BEFORE INSERT inbox_hesapsiz: uygulamasıza satır yazılmaz.
+--          RPC: hesapsiz_idler, hesapsiz_yetki(grup), uygulamasiz_ekle/duzenle/sil, okuma_girisi(hafta başı) + okuma_girisi_kaydet([{u,d,s}])
+--          (grup yöneticisi herkese, rehber kendi grubuna; gün toplamı s olur, ileri gün ve 92 günden eskisi yok), vazife_yerine(slot, kabul|tamam|atandi),
+--          hatim_yerine(hatim, n), uygulamasiz_esle(istek, uygulamasız, veli) = decide_join + bütün profiles FK'lerini yeni hesaba taşır (çakışan satır silinir).
+--          Yamalar: profil_duzelt (uygulamasızın telefonu silinebilir), member_detail/uye_listesi 'hesapsiz', uye_yetki_ver (görev verilmez),
+--          ozel_izin (özel mesaj yok), sohbet_alicilar (tik alıcısı değil), pending_requests 'esles' (aynı telefon ya da ad).

@@ -1448,3 +1448,24 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .day-duty .add-slot { justify-self: start; margin: 2px 0 4px; }
 .day-duty .slot-r { display: block; line-height: 1.5; }
 .day-duty .slot-r svg { vertical-align: -2px; margin-right: 2px; }
+
+/* ---------- Uygulamasız kardeş (asama26) ---------- */
+.hs-pill { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .6875rem; font-weight: 600; vertical-align: 2px; background: var(--line2); color: var(--muted); border: 1px solid var(--line); }
+.hs-esles { background: var(--green-l); border-radius: 14px; padding: 12px; line-height: 1.45; }
+.og-hafta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.og-hafta b { font-family: var(--serif); font-size: 1.0625rem; }
+.og-kisi { display: flex; flex-direction: column; gap: 10px; }
+.og-top { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.og-top b { font-family: var(--serif); font-size: 1.25rem; }
+.og-gunler { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.og-gun { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.og-gun span { font-size: .6875rem; color: var(--muted); white-space: nowrap; }
+.og-gun input { width: 100%; min-width: 0; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); text-align: center; font-size: 1rem; font-weight: 600; padding: 0; font-variant-numeric: tabular-nums; }
+.og-gun input:disabled { opacity: .45; }
+.og-gun input::placeholder { color: var(--muted); font-weight: 400; }
+.og-gun.bugun span { color: var(--text); font-weight: 700; }
+.og-gun.bugun input { border-color: var(--gold); }
+.og-gun.tam input { color: var(--green); }
+.og-gun.degisti input { background: var(--gold-l); border-color: var(--gold); }
+.og-kaydet { position: sticky; bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom)); z-index: 15; }
+.hs-wa { display: inline-flex; align-items: center; gap: 4px; }

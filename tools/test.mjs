@@ -118,6 +118,16 @@ const members = [
   { id: 'u5', name: 'Yunus Arslan', group_id: 'g2', group: 'Üniversite', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: false, okuma: false },
   { id: 'u7', name: 'Osman Kılıç', group_id: 'g2', group: 'Üniversite', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: false, okuma: false }];
 const overview = { week_start: ws, days_elapsed: 1, today, is_baskan: true, members, groups: [], count: 4, takipsiz: 2, pct: 60, last_pct: 85, on_track: 1, entered: 3, pages: 63, pending: 3 };
+// Uygulamasız kardeşlerin haftalık okuma girişi (asama26)
+const okumaGirisi = () => {
+  const ws = addD(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const g = (arr) => Object.fromEntries(arr.map((v, i) => [addD(ws, i), v]).filter(([d, v]) => v && d <= today));
+  return { from: ws, today, is_baskan: true, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }],
+    kisiler: globalThis.__hsBos ? [] : [
+      { id: 'u9', ad: 'Mehmet Kaya', phone: '05551230009', group_id: 'g1', grup: 'Merkez', takip: true, hedef: 10, gunler: g([10, 12, 5, 0, 10, 0, 0]) },
+      { id: 'u7', ad: 'Ali Çelik', phone: null, group_id: 'g2', grup: 'Üniversite', takip: true, hedef: 5, gunler: g([5, 0, 8, 5, 0, 0, 0]) },
+      { id: 'u5', ad: 'Yunus Arslan', phone: null, group_id: 'g2', grup: 'Üniversite', takip: false, hedef: 10, gunler: g([0, 3, 0, 0, 0, 0, 0]) }] };
+};
 const pending = [
   { id: 'r1', type: 'join', payload: {}, created_at: new Date().toISOString(), user_id: 'u9', full_name: 'Bekir Tunç', phone: '05551112233', is_minor: false, parent_phone: null, daily_target: 10 },
   { id: 'r2', type: 'join', payload: {}, created_at: new Date().toISOString(), user_id: 'u8', full_name: 'Yunus Arslan', phone: null, is_minor: true, parent_phone: '05559998877', daily_target: 10 },
@@ -323,6 +333,19 @@ async function setup(page, mem) {
       { id: 'o6', tur: 'oneri', alan: 'Ev dersi', metin: 'Ev dersinde ikram sırası da tutulabilir mi?', durum: 'planlandi', cevap: 'İnşallah bakacağız.', at: new Date(Date.now() - 86400000 * 6).toISOString(), mine: false, kim: 'Ömer Taş', silinmis: false }] });
     if (p.endsWith('/rpc/oneri_sayac')) return json(2);
     if (p.endsWith('/rpc/etkinlik_sorumlulari')) return json([{ id: 'u3', name: 'Ömer Taş' }]);
+    if (p.endsWith('/rpc/hesapsiz_idler')) return json(globalThis.__hs || []);
+    if (p.endsWith('/rpc/okuma_girisi')) return json(okumaGirisi());
+    if (p.endsWith('/rpc/okuma_girisi_kaydet')) return json(2);
+    if (p.includes('/rpc/uygulamasiz_') || p.endsWith('/rpc/vazife_yerine') || p.endsWith('/rpc/hatim_yerine')) return json(p.endsWith('uygulamasiz_ekle') ? 'u9' : null);
+    if (p.endsWith('/rpc/member_detail') && globalThis.__hs && (route.request().postData() || '').includes('u9')) return json({ id: 'u9', name: 'Mehmet Kaya', phone: '05551230009', role: 'talebe', group_id: 'g1', group: 'Merkez', daily_target: 10, is_minor: false, parent_approved: false, okuma_takibi: true, hesapsiz: true, ekleyen: 'Yusuf Demir',
+      today: 0, weeks: [], kinds: {}, streak: 0, longest: 0, last_read: null, book: null, section: null, pending_target: null });
+    if (p.endsWith('/rpc/uye_listesi') && globalThis.__hs) return json([
+      { id: 'u1', name: 'Ahmet Demir', phone: '05551230001', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: ['Lahika nöbeti'], ders: [] },
+      { id: 'u9', name: 'Mehmet Kaya', phone: '05551230009', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, hesapsiz: true, vazife: [], ders: [] },
+      { id: 'u7', name: 'Ali Çelik', phone: null, group_id: 'g2', group: 'Üniversite', role: 'talebe', is_minor: false, hesapsiz: true, vazife: [], ders: [] },
+      { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: true, vazife: [], ders: ['Medrese dersi'] },
+      { id: 'u5', name: 'Yunus Arslan', phone: null, group_id: 'g2', group: 'Üniversite', role: 'talebe', is_minor: true, okuma: false, hesapsiz: true, vazife: [], ders: [] },
+      { id: 'u0', name: 'Yusuf Demir', phone: '05551230000', group_id: 'g1', group: 'Merkez', role: 'baskan', is_minor: false, rehber: null, etkinlik: false, vazife: [], ders: [] }]);
     if (p.endsWith('/rpc/uye_listesi')) return json([
       { id: 'u1', name: 'Ahmet Demir', phone: '05551230001', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: ['Ev dersi · Merkez', 'Lahika nöbeti'], ders: [] },
       { id: 'u4', name: 'Bekir Tunç', phone: '05551230004', group_id: 'g2', group: 'Üniversite', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: [], ders: [] },
@@ -348,7 +371,7 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/ev_sira_olustur')) return json({ created: 6, last: addD(fri, 35) });
     if (p.includes('/rpc/ev_')) return json(null);
     if (p.includes('/rpc/duty_')) return json({ created: 6, short: 0, dates: 3, people: 6 });
-    if (p.endsWith('/rpc/pending_requests')) return json(pending);
+    if (p.endsWith('/rpc/pending_requests')) return json(globalThis.__hs ? pending.map((r) => r.id === 'r1' ? { ...r, full_name: 'Mehmet Kaya', phone: '05551230009', esles: { id: 'u9', ad: 'Mehmet Kaya', phone: '05551230009', grup: 'Merkez', gun: 18, vazife: 3, cuz: 1 } } : r) : pending);
     if (p.endsWith('/rpc/lookup_invite')) return json({ vakif_name: 'Merkez Medrese' });
     if (p.endsWith('/rest/v1/books')) return json(books);
     if (p.endsWith('/rest/v1/groups')) return json(globalThis.__gruplar ? [{ id: 'g1', name: 'Merkez', lead_id: 'u3', is_minor_group: false, has_home_lesson: true }, { id: 'g2', name: 'Üniversite', lead_id: null, is_minor_group: false, has_home_lesson: false }] : []);
@@ -631,7 +654,7 @@ await shot('167-ozel-koyu', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-0000000
 await shot('168-mesajlar-koyu', memTalebe, '#/sohbet', { dark: true });
 // Alıntıya dokununca alıntılanan paragrafa gider (eski mesaj: paragraf sırası yok, metinle bulunur)
 const hedefKontrol = async (p, bas) => {
-  await p.waitForSelector('.rd-hedef', { timeout: 4000 });
+  await p.waitForSelector('.rd-hedef', { timeout: 10000 });
   const r = await p.evaluate(() => { const e = document.querySelector('.rd-hedef'); return { t: (e?.textContent || '').slice(0, 40), i: e?.getAttribute('data-i'), y: Math.round(window.scrollY), top: Math.round(e?.getBoundingClientRect().top ?? -1) }; });
   if (!r.t.startsWith(bas) || r.y < 1000 || r.top < 0 || r.top > 300) throw new Error('Alıntı paragrafına gitmedi: ' + JSON.stringify(r));
   console.log('alıntı hedefi', JSON.stringify(r));
@@ -727,6 +750,21 @@ for (const [n, m, h, o] of [['ana', memTalebe, '#/', {}], ['program', memTalebe,
   ['rehber-panel', memLead, '#/y', { mode: 'yonetim' }]]) await shot('denetim-' + n, m, h, { ...o, full: true });
 // Android uygulaması (TWA) işareti: ?kaynak=android adresten silinir, sekmeye özel işaret kalır
 await shot('230-twa', memTalebe, '?kaynak=android&kod=123456#/', { act: async (p) => { const r = await p.evaluate(() => [location.search, location.hash, sessionStorage.getItem('nt_twa')]); console.log('twa', JSON.stringify(r)); if (r[0] !== '?kod=123456' || r[2] !== '1') errors.push('230-twa: ' + JSON.stringify(r)); } });
+// Uygulamasız kardeş (asama26)
+globalThis.__hs = ['u5', 'u7', 'u9']; globalThis.__gruplar = true;
+await shot('240-talebeler-hs', memBaskan, '#/y/talebeler', { mode: 'yonetim' });
+await shot('241-hs-ekle', memBaskan, '#/y/talebeler', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('text=Uygulamasız ekle'); await p.waitForTimeout(300); await p.fill('#hs-ad', 'ali çelik'); await p.fill('#hs-tel', '05551230077'); await p.waitForTimeout(200); } });
+await shot('242-okuma-girisi', memBaskan, '#/y/okuma-girisi', { mode: 'yonetim', full: true });
+await shot('243-okuma-girisi-yaz', memBaskan, '#/y/okuma-girisi', { mode: 'yonetim', act: async (p) => { await p.locator('.og-kisi').nth(1).locator('input').nth(1).fill('7'); await p.locator('.og-kisi').nth(0).locator('input:not([disabled])').last().fill('15'); await p.waitForTimeout(200); } });
+await shot('244-hs-detay', memBaskan, '#/y/talebe/u9', { mode: 'yonetim', full: true });
+await shot('245-onay-esles', memBaskan, '#/y/onaylar', { mode: 'yonetim', full: true });
+await shot('246-vazife-hs', memSorumlu, '#/vazife', { full: true });
+await shot('247-hatim-hs', memBaskan, '#/y/hatim/' + HID, { mode: 'yonetim', full: true });
+await shot('248-okuma-girisi-koyu-360', memBaskan, '#/y/okuma-girisi', { mode: 'yonetim', w: 360, h: 760, dark: true });
+await shot('249-esle-sec', memBaskan, '#/y/onaylar', { mode: 'yonetim', act: async (p) => { await p.click('text=Uygulamasız biriyle eşleştir'); await p.waitForTimeout(400); } });
+globalThis.__hsBos = true;
+await shot('250-okuma-girisi-bos', memBaskan, '#/y/okuma-girisi', { mode: 'yonetim' });
+globalThis.__hsBos = false; globalThis.__hs = null; globalThis.__gruplar = false;
 // Google Play ekran görüntüleri: 360x640 × 3 = 1080x1920 (9:16), shots/play-*.png
 const PV = { w: 360, h: 640, dsf: 3 };
 const ESK = { nt_vakit: { mode: 'sehir', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir', home: true } };

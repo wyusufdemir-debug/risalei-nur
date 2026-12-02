@@ -6,13 +6,21 @@ import { db, fmtDate, waLink, shareText } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
 import { ProgramForm } from './pages-ev';
-import { addDays, isoDow, diffDays, longDate, whenText } from './core';
+import { addDays, isoDow, diffDays, longDate, whenText, useHesapsiz } from './core';
 export { addDays, longDate, whenText };
 import { LuHouse, LuClock, LuUsers, LuMapPin, LuCircleCheck, LuHeart, LuChevronDown, LuChevronUp, LuTableProperties, LuTriangleAlert, LuShare2, LuGraduationCap, LuEye } from 'react-icons/lu';
 
 const WEEK: [number, string][] = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6, 'Cmt'], [7, 'Paz']];
 const ST: Record<string, string> = { atandi: 'Yeni', kabul: 'Kabul edildi', degisim: 'Değişim istendi', tamam: 'Yapıldı' };
 const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
+// Uygulamasız kardeşe vazife verilince: bildirim gitmez, WhatsApp'la haber verme önerisi
+const hsToast = (members: any[], user: string, vazife: string, date: string) => {
+  const m = (members || []).find((x: any) => x.id === user);
+  const ad = m?.name || 'Kardeş';
+  return m?.phone
+    ? { text: `Vazife verildi. ${ad} uygulamayı kullanmıyor; WhatsApp'la haber ver.`, ms: 8000, action: { label: 'WhatsApp', run: () => { window.open(waLink(m.phone, remindText(ad, vazife, date)), '_blank'); } } }
+    : { text: `Vazife verildi. ${ad} uygulamayı kullanmıyor ve telefonu kayıtlı değil; kendisine sen haber ver.`, ms: 7000 };
+};
 const remindText = (name: string, duty: string, date: string) =>
   `Selamün aleyküm ${first(name)} kardeşim. ${longDate(date)} günü ${duty} vazifen var. Allah kolaylık versin, hizmetin kabul olsun.`;
 
@@ -238,6 +246,10 @@ function SwapReq({ w, onPick, done }: { w: any; onPick: () => void; done: () => 
 function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slots: any[]; o: any; dutyById: Record<string, any>; onAdd: (duty: string) => void; done: () => void }) {
   const toast = useToast();
   const phones: Record<string, string> = useMemo(() => Object.fromEntries((o.members || []).filter((m: any) => m.phone).map((m: any) => [m.id, m.phone])), [o.members]);
+  const hs = useHesapsiz();
+  const yerine = async (s: any, durum: 'kabul' | 'tamam') => {
+    try { await db.vazifeYerine(s.id, durum); toast({ text: durum === 'tamam' ? `${s.name} için yapıldı işaretlendi.` : `${s.name} için kabul işaretlendi.` }); done(); } catch (e: any) { toast({ text: e.message }); }
+  };
   const ids = o.duties.map((d: any) => d.id).filter((id: string) => slots.some((s) => s.duty_id === id));
   const remove = async (s: any) => {
     if (!confirm(`${s.name} bu vazifeden çıkarılsın mı? Kendisine bildirim gider.`)) return;
@@ -262,12 +274,15 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
                     </span>
                   </button>
                 ) : (
-                <span className="slot-n">{s.name}{s.mine ? ' (sen)' : ''}
+                <span className="slot-n">{s.name}{s.mine ? ' (sen)' : ''}{hs.has(s.user_id) && <span className="slot-r">uygulamasız{phones[s.user_id] ? '' : ' · telefonu yok'}</span>}
                   {d.ask_reading && <span className={'slot-r' + (s.read ? '' : ' none')}>{s.read ? <><LuBookOpen size={13} /> {s.read}</> : 'bölüm henüz bildirilmedi'}</span>}
                 </span>
                 )}
                 <span className="muted small">{s.status === 'kabul' ? 'kabul' : s.status === 'degisim' ? (d.group_id ? 'mazeret' : 'değişim') : s.status === 'tamam' ? 'yapıldı' : ''}</span>
-                {d.i_manage && s.status === 'tamam' && !s.mine && (s.thanked ? <span className="icon-btn sm thanked" aria-label="Teşekkür edildi"><LuHeart size={15} /></span>
+                {d.i_manage && hs.has(s.user_id) && s.status !== 'tamam' && (date <= o.today
+                  ? <button className="btn btn-ghost sm" onClick={() => yerine(s, 'tamam')}><LuCheck size={14} /> Yaptı</button>
+                  : s.status === 'atandi' ? <button className="btn btn-ghost sm" onClick={() => yerine(s, 'kabul')}><LuCheck size={14} /> Kabul etti</button> : null)}
+                {d.i_manage && s.status === 'tamam' && !s.mine && !hs.has(s.user_id) && (s.thanked ? <span className="icon-btn sm thanked" aria-label="Teşekkür edildi"><LuHeart size={15} /></span>
                   : <button className="icon-btn sm" aria-label={`${s.name} kardeşe teşekkür et`} onClick={async () => { try { await db.dutyThank(s.id); toast({ text: 'Teşekkürün iletildi.' }); done(); } catch (e: any) { toast({ text: e.message }); } }}><LuHeart size={15} /></button>)}
                 {d.i_manage && phones[s.user_id] && !s.mine && (
                   <a className="icon-btn sm" href={waLink(phones[s.user_id], remindText(s.name, d.name, date))} target="_blank" rel="noreferrer" aria-label={`${s.name} kardeşe WhatsApp ile hatırlat`}><LuMessageCircle size={15} /></a>
@@ -285,6 +300,7 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
 
 export function PersonPicker({ members, value, set, multi, disabled, note }: { members: any[]; value: string | string[]; set: (v: any) => void; multi?: boolean; disabled?: Set<string>; note?: string | ((id: string) => string) }) {
   const [q, setQ] = useState('');
+  const hs = useHesapsiz();
   const list = members.filter((m) => m.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
   const sel = new Set(multi ? (value as string[]) : [value as string]);
   const all = multi && members.length > 0 && members.every((m) => sel.has(m.id));
@@ -305,7 +321,7 @@ export function PersonPicker({ members, value, set, multi, disabled, note }: { m
               onClick={() => multi ? set(on ? (value as string[]).filter((x) => x !== m.id) : [...(value as string[]), m.id]) : set(on ? '' : m.id)}>
               <span className="pick-box">{on && <LuCheck size={14} />}</span>
               <span className="pick-n">{m.name}</span>
-              {dis ? <span className="muted small">{(typeof note === 'function' ? note(m.id) : note) || 'o gün var'}</span> : m.minor ? <span className="muted small">18 yaş altı</span> : null}
+              {dis ? <span className="muted small">{(typeof note === 'function' ? note(m.id) : note) || 'o gün var'}</span> : hs.has(m.id) ? <span className="muted small">uygulamasız</span> : m.minor ? <span className="muted small">18 yaş altı</span> : null}
             </button>
           );
         })}
@@ -328,9 +344,10 @@ function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; dat
   const [user, setUser] = useState('');
   const [busy, setBusy] = useState(false);
   const taken = new Set<string>(o.slots.filter((s: any) => s.duty_id === duty && s.date === date).map((s: any) => s.user_id));
+  const hs = useHesapsiz();
   const save = async () => {
     setBusy(true);
-    try { await db.dutyAssign(duty, date, user); toast({ text: 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
+    try { await db.dutyAssign(duty, date, user); toast(hs.has(user) ? hsToast(o.members, user, managed.find((d: any) => d.id === duty)?.name || 'Vazife', date) : { text: 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
   return (
@@ -401,6 +418,7 @@ function RotateSheet({ o, done }: { o: any; done: () => void }) {
 function SwapSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
   const { uid } = useApp();
   const toast = useToast();
+  const hs = useHesapsiz();
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -415,7 +433,7 @@ function SwapSheet({ o, s, done }: { o: any; s: any; done: () => void }) {
       <span className="muted">{s.duty} · {longDate(s.date)}</span>
       <span className="lbl">Yerine kim alabilir? (isteğe bağlı)</span>
       <span className="muted small">Önce kardeşinle konuşman iyi olur. Seçmezsen sorumlu birini bulur.</span>
-      <PersonPicker members={(o.members || []).filter((m: any) => m.id !== uid)} value={to} set={setTo} disabled={taken} />
+      <PersonPicker members={(o.members || []).filter((m: any) => m.id !== uid && !hs.has(m.id))} value={to} set={setTo} disabled={taken} />
       <label className="lbl" htmlFor="snote">Kısa not</label>
       <textarea id="snote" className="inp" rows={2} maxLength={200} placeholder="Örnek: O gün şehir dışındayım" value={note} onChange={(e) => setNote(e.target.value)} />
       <button className="btn btn-lg" disabled={busy} onClick={send}><LuArrowLeftRight size={16} /> Değişim iste</button>
@@ -556,6 +574,7 @@ export function VazifeTanim() {
 
 function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
   const toast = useToast();
+  const hs = useHesapsiz();
   const [name, setName] = useState<string>(v.name);
   const [note, setNote] = useState<string>(v.note);
   const [per, setPer] = useState<number>(v.per_day);
@@ -612,7 +631,7 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
       )}
       <span className="lbl">Sorumlu(lar)</span>
       <span className="muted small">Takvimi bu kişiler tanzim eder. Seçmezsen sen yönetirsin.</span>
-      <PersonPicker members={o.members || []} value={mgr} set={setMgr} multi />
+      <PersonPicker members={(o.members || []).filter((m: any) => !hs.has(m.id))} value={mgr} set={setMgr} multi />
       <button className="btn btn-lg" disabled={!name.trim() || busy} onClick={save}>Kaydet</button>
       {v.id && <button className="btn btn-ghost" onClick={remove}><LuTrash2 size={15} /> Vazifeyi kaldır</button>}
     </div>
@@ -684,6 +703,7 @@ function CzGun({ ev, c, onTap }: { ev: any; c: any; onTap: (duty: any, slot: any
   const [y, m, d] = ev.date.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   const past = ev.date < c.today;
+  const hs = useHesapsiz();
   return (
     <section className={'card cz-gun' + (ev.kind === 'ev' ? ' ev' : '') + (past ? ' past' : '')}>
       <div className="cz-tarih" aria-hidden="true"><b>{d}</b><span>{dt.toLocaleDateString('tr-TR', { month: 'short' })}</span></div>
@@ -703,7 +723,7 @@ function CzGun({ ev, c, onTap }: { ev: any; c: any; onTap: (duty: any, slot: any
               <span className="cz-kisi">
                 {ss.map((s: any) => (
                   <button key={s.id} className={'cz-ad' + (s.mine ? ' mine' : '') + (s.cakisma ? ' uyari' : '')} disabled={!can} onClick={() => onTap(du, s)}>
-                    <span>{s.name}{s.mine ? ' (sen)' : ''}</span>
+                    <span>{s.name}{s.mine ? ' (sen)' : ''}{hs.has(s.user_id) && <span className="hs-pill">uygulamasız</span>}</span>
                     {s.cakisma && <small><LuTriangleAlert size={12} /> Aynı gün: {s.cakisma}</small>}
                   </button>
                 ))}
@@ -729,6 +749,7 @@ function CizelgeOlustur({ c, done }: { c: any; done: () => void }) {
   const [users, setUsers] = useState<string[]>(() => (c.members || []).map((m: any) => m.id));
   const [plan, setPlan] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const hs = useHesapsiz();
   useEffect(() => { setPlan(null); }, [duty, from, to, users.join()]);
   const span = from && to ? diffDays(from, to) : -1;
   const err = span < 0 ? 'Bitiş tarihi başlangıçtan önce olamaz.' : span > 92 ? 'Tek seferde en fazla 3 aylık çizelge yapılabilir.' : from < c.today ? 'Başlangıç bugün ya da sonrası olmalı.' : d?.lesson && !users.length ? `${d.lesson} için en az bir kardeş seç.` : '';
@@ -737,7 +758,7 @@ function CizelgeOlustur({ c, done }: { c: any; done: () => void }) {
     try {
       const r = await db.cizelgeOlustur(duty, from, to, users, dry);
       if (dry) setPlan(r);
-      else { toast({ text: r.created ? `${r.created} vazife dağıtıldı; kardeşlere bildirim gitti.${r.short ? ` ${r.short} yer boş kaldı.` : ''}` : 'Boş yer yoktu; yeni vazife eklenmedi.', ms: 5000 }); done(); }
+      else { toast({ text: r.created ? `${r.created} vazife dağıtıldı; kardeşlere bildirim gitti.${r.short ? ` ${r.short} yer boş kaldı.` : ''}${users.some((u) => hs.has(u)) || (d?.ev.length && hs.size) ? ' Uygulamasız kardeşlere Paylaş ile WhatsApp’tan gönder.' : ''}` : 'Boş yer yoktu; yeni vazife eklenmedi.', ms: 6000 }); done(); }
     } catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
   return (
@@ -787,9 +808,10 @@ function CzAta({ c, ev, duty, slot, done }: { c: any; ev: any; duty: any; slot: 
     for (const s of e.slots) if (s.id !== slot?.id) mesgul.set(s.user_id, `o gün ${c.duties.find((x: any) => x.id === s.duty_id)?.name || 'vazifeli'}`);
   }
   const dis = new Set([...mesgul.keys()].filter((id) => id !== slot?.user_id));
+  const hs = useHesapsiz();
   const save = async () => {
     setBusy(true);
-    try { await db.vazifeAta(duty.id, ev.date, ev.kind === 'ev' ? ev.ref : null, user, slot?.id || null); toast({ text: slot ? 'Değiştirildi; ikisine de bildirim gitti.' : 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
+    try { await db.vazifeAta(duty.id, ev.date, ev.kind === 'ev' ? ev.ref : null, user, slot?.id || null); toast(hs.has(user) ? hsToast(c.members, user, duty.name, ev.date) : { text: slot ? 'Değiştirildi; ikisine de bildirim gitti.' : 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
   const cikar = async () => {

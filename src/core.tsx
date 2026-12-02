@@ -281,3 +281,18 @@ export async function durumYenile(kapat = false) {
     await reg.showNotification(m.title, { body: '', tag: 'vakit-durum', silent: true, badge: 'badge-vakit-96.png', lang: 'tr', data: { link: '/vakit' } } as any);
   } catch { /* bildirim gösterilemedi; sunucudaki yenileme sürer */ }
 }
+
+// ---------- Uygulamasız kardeşler (asama26) ----------
+// Uygulamayı kullanmayan kardeşlerin kimlikleri: listelerde "uygulamasız" diye ayırmak, bildirim yerine
+// WhatsApp önermek, sohbet/değişim gibi uygulama gerektiren seçimlerden çıkarmak için. Modül önbelleği; bump ile yenilenir.
+let hsOnbellek: Set<string> = new Set();
+export function useHesapsiz(): Set<string> {
+  const { bump } = useApp();
+  const [ids, setIds] = useState<Set<string>>(hsOnbellek);
+  useEffect(() => {
+    let off = false;
+    db.hesapsizIdler().then((l) => { hsOnbellek = new Set<string>(Array.isArray(l) ? l : []); if (!off) setIds(hsOnbellek); }).catch(() => {});
+    return () => { off = true; };
+  }, [bump]);
+  return ids;
+}

@@ -4,7 +4,7 @@ import { LuBookOpen, LuCheck, LuX, LuArrowLeftRight, LuPlus, LuBellRing, LuUserP
 import { db, fmtDate } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Ring, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
-import { CUZ, useHatims, activeCuz } from './core';
+import { CUZ, useHatims, activeCuz, useHesapsiz } from './core';
 export { CUZ, useHatims, activeCuz };
 
 const dayLeft = (n: number) => (n > 1 ? `${n} gün var` : n === 1 ? 'yarın son gün' : n === 0 ? 'bugün son gün' : 'süresi geçti');
@@ -196,6 +196,7 @@ export function HatimTakip({ id }: { id: string }) {
   const [f, setF] = useState<'all' | 'behind' | 'free' | 'done'>('all');
   const [assign, setAssign] = useState<any>(null);
   const [who, setWho] = useState('');
+  const hs = useHesapsiz();
   const h = q.data;
   if (q.loading && !h) return <Loading />;
   if (!h) return <div className="page"><Header title="Hatim takibi" onBack={() => back('/y/program')} /><Empty title="Hatim bulunamadı" /></div>;
@@ -221,12 +222,13 @@ export function HatimTakip({ id }: { id: string }) {
             <div key={c.n} className="hrow">
               <b className={'cuz-n' + (c.done ? ' done' : c.free ? ' free' : c.behind ? ' risk' : '')}>{c.n}</b>
               <span className="row-t">
-                <b>{c.free ? 'Boş cüz' : c.name}</b>
+                <b>{c.free ? 'Boş cüz' : c.name}{!c.free && hs.has(c.user_id) && <span className="hs-pill">uygulamasız</span>}</b>
                 {c.done ? <span className="muted small">Tamamlandı · {fmtDate(c.done_at, { day: 'numeric', month: 'long' })}</span>
                   : c.free ? <span className="muted small">{c.pages ? `${c.pages}/${CUZ} sayfası okunmuş · kimse almadı` : 'Kimse almadı'}</span>
                   : <><Progress pct={(c.pages / CUZ) * 100} tone={c.behind ? 'var(--gold)' : undefined} /><span className="muted small">%{Math.round((c.pages / CUZ) * 100)}{c.behind ? ' · geride' : ''}</span></>}
               </span>
               {c.swap ? <span className="tag blue">Takasta</span>
+                : open && !c.done && !c.free && hs.has(c.user_id) ? <button className="btn btn-ghost sm" onClick={() => confirm(`${c.name}, ${c.n}. cüzü bitirdi mi?`) && run(() => db.hatimYerine(h.id, c.n), 'Cüz tamamlandı olarak işaretlendi.')}><LuCheck size={14} /> Okudu</button>
                 : open && !c.done && !c.free ? <button className="btn btn-ghost sm" onClick={() => run(() => db.hatimRemind(h.id, c.n), `${c.name} kardeşe hatırlatıldı.`)}><LuBellRing size={14} /> Hatırlat</button>
                 : open && c.free ? <button className="btn sm" onClick={() => { setAssign(c); setWho(''); }}><LuUserPlus size={14} /> Ata</button> : null}
             </div>
@@ -240,9 +242,9 @@ export function HatimTakip({ id }: { id: string }) {
           <div className="stack">
             <select className="inp" aria-label="Kardeş" value={who} onChange={(e) => setWho(e.target.value)}>
               <option value="">Kardeş seç</option>
-              {(h.members || []).map((m: any) => <option key={m.id} value={m.id}>{m.name}{m.count ? ` · ${m.count} cüzü var` : ''}</option>)}
+              {(h.members || []).map((m: any) => <option key={m.id} value={m.id}>{m.name}{hs.has(m.id) ? ' · uygulamasız' : ''}{m.count ? ` · ${m.count} cüzü var` : ''}</option>)}
             </select>
-            <button className="btn btn-lg" disabled={!who} onClick={() => run(() => db.hatimAssign(h.id, assign.n, who), 'Cüz verildi; kardeşe bildirildi.')}>Ata</button>
+            <button className="btn btn-lg" disabled={!who} onClick={() => run(() => db.hatimAssign(h.id, assign.n, who), hs.has(who) ? 'Cüz verildi. Uygulamayı kullanmadığı için kendisine sen haber ver; bitirince “Okudu” de.' : 'Cüz verildi; kardeşe bildirildi.')}>Ata</button>
           </div>
         )}
       </Sheet>
