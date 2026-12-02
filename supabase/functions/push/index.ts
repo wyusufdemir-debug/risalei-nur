@@ -69,12 +69,14 @@ Deno.serve(async (req) => {
   if (!subs.length) return Response.json({ ok: true, sent: 0 });
 
   const s = await appServer();
-  const tag = typeof body.tag === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.tag) ? body.tag : undefined;
+  // Bildirim etiketi (aynı sohbetin bildirimleri üst üste binsin). "sohbet-<uuid>" 43 harf; Web Push "Topic" başlığı en çok 32 harf.
+  const tag = typeof body.tag === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(body.tag) ? body.tag : undefined;
+  const topic = tag ? (tag.length <= 32 ? tag : tag.replace(/[^A-Za-z0-9]/g, "").slice(-32)) : undefined;
   const payload = JSON.stringify({ title: body.title || "Nur Takip", body: body.body || "", link: body.link || "/", tag });
   const ttl = Number.isFinite(body.ttl) ? Math.max(60, Math.min(86400, Math.round(body.ttl))) : 86400;
   const opts: any = { ttl };
   if (body.urgency === "high") opts.urgency = (webpush as any).Urgency?.High ?? "high";
-  if (tag) opts.topic = tag;
+  if (topic) opts.topic = topic;
   const gone: string[] = [];
   let sent = 0;
   await Promise.all(subs.map(async (x) => {

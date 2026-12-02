@@ -327,6 +327,7 @@ export const db = {
     rpc('sohbet_yaz', { p_sohbet: id, p_metin: metin, p_yanit: o.yanit || null, p_ek: o.ek || null, p_soru: !!o.soru, p_anilan: o.anilan && o.anilan.length ? o.anilan : null }),
   sohbetAc: (tur: string, ref: string | null = null, date: string | null = null) => rpc('sohbet_ac', { p_tur: tur, p_ref: ref, p_date: date }),
   sohbetOkudum: (id: string) => rpc('sohbet_okudum', { p_sohbet: id }),
+  mesajGorenler: (mesaj: string) => rpc('mesaj_gorenler', { p_mesaj: mesaj }),
   sohbetBildirim: (id: string, mod: string) => rpc('sohbet_bildirim', { p_sohbet: id, p_mod: mod }),
   sohbetTepki: (mesaj: string, emoji: string) => rpc('sohbet_tepki', { p_mesaj: mesaj, p_emoji: emoji }),
   mesajSil: (mesaj: string) => rpc('mesaj_sil', { p_mesaj: mesaj }),

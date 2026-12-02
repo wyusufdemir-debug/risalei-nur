@@ -1,6 +1,6 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-030a04f2ad';
-const ASSETS = ["./","index.html","assets/app-4SPWGBYP.js","assets/p-K2VUL6PA.js","assets/p-MWPNDSHN.js","assets/p-EK74ORHJ.js","assets/p-UUINCSQ5.js","assets/p-6B2CDJDL.js","assets/p-SARC6TES.js","assets/p-XMY25ING.js","assets/p-OZP2H7YF.js","assets/p-BACHCUPC.js","assets/p-EGZH4NDY.js","assets/p-T3L32636.js","assets/p-4IXIJ7YJ.js","assets/p-DP3TG3FO.js","assets/p-UC2HMNXI.js","assets/p-3VTD5HOF.js","assets/p-JARSLE3Z.js","assets/p-PPHPCHUB.js","assets/p-URMEZCST.js","assets/p-S4UWDIYK.js","assets/p-EMJM2AT7.js","assets/p-GO3NIC7T.js","assets/styles-00f6776041.css","manifest.webmanifest","icon-192.png","icon-512.png"];
+const CACHE = 'nur-takip-d17b46ed73';
+const ASSETS = ["./","index.html","assets/app-LUBOYCVK.js","assets/p-XRKAQGB4.js","assets/p-EZMTVOK3.js","assets/p-VXB3WCMD.js","assets/p-JIJMEYG5.js","assets/p-PXF2M2U5.js","assets/p-XTFSEAYT.js","assets/p-XJRZ2ALA.js","assets/p-SHTKO6WF.js","assets/p-QEP5XQA3.js","assets/p-AOFUQVQM.js","assets/p-IWHWZGIP.js","assets/p-K5EQ6JS7.js","assets/p-RVS4J64R.js","assets/p-CSZQBNVD.js","assets/p-DLHSROWK.js","assets/p-T6JF37BO.js","assets/p-PYDVJV23.js","assets/p-AGFUSIH2.js","assets/p-BFO2YX6P.js","assets/p-VMLS7ISB.js","assets/p-5XAQWBND.js","assets/styles-8478102611.css","manifest.webmanifest","icon-192.png","icon-512.png"];
 const KCACHE = 'nur-takip-kulliyat-4'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -34,13 +34,26 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Telefona bildirim
+const SB_URL = 'https://pgkoackeueinxkfyoikd.supabase.co', SB_KEY = 'sb_publishable__NEA-_tQG411pD-k30qeig_XekmTPlj';
+// Sohbet bildirimi telefona düştü: gönderen çift tik ("ulaştı") görsün (asama22 bildirim_ulasti; kimlik = abonelik adresi)
+function ulasti(link) {
+  const m = /^\/sohbet\/([0-9a-f-]{36})$/.exec(link || '');
+  if (!m) return Promise.resolve();
+  return self.registration.pushManager.getSubscription().then((s) => s && fetch(SB_URL + '/rest/v1/rpc/bildirim_ulasti', {
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_endpoint: s.endpoint, p_sohbet: m[1] }),
+  })).catch(() => {});
+}
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Nur Takip', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'tr', data: { link: d.link || '/' },
-    ...(d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Nur Takip', {
+      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'tr', data: { link: d.link || '/' },
+      ...(d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
+    }),
+    ulasti(d.link),
+  ]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

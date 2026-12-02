@@ -34,13 +34,26 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Telefona bildirim
+const SB_URL = '__SB_URL__', SB_KEY = '__SB_KEY__';
+// Sohbet bildirimi telefona düştü: gönderen çift tik ("ulaştı") görsün (asama22 bildirim_ulasti; kimlik = abonelik adresi)
+function ulasti(link) {
+  const m = /^\/sohbet\/([0-9a-f-]{36})$/.exec(link || '');
+  if (!m) return Promise.resolve();
+  return self.registration.pushManager.getSubscription().then((s) => s && fetch(SB_URL + '/rest/v1/rpc/bildirim_ulasti', {
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_endpoint: s.endpoint, p_sohbet: m[1] }),
+  })).catch(() => {});
+}
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Nur Takip', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'tr', data: { link: d.link || '/' },
-    ...(d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Nur Takip', {
+      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'tr', data: { link: d.link || '/' },
+      ...(d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
+    }),
+    ulasti(d.link),
+  ]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

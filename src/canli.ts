@@ -1,10 +1,11 @@
 // Canlı bağlantı: Supabase Realtime (Phoenix JSON protokolü, vsn 1.0.0), supabase-js olmadan.
-// Yalnızca "mesaj" tablosundaki değişiklikleri dinler; satırı veritabanındaki okuma kuralı (sohbet_gorur) süzer.
+// "mesaj" tablosunu (yeni mesaj, tepki, silme) ve "sohbet_durt"u (biri okudu / bildirim düştü → tikler) dinler;
+// satırı veritabanındaki okuma kuralı (sohbet_gorur) süzer.
 // Gelen olay bir "dürtme"dir: ekran ilgili RPC'yi yeniden çağırır. Bağlantı kurulamazsa ekranlar zaten aralıklı yeniler.
 import { SB_URL, SB_KEY, freshToken } from './lib';
 
 type Cb = (row: any, type: string) => void;
-type Sub = { filter: string | null; cbs: Set<Cb>; ref: string | null };
+type Sub = { filter: string | null; table: string; cbs: Set<Cb>; ref: string | null };
 
 let ws: WebSocket | null = null;
 let seq = 0;
@@ -26,7 +27,7 @@ async function join(topic: string) {
     topic: 'realtime:' + topic, event: 'phx_join', ref, join_ref: ref,
     payload: {
       config: { broadcast: { ack: false, self: false }, presence: { key: '' }, private: false,
-        postgres_changes: [{ event: '*', schema: 'public', table: 'mesaj', ...(s.filter ? { filter: s.filter } : {}) }] },
+        postgres_changes: [{ event: '*', schema: 'public', table: s.table, ...(s.filter ? { filter: s.filter } : {}) }] },
       ...(token ? { access_token: token } : {}),
     },
   });
@@ -63,10 +64,10 @@ function connect() {
   ws.onerror = () => { try { ws?.close(); } catch {} };
 }
 
-/** topic: bu dinleyicinin adı; filter: örn. "sohbet_id=eq.<uuid>" ya da null (görülebilen bütün mesajlar). Dönen işlev aboneliği bırakır. */
-export function canli(topic: string, filter: string | null, cb: Cb): () => void {
+/** topic: bu dinleyicinin adı; filter: örn. "sohbet_id=eq.<uuid>" ya da null (görülebilen bütün satırlar); table: mesaj (varsayılan) ya da sohbet_durt. Dönen işlev aboneliği bırakır. */
+export function canli(topic: string, filter: string | null, cb: Cb, table = 'mesaj'): () => void {
   let s = subs.get(topic);
-  if (!s) { s = { filter, cbs: new Set(), ref: null }; subs.set(topic, s); if (ws && ws.readyState === 1) join(topic); }
+  if (!s) { s = { filter, table, cbs: new Set(), ref: null }; subs.set(topic, s); if (ws && ws.readyState === 1) join(topic); }
   s.cbs.add(cb);
   connect();
   return () => {

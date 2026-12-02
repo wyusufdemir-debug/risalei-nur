@@ -39,3 +39,8 @@
 -- asama19_vazife_cizelgesi.sql: vazife çizelgesi (duties.ev_duty_ids, duty_slots.ev_duty_id, vazife_mesgul/bagla/cizelgesi/cizelge_olustur/ata; aynı gün tek vazife). tools/asama19.py üretir. 2 Aralık uygulandı.
 -- asama20_etkinlik_akis.sql: event_program_ok + event_save denetimi (günde 40 bölüm, ad 60, süre 1-600, 31 gün).
 -- asama21_denetim.sql: çift dizin silindi; anon'dan güvenlik tanımlı 4 işlevin çalıştırma izni alındı, hedef_kaydet yalnız tetikleyici.
+-- asama22_okundu_tik.sql (2 Aralık uygulandı): mesaj tikleri ve "kimler gördü". Tablolar son_acilis (uygulama açıldı; sohbet_sayac/listem yazar),
+--          sohbet_ulasti (bildirim telefona düştü; service worker → bildirim_ulasti(endpoint, sohbet), anon çağırır), sohbet_durt (canlı akış dürtmesi).
+--          sohbet_alicilar(oda) alıcılar + son okuma/ulaşma; sohbet_mesajlar kendi mesajına 'd' {t,u,o}; sohbet_listem özelde 'son_d'; mesaj_gorenler(mesaj)
+--          (yalnız yazan; duyuruda grup yöneticileri). Duyuruyu Bildirimler'de okumak da "gördü"; sohbet_okudum aynı duyuruyu Bildirimler'de okunmuş yapar.
+--          Aynı gün push fonksiyonu: tag 64 harfe çıktı (sohbet-<uuid> artık geçiyor, bildirimler sohbet başına birleşiyor), topic 32 harfe kısaltılır.

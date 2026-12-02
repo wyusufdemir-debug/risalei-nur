@@ -1,11 +1,12 @@
 // Sohbet ve yorumlar (1 Aralık 2026): Mesajlar listesi (/sohbet), sohbet odası (/sohbet/:id), ders ve etkinlik yorumları
 // (Yorumlar bileşeni), okuma ekranından "Gönder" (GruptaPaylas), yönetici sohbet ayarları (/y/sohbet).
 // Veri: supabase/asama13_sohbet.sql RPC'leri. Canlı güncelleme: canli.ts (yoksa aralıklı yenileme).
+// Tikler ve "Kimler gördü" (asama22): tek gri gönderildi, çift gri herkese ulaştı, mavi herkes gördü; yalnız özel/grup/vakıf/duyuru.
 // Kural: 18 yaşından küçük kardeşler özel mesaj gönderemez ve alamaz (veritabanında zorunlu).
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuChevronLeft, LuBell, LuBellOff, LuPhone, LuSendHorizontal, LuPlus, LuX, LuReply, LuCopy, LuPin, LuPinOff, LuTrash2, LuFlag,
   LuMessageCircle, LuSquarePen, LuSearch, LuCheck, LuClock, LuArrowDown, LuCalendarDays, LuMegaphone, LuUsers, LuBookOpen, LuTent, LuEllipsis,
-  LuShieldCheck, LuChevronRight } from 'react-icons/lu';
+  LuShieldCheck, LuChevronRight, LuCheckCheck, LuEye } from 'react-icons/lu';
 import { db, store, fmtDate, trToday } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Loading, Empty, Seg, useToast, go, back, MihrabIcon } from './ui';
@@ -14,7 +15,8 @@ import { canli, canliAcik } from './canli';
 
 type Tepki = { e: string; n: number; ben: boolean; kim: string };
 type Msg = { id: string; uid: string | null; ad: string; rol: string | null; metin: string; ek: any; yanit: { id: string; ad: string; metin: string } | null;
-  soru: boolean; sabit: boolean; silindi: boolean; at: string; tepki: Tepki[] | null; cevaplandi: boolean | null; bekliyor?: boolean };
+  soru: boolean; sabit: boolean; silindi: boolean; at: string; tepki: Tepki[] | null; cevaplandi: boolean | null; bekliyor?: boolean;
+  d?: { t: number; u: number; o: number } | null };  // kendi mesajımda: t alıcı, u ulaşan, o gören
 type Uye = { id: string; ad: string };
 type Oda = { id: string; tur: string; mod: boolean; yazamaz: string | null; ben: string; bildirim: string; ref_id: string | null; ref_date: string | null;
   group_id: string | null; org: string | null; uyeler: Uye[] | null; baslik: string; alt: string; href?: string; karsi?: { id: string; ad: string; tel: string | null } };
@@ -107,6 +109,8 @@ function useOda(id: string | null) {
   const [d, setD] = useState<OdaVeri | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const oldest = useRef<string | null>(null), daha = useRef(false), okundu = useRef(''), busy = useRef(false), again = useRef(false);
+  const son = useRef<OdaVeri | null>(null);
+  son.current = d;
   const okudum = useCallback((v: OdaVeri) => {
     const son = v.mesajlar[v.mesajlar.length - 1]?.at || '';
     if (!id || document.visibilityState !== 'visible' || son === okundu.current) return;
@@ -136,11 +140,14 @@ function useOda(id: string | null) {
     let t: any = null;
     const soon = () => { clearTimeout(t); t = setTimeout(() => load('yenile'), 250); };
     const off = canli('oda-' + id, 'sohbet_id=eq.' + id, soon);
+    // Biri okudu / bildirim düştü: yalnız görülmeyi bekleyen kendi mesajım varsa tikleri yenile
+    const bekleyen = () => !!son.current?.mesajlar.some((m) => m.d && m.d.t > 0 && m.d.o < m.d.t);
+    const off2 = canli('durt-' + id, 'sohbet_id=eq.' + id, () => { if (bekleyen()) soon(); }, 'sohbet_durt');
     const iv = setInterval(() => { if (document.visibilityState === 'visible' && !canliAcik()) load('yenile'); }, 5000);
     const iv2 = setInterval(() => { if (document.visibilityState === 'visible') load('yenile'); }, 45000);
     const vis = () => { if (document.visibilityState === 'visible') load('yenile'); };
     document.addEventListener('visibilitychange', vis);
-    return () => { off(); clearInterval(iv); clearInterval(iv2); clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
+    return () => { off(); off2(); clearInterval(iv); clearInterval(iv2); clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, [id]);
   return { d, setD, err, load, eski };
 }
@@ -159,8 +166,61 @@ function tepkiYerel(list: Msg[], mid: string, e: string): Msg[] {
   });
 }
 
+// ---------- Tikler ----------
+const TIK_ODA = ['ozel', 'grup', 'vakif', 'duyuru'];
+type TikK = 'g' | 'u' | 'o';
+function tikOf(d: Msg['d']): TikK { return !d || !d.t ? 'g' : d.o >= d.t ? 'o' : d.u >= d.t ? 'u' : 'g'; }
+function TikIc({ k, size = 15 }: { k: TikK; size?: number }) { return k === 'g' ? <LuCheck size={size} /> : <LuCheckCheck size={size} />; }
+const tikAd = (k: TikK, grup: boolean) => (k === 'o' ? (grup ? 'Herkes gördü' : 'Görüldü') : k === 'u' ? (grup ? 'Herkese ulaştı' : 'Ulaştı') : 'Gönderildi');
+
+// Balondaki tik: grupta kaç kişinin gördüğü de yazar; dokununca "Kimler gördü"
+function Tik({ m, grup, onAc }: { m: Msg; grup: boolean; onAc?: () => void }) {
+  if (m.bekliyor) return <LuClock size={12} aria-label="Gönderiliyor" />;
+  const k = tikOf(m.d), sayi = grup && m.d && m.d.o > 0 && k !== 'o' ? m.d.o : 0;
+  if (!m.d || !onAc) return <span className={'tik ' + k} aria-label={tikAd(k, grup)}><TikIc k={k} /></span>;
+  return (
+    <button className={'tik ' + k} onClick={(e) => { e.stopPropagation(); onAc(); }}
+      aria-label={`${tikAd(k, grup)}${grup ? `, ${m.d.t} kişiden ${m.d.o} kişi gördü` : ''}. Kimler gördü`}>
+      {sayi > 0 && <span className="tik-n"><LuEye size={11} />{sayi}</span>}<TikIc k={k} />
+    </button>
+  );
+}
+
+function Gorenler({ m, oda }: { m: Msg; oda: Oda }) {
+  const [r, setR] = useState<{ liste: { id: string; ad: string; d: TikK }[]; duyuru: boolean } | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { db.mesajGorenler(m.id).then(setR).catch((e: any) => setErr(e.message)); }, [m.id]);
+  if (err) return <p className="muted">{err}</p>;
+  if (!r) return <p className="muted gr-yuk">Yükleniyor…</p>;
+  const L = r.liste, n = (k: TikK) => L.filter((x) => x.d === k).length;
+  const BOL: [TikK, string][] = [['o', 'Gördü'], ['u', 'Ulaştı, henüz açmadı'], ['g', 'Henüz ulaşmadı']];
+  return (
+    <div className="gr">
+      <p className="mm-onizle"><b>{m.uid === oda.ben ? 'Sen' : m.ad}</b> {m.metin ? m.metin.slice(0, 140) : 'Paylaşım'}</p>
+      {oda.tur !== 'ozel' && L.length > 0 && (
+        <div className="gr-oz">
+          <div className="gr-bar" aria-hidden="true"><i className="o" style={{ width: (n('o') / L.length) * 100 + '%' }} /><i className="u" style={{ width: (n('u') / L.length) * 100 + '%' }} /></div>
+          <span><b>{n('o')}</b> / {L.length} kardeş gördü</span>
+        </div>
+      )}
+      {L.length === 0 && <p className="muted">Bu mesajı görecek başka kardeş yok.</p>}
+      {BOL.map(([k, baslik]) => {
+        const l = L.filter((x) => x.d === k);
+        if (!l.length) return null;
+        return (
+          <section key={k} className="gr-bol">
+            <h3 className="gr-h"><span className={'tik ' + k}><TikIc k={k} size={16} /></span>{baslik}<small>{l.length}</small></h3>
+            <ul className="gr-l">{l.map((x) => <li key={x.id}><Avatar id={x.id} ad={x.ad} size={32} /><span>{x.ad}</span></li>)}</ul>
+          </section>
+        );
+      })}
+      <p className="muted small gr-not"><b>Ulaştı:</b> kardeşin uygulaması açıldı ya da bildirimi telefonuna düştü. <b>Gördü:</b> sohbeti açtı{r.duyuru ? ' ya da duyuruyu Bildirimler’de okudu' : ''}.</p>
+    </div>
+  );
+}
+
 // ---------- Mesaj menüsü: tepki ve işlemler ----------
-function MesajMenu({ m, oda, onClose, onTepki, onYanit, onYenile }: { m: Msg; oda: Oda; onClose: () => void; onTepki: (e: string) => void; onYanit: () => void; onYenile: () => void }) {
+function MesajMenu({ m, oda, onClose, onTepki, onYanit, onYenile, onGorenler }: { m: Msg; oda: Oda; onClose: () => void; onTepki: (e: string) => void; onYanit: () => void; onYenile: () => void; onGorenler?: () => void }) {
   const toast = useToast();
   const [sil, setSil] = useState(false);
   const [baska, setBaska] = useState('');
@@ -189,6 +249,7 @@ function MesajMenu({ m, oda, onClose, onTepki, onYanit, onYenile }: { m: Msg; od
       )}
       {m.tepki?.length ? <p className="mm-kim">{m.tepki.map((t) => `${t.e} ${t.kim}`).join(' · ')}</p> : null}
       <div className="mm-list">
+        {onGorenler && <button onClick={() => { onClose(); onGorenler(); }}><LuEye size={18} />{oda.tur === 'ozel' ? 'Görüldü mü?' : 'Kimler gördü'}</button>}
         {!m.silindi && oda.yazamaz == null && <button onClick={() => { onYanit(); onClose(); }}><LuReply size={18} />Yanıtla</button>}
         {!m.silindi && m.metin && <button onClick={async () => { try { await navigator.clipboard.writeText(m.metin); toast({ text: 'Kopyalandı' }); } catch { toast({ text: 'Kopyalanamadı' }); } onClose(); }}><LuCopy size={18} />Kopyala</button>}
         {!mine && m.uid && oda.tur !== 'ozel' && <button onClick={async () => { try { const sid = await db.sohbetAc('ozel', m.uid); onClose(); go('/sohbet/' + sid); } catch (e: any) { toast({ text: e.message, ms: 5000 }); onClose(); } }}><LuMessageCircle size={18} />{m.ad.split(' ')[0]} kardeşe özelden yaz</button>}
@@ -221,7 +282,8 @@ function OdaSatir({ o }: { o: any }) {
           {o.bildirim === 'kapali' && <LuBellOff size={13} aria-label="Sessizde" />}
           <span className="sh-z">{o.son_at ? kisaZaman(o.son_at) : ''}</span></span>
         <span className="sh-l2">
-          <span className="sh-p">{o.son_metin ? <>{(o.tur !== 'ozel' || o.son_ben) && o.son_kim ? <b>{o.son_ben ? 'Sen' : o.son_kim}: </b> : null}{o.son_metin}</> : <i>{bosMetin(o)}</i>}</span>
+          <span className="sh-p">{o.son_metin ? <>{o.tur === 'ozel' && o.son_ben && o.son_d ? <span className={'tik ' + o.son_d} aria-label={tikAd(o.son_d, false)}><TikIc k={o.son_d} size={14} /></span>
+            : (o.tur !== 'ozel' || o.son_ben) && o.son_kim ? <b>{o.son_ben ? 'Sen' : o.son_kim}: </b> : null}{o.son_metin}</> : <i>{bosMetin(o)}</i>}</span>
           {on && <span className="sh-n">{o.okunmamis > 99 ? '99+' : o.okunmamis}</span>}
         </span>
       </span>
@@ -306,7 +368,7 @@ function YeniMesaj() {
 }
 
 // ---------- Sohbet odası ----------
-function Balon({ m, oda, ilk, adlar, onMenu, onTepki }: { m: Msg; oda: Oda; ilk: boolean; adlar: string[]; onMenu: (m: Msg) => void; onTepki: (m: Msg, e: string) => void }) {
+function Balon({ m, oda, ilk, adlar, onMenu, onTepki, onGor }: { m: Msg; oda: Oda; ilk: boolean; adlar: string[]; onMenu: (m: Msg) => void; onTepki: (m: Msg, e: string) => void; onGor: (m: Msg) => void }) {
   const mine = m.uid === oda.ben, press = useBasili(() => !m.bekliyor && onMenu(m));
   const duyuru = m.ek?.t === 'duyuru';
   const adGoster = !mine && ilk && oda.tur !== 'ozel';
@@ -321,7 +383,7 @@ function Balon({ m, oda, ilk, adlar, onMenu, onTepki }: { m: Msg; oda: Oda; ilk:
             <b><LuReply size={11} /> {m.yanit.ad}</b><span>{m.yanit.metin}</span></button>}
           {!m.silindi && <Ek ek={m.ek} />}
           {m.silindi ? <i className="bl-silindi">Bu mesaj silindi</i> : m.metin ? <span className="bl-m"><Metin t={m.metin} adlar={adlar} /></span> : null}
-          <span className="bl-z">{m.sabit && <LuPin size={11} aria-label="Sabit" />}{saat(m.at)}{mine && (m.bekliyor ? <LuClock size={12} aria-label="Gönderiliyor" /> : <LuCheck size={12} aria-label="Gönderildi" />)}</span>
+          <span className="bl-z">{m.sabit && <LuPin size={11} aria-label="Sabit" />}{saat(m.at)}{mine && <Tik m={m} grup={oda.tur !== 'ozel'} onAc={m.d ? () => onGor(m) : undefined} />}</span>
           {!m.bekliyor && !m.silindi && <button className="bl-menu" aria-label="Mesaj seçenekleri" onClick={(e) => { e.stopPropagation(); onMenu(m); }}><LuEllipsis size={16} /></button>}
         </div>
         <Tepkiler m={m} onTepki={(e) => onTepki(m, e)} />
@@ -404,6 +466,7 @@ export function SohbetOda({ id }: { id: string }) {
   const { mem } = useApp();
   const { d, setD, err, load, eski } = useOda(id);
   const [menu, setMenu] = useState<Msg | null>(null);
+  const [gor, setGor] = useState<Msg | null>(null);
   const [yanit, setYanit] = useState<Msg | null>(null);
   const [bild, setBild] = useState(false);
   const [ekle, setEkle] = useState(false);
@@ -438,6 +501,8 @@ export function SohbetOda({ id }: { id: string }) {
     finally { setGid((g) => g.filter((x) => x.id !== tmp.id)); }
   };
   const list = [...d.mesajlar, ...gid];
+  // Kendi mesajım ya da (grup yöneticisi için) herhangi bir duyuru
+  const gorAcilir = (m: Msg) => !m.silindi && !m.bekliyor && TIK_ODA.includes(oda.tur) && (!!m.d || (m.ek?.t === 'duyuru' && mem?.role === 'baskan'));
   return (
     <div className="page chat">
       <header className="ch-hdr">
@@ -464,7 +529,7 @@ export function SohbetOda({ id }: { id: string }) {
           return (
             <Fragment key={m.id}>
               {yeniGun && <div className="bl-gun">{gunBaslik(g)}</div>}
-              <Balon m={m} oda={oda} ilk={ilkMi} adlar={adlar} onMenu={setMenu} onTepki={tepki} />
+              <Balon m={m} oda={oda} ilk={ilkMi} adlar={adlar} onMenu={setMenu} onTepki={tepki} onGor={setGor} />
             </Fragment>
           );
         })}
@@ -473,7 +538,11 @@ export function SohbetOda({ id }: { id: string }) {
       {oda.yazamaz ? <div className="yaz yaz-kapali"><p>{oda.yazamaz}{oda.tur === 'duyuru' ? ' Tepki verebilirsin.' : ''}</p></div>
         : <Yaz oda={oda} yanit={yanit} setYanit={setYanit} onGonder={(t, a) => gonder(t, a)} onEkle={oda.tur !== 'duyuru' ? () => setEkle(true) : undefined} />}
       <Sheet open={!!menu} onClose={() => setMenu(null)} title="Mesaj">
-        {menu && <MesajMenu m={menu} oda={oda} onClose={() => setMenu(null)} onTepki={(e) => tepki(menu, e)} onYanit={() => setYanit(menu)} onYenile={() => load()} />}
+        {menu && <MesajMenu m={menu} oda={oda} onClose={() => setMenu(null)} onTepki={(e) => tepki(menu, e)} onYanit={() => setYanit(menu)} onYenile={() => load()}
+          onGorenler={gorAcilir(menu) ? () => setGor(menu) : undefined} />}
+      </Sheet>
+      <Sheet open={!!gor} onClose={() => setGor(null)} title={oda.tur === 'ozel' ? 'Görüldü mü?' : 'Kimler gördü'}>
+        {gor && <Gorenler m={gor} oda={oda} />}
       </Sheet>
       <Sheet open={bild} onClose={() => setBild(false)} title="Bu sohbetin bildirimi">
         <BildirimSec oda={oda} onKayit={() => { setBild(false); load(); sohbetDurt(); }} />
