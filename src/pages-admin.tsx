@@ -68,7 +68,7 @@ export function Panel() {
 
       <button className="card row-card" onClick={() => go('/y/rapor')}>
         <span className="row-ic"><LuChartColumn size={18} /></span>
-        <span className="row-t"><b>Okuma raporu</b><span className="muted small">Kim ne kadar, hangi gün tam, kısmi ya da hiç okumadı</span></span>
+        <span className="row-t"><b>OKUMA RAPORU</b><span className="muted small">Kim ne kadar, hangi gün tam, kısmi ya da hiç okumadı</span></span>
         <LuChevronRight size={18} />
       </button>
 
