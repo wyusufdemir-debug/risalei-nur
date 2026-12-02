@@ -2,7 +2,7 @@
 // Her gün o günkü hedefe göre sınıflanır: tam (≥ hedef), kısmi (0 < sayfa < hedef), okunmadı (0). Veri: RPC okuma_raporu (supabase/asama12_rapor.sql).
 // Sade tutuldu (1 Aralık 2026, grup yöneticisi): yalnızca takvim; ismin solunda göz (ayrıntı), sağında sohbet (WhatsApp hâl-hatır) ve telefon (ara).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuDownload, LuMessageCircle, LuPhone, LuEye, LuUser } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight, LuDownload, LuMessageCircle, LuPhone, LuEye, LuUser, LuBookOpenCheck } from 'react-icons/lu';
 import { db, fmtNum, fmtDate, relDay, trToday, waLink } from './lib';
 import { useApp } from './ctx';
 import { Header, Seg, Loading, Empty, Sheet, useAsync, useToast, go } from './ui';
@@ -89,6 +89,9 @@ export function Rapor() {
         </div>
       )}
 
+      {r?.takipsiz > 0 && (r.is_baskan
+        ? <button className="band" onClick={() => go('/y/okuma-takibi')}><LuBookOpenCheck size={16} /><span>Yalnız okuma takibindekiler · <b>{r.takipsiz}</b> kardeş takip dışında</span><LuChevronRight size={16} /></button>
+        : <p className="note">Yalnız okuma takibindeki kardeşler görünür; {r.takipsiz} kardeş takip dışında.</p>)}
       {!r || !v ? <Loading error={q.error} retry={q.reload} /> : v.rows.length === 0 ? <Empty title="Bu seçimde kardeş yok" text="Başka bir grup seç." /> : (
         <>
           <section className="card stack rp-card">

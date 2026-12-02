@@ -20,6 +20,7 @@ const ws = (() => { const d = new Date(today + 'T12:00:00Z'); const i = (d.getUT
 const memTalebe = { duty_manager: false, has_duties: true, status: 'active', role: 'talebe', full_name: 'Ahmet Demir', vakif_id: 'v1', vakif_name: 'Merkez Medrese', city: 'İstanbul', group_id: null, group_name: null, is_lead: false, daily_target: 25, is_minor: false, invite_code: null, backfill_days: 3, prefs: {}, has_groups: false };
 const memLead = { ...memTalebe, is_lead: true, full_name: 'Ömer Taş', group_id: 'g1', group_name: 'Merkez', has_groups: true };
 const memBaskan = { ...memTalebe, role: 'baskan', full_name: 'Yusuf Demir', invite_code: '482915' };
+const memTakipsiz = { ...memTalebe, full_name: 'Yunus Arslan', okuma_takibi: false };
 const memSorumlu = { ...memTalebe, duty_manager: true };
 const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const nextDow = (dow) => { for (let i = 0; i < 7; i++) { const x = addD(today, i); const g = new Date(x + 'T12:00:00Z').getUTCDay(); if ((g === 0 ? 7 : g) === dow) return x; } };
@@ -109,11 +110,13 @@ const books = [{ id: 'b1', name: 'Sözler', ord: 1, sections: Array.from({ lengt
   { id: 'b2', name: 'Mektubat', ord: 2, sections: [] }, { id: 'b3', name: "Lem'alar", ord: 3, sections: [] },
   { id: 'b10', name: 'Barla Lâhikası', ord: 10, sections: [] }, { id: 'b11', name: 'Kastamonu Lâhikası', ord: 11, sections: [] }, { id: 'b12', name: 'Emirdağ Lâhikası', ord: 12, sections: [] }];
 const members = [
-  { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: null, group: null, role: 'talebe', daily_target: 20, today: 0, week: 0, pct: 0, last_pct: 49, last_read: null, streak: 0, idle: true },
-  { id: 'u3', name: 'Ömer Taş', group_id: null, group: null, role: 'talebe', daily_target: 15, today: 10, week: 10, pct: 67, last_pct: 90, last_read: today, streak: 4, idle: false },
-  { id: 'u1', name: 'Ahmet Demir', group_id: null, group: null, role: 'talebe', daily_target: 25, today: 18, week: 18, pct: 72, last_pct: 99, last_read: today, streak: 12, idle: false },
-  { id: 'u0', name: 'Yusuf Demir', group_id: null, group: null, role: 'baskan', daily_target: 30, today: 35, week: 35, pct: 100, last_pct: 100, last_read: today, streak: 40, idle: false }];
-const overview = { week_start: ws, days_elapsed: 1, today, is_baskan: true, members, groups: [], count: 4, pct: 60, last_pct: 85, on_track: 1, entered: 3, pages: 63, pending: 3 };
+  { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 20, today: 0, week: 0, pct: 0, last_pct: 49, last_read: null, streak: 0, idle: true },
+  { id: 'u3', name: 'Ömer Taş', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 15, today: 10, week: 10, pct: 67, last_pct: 90, last_read: today, streak: 4, idle: false },
+  { id: 'u1', name: 'Ahmet Demir', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 25, today: 18, week: 18, pct: 72, last_pct: 99, last_read: today, streak: 12, idle: false },
+  { id: 'u0', name: 'Yusuf Demir', group_id: null, group: null, role: 'baskan', daily_target: 30, today: 35, week: 35, pct: 100, last_pct: 100, last_read: today, streak: 40, idle: false },
+  { id: 'u5', name: 'Yunus Arslan', group_id: 'g2', group: 'Üniversite', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: false, okuma: false },
+  { id: 'u7', name: 'Osman Kılıç', group_id: 'g2', group: 'Üniversite', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: false, okuma: false }];
+const overview = { week_start: ws, days_elapsed: 1, today, is_baskan: true, members, groups: [], count: 4, takipsiz: 2, pct: 60, last_pct: 85, on_track: 1, entered: 3, pages: 63, pending: 3 };
 const pending = [
   { id: 'r1', type: 'join', payload: {}, created_at: new Date().toISOString(), user_id: 'u9', full_name: 'Bekir Tunç', phone: '05551112233', is_minor: false, parent_phone: null, daily_target: 10 },
   { id: 'r2', type: 'join', payload: {}, created_at: new Date().toISOString(), user_id: 'u8', full_name: 'Yunus Arslan', phone: null, is_minor: true, parent_phone: '05559998877', daily_target: 10 },
@@ -290,8 +293,9 @@ async function setup(page, mem) {
         const p = days.map((d) => { if (d < joined) return 0; const x = rnd(); if (x > prof[j] + 0.05) return 0; if (d === today && x > 0.5) return 0; return x < prof[j] * 0.75 ? tg + Math.round(rnd() * 8) : Math.max(1, Math.round(tg * rnd() * 0.8)); });
         return { id: 'u' + (j + 1), name, group: j % 3 === 0 ? 'Üniversite' : 'Merkez', role: j === 5 ? 'baskan' : 'talebe', phone: j % 2 ? null : '0555123000' + j, joined, target: tg,
           p, t: days.map((d) => (j === 1 && d < addD(today, -10) ? 15 : tg)), k: j % 4 === 0 ? 40 : 0, last: j === 7 ? addD(today, -40) : addD(today, -(j % 3)) }; });
-      if (mem?.is_lead && mem.role !== 'baskan') return json({ from: f, to: t, today, is_baskan: false, members: members.filter((x) => x.group === 'Merkez'), groups: [{ id: 'g1', name: 'Merkez' }] });
-      return json({ from: f, to: t, today, is_baskan: true, members, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }] }); }
+      const takipte = members.filter((x) => x.name !== 'Yunus Arslan' && x.name !== 'Osman Kılıç');  // okuma takibi dışında iki kardeş
+      if (mem?.is_lead && mem.role !== 'baskan') return json({ from: f, to: t, today, is_baskan: false, takipsiz: 2, members: takipte.filter((x) => x.group === 'Merkez'), groups: [{ id: 'g1', name: 'Merkez' }] });
+      return json({ from: f, to: t, today, is_baskan: true, takipsiz: 2, members: takipte, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }] }); }
     if (p.endsWith('/rpc/bahce')) { const g = globalThis.__bahceG ?? 13, rich = g >= 40;
       const tr = Array.from({ length: 23 }, (_, i) => [[0, 2, 5, 9, 15, 22, 33, 41, 7, 1, 12, 27][i % 12] + (i > 11 ? 3 : 0), i % 3 === 0, i % 5 === 0 ? 2 : i % 4 === 0 ? 1 : 0]);
       return json({ target: 25, goal_days_before: g, today_pages: 18, cycles: rich ? ['2026-10-02'] : [], week_pages: 18, weeks_met: 3, cuz_done: rich ? 3 : 1,
@@ -322,7 +326,7 @@ async function setup(page, mem) {
       { id: 'u1', name: 'Ahmet Demir', phone: '05551230001', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: ['Ev dersi · Merkez', 'Lahika nöbeti'], ders: [] },
       { id: 'u4', name: 'Bekir Tunç', phone: '05551230004', group_id: 'g2', group: 'Üniversite', role: 'talebe', is_minor: false, rehber: null, etkinlik: false, vazife: [], ders: [] },
       { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: null, etkinlik: true, vazife: [], ders: ['Medrese dersi'] },
-      { id: 'u5', name: 'Yunus Arslan', phone: null, group_id: null, group: null, role: 'talebe', is_minor: true, rehber: null, etkinlik: false, vazife: [], ders: [] },
+      { id: 'u5', name: 'Yunus Arslan', phone: null, group_id: null, group: null, role: 'talebe', is_minor: true, rehber: null, etkinlik: false, okuma: false, vazife: [], ders: [] },
       { id: 'u3', name: 'Ömer Taş', phone: null, group_id: 'g1', group: 'Merkez', role: 'talebe', is_minor: false, rehber: 'Merkez', etkinlik: false, vazife: [], ders: [] },
       { id: 'u0', name: 'Yusuf Demir', phone: '05551230000', group_id: 'g1', group: 'Merkez', role: 'baskan', is_minor: false, rehber: null, etkinlik: false, vazife: [], ders: [] }]);
     if (p.endsWith('/rpc/uye_yetkileri')) return json({ id: 'u2', name: 'Hasan Kaya', role: 'talebe', is_minor: false, ben: false, yonetici_sayisi: 2,
@@ -330,7 +334,11 @@ async function setup(page, mem) {
       vazifeler: [{ id: 'd3', name: 'Lahika nöbeti', ev: false, on: false, diger: 'Ahmet Demir' }, { id: 'd1', name: 'Çay ve ikram', ev: false, on: false, diger: null }, { id: 'd4', name: 'Ev dersi · Merkez', ev: true, on: false, diger: 'Ahmet Demir' }],
       dersler: [{ id: 'l1', name: 'Medrese dersi', on: true, diger: null }, { id: 'l2', name: 'İhlas dersi', on: false, diger: 'Yusuf Demir' }] });
     if (p.endsWith('/rpc/uye_yetki_ver')) return json(null);
-    if (p.endsWith('/rpc/member_detail')) return json({ id: 'u2', name: 'Hasan Kaya', phone: '05551230002', role: 'talebe', group_id: 'g1', group: 'Merkez', daily_target: 20, is_minor: false, parent_approved: true,
+    if (p.endsWith('/rpc/okuma_takibi_kaydet')) return json(1);
+    if (p.endsWith('/rpc/okuma_takibi_ayarla')) return json(null);
+    if (p.endsWith('/rpc/member_detail') && (route.request().postData() || '').includes('u5')) return json({ id: 'u5', name: 'Yunus Arslan', phone: '05551230005', role: 'talebe', group_id: 'g1', group: 'Merkez', daily_target: 10, is_minor: false, parent_approved: true, okuma_takibi: false,
+      today: 0, weeks: [], kinds: {}, streak: 0, longest: 0, last_read: null, book: null, section: null, pending_target: null });
+    if (p.endsWith('/rpc/member_detail')) return json({ id: 'u2', name: 'Hasan Kaya', phone: '05551230002', role: 'talebe', group_id: 'g1', group: 'Merkez', daily_target: 20, is_minor: false, parent_approved: true, okuma_takibi: true,
       today: 0, weeks: [], kinds: {}, streak: 0, longest: 9, last_read: null, book: null, section: null, pending_target: null });
     if (p.endsWith('/rpc/etkinlik_sorumlularini_kaydet')) return json(1);
     if (p.includes('/rpc/oneri_')) return json(null);
@@ -690,6 +698,14 @@ await shot('210-talebeler-sade', memBaskan, '#/y/talebeler', { mode: 'yonetim' }
 await shot('211-talebe-detay', memBaskan, '#/y/talebe/u2', { mode: 'yonetim', full: true });
 await shot('212-talebe-detay-koyu', memBaskan, '#/y/talebe/u2', { mode: 'yonetim', dark: true, act: async (p) => { await p.getByText('Görev ve yetkiler').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); } });
 await shot('213-talebe-detay-rehber', memLead, '#/y/talebe/u2', { mode: 'yonetim' });
+// Okuma takibi listesi (asama23)
+await shot('214-okuma-takibi', memBaskan, '#/y/okuma-takibi', { mode: 'yonetim', full: true });
+await shot('215-okuma-takibi-degisti', memBaskan, '#/y/okuma-takibi', { mode: 'yonetim', act: async (p) => { await p.getByRole('button', { name: /Osman Kılıç/ }).click(); await p.waitForTimeout(200);
+  const t = await p.locator('.btn-lg').textContent(); if (!/Kaydet/.test(t || '')) throw new Error('Kaydet açılmadı: ' + t); } });
+await shot('216-talebe-detay-takipsiz', memBaskan, '#/y/talebe/u5', { mode: 'yonetim', full: true });
+await shot('217-ana-takipsiz', memTakipsiz, '#/', { full: true, store: { nt_oku_last: { b: 1, s: 1 } } });
+await shot('218-profil-takipsiz', memTakipsiz, '#/profil', { full: true });
+await shot('219-ana-takipsiz-ilk', memTakipsiz, '#/', {});
 // Denetim: ana ekranların tam boy görüntüleri (talebe ve grup yöneticisi)
 for (const [n, m, h, o] of [['ana', memTalebe, '#/', {}], ['program', memTalebe, '#/program', {}], ['profil', memTalebe, '#/profil', {}], ['vazife', memTalebe, '#/vazife', {}],
   ['etkinlik', memTalebe, '#/etkinlik', {}], ['gelen', memTalebe, '#/gelen', {}], ['y-panel', memBaskan, '#/y', { mode: 'yonetim' }], ['y-program', memBaskan, '#/y/program', { mode: 'yonetim' }],

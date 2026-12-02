@@ -44,3 +44,7 @@
 --          sohbet_alicilar(oda) alıcılar + son okuma/ulaşma; sohbet_mesajlar kendi mesajına 'd' {t,u,o}; sohbet_listem özelde 'son_d'; mesaj_gorenler(mesaj)
 --          (yalnız yazan; duyuruda grup yöneticileri). Duyuruyu Bildirimler'de okumak da "gördü"; sohbet_okudum aynı duyuruyu Bildirimler'de okunmuş yapar.
 --          Aynı gün push fonksiyonu: tag 64 harfe çıktı (sohbet-<uuid> artık geçiyor, bildirimler sohbet başına birleşiyor), topic 32 harfe kısaltılır.
+-- asama23_okuma_takibi.sql (2 Aralık uygulandı): profiles.okuma_takibi (varsayılan açık). Kapalıysa okuma_raporu'nda yok ('takipsiz' sayısı döner),
+--          admin_overview istatistiklerine ve hâl-hatır listesine girmez (members listesinde 'okuma' bayrağıyla kalır; başka ekranlar kişi listesi olarak kullanıyor),
+--          akşam okuma hatırlatması (push_daily_reminder) gitmez, vakfın bahçesinde ağacı yok. okuma_takibi_kaydet(uuid[]) liste, okuma_takibi_ayarla(user, on) tek kişi;
+--          yalnız grup yöneticisi; sütunda kullanıcı güncelleme izni yok. my_membership, uye_listesi ('okuma'), member_detail alanı taşır.

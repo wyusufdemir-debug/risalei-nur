@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { MesajBtn } from './core';
@@ -63,6 +63,7 @@ export function Panel() {
           <div><b>{o.entered} / {o.count}</b><span>bu hafta okuma girdi</span></div>
         </div>
         <span className="small">Bu hafta {fmtNum(o.pages)} sayfa okundu · süren hafta, bugüne kadarki hedefe göre hesaplanır.</span>
+        {o.takipsiz > 0 && <span className="small">Okuma takibindeki {o.count} kardeş sayıldı; {o.takipsiz} kardeş takip dışında.</span>}
       </section>
 
       <button className="card row-card" onClick={() => go('/y/rapor')}>
@@ -150,7 +151,7 @@ export function Members() {
             <button key={m.id} className="card member" onClick={() => go(`/y/talebe/${m.id}`)}>
               <span className="row-t">
                 <b>{m.name}</b>
-                <span className="muted small">{m.group || 'Grubu yok'}{m.is_minor ? ' · 18 yaş altı' : ''}</span>
+                <span className="muted small">{m.group || 'Grubu yok'}{m.is_minor ? ' · 18 yaş altı' : ''}{m.okuma === false ? ' · okuma takibi yok' : ''}</span>
                 <Gorevler m={m} />
               </span>
               <LuChevronRight size={18} />
@@ -197,7 +198,9 @@ export function MemberDetail({ id }: { id: string }) {
           </div>
         )}
       </section>
-      <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Okumasını Okuma raporunda gör</span><LuChevronRight size={16} /></button>
+      {m.okuma_takibi !== false
+        ? <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Okumasını Okuma raporunda gör</span><LuChevronRight size={16} /></button>
+        : <p className="note">Okuma takibinde değil: raporda ve panelde görünmez.</p>}
       {targetReq && (
         <section className="card stack warnbox">
           <b>Hedef önerisi: {targetReq.payload.from} → {targetReq.payload.to} sayfa{targetReq.payload.weeks ? ` · ${targetReq.payload.weeks} hafta` : ''}</b>
@@ -210,16 +213,23 @@ export function MemberDetail({ id }: { id: string }) {
       )}
       {isBaskan && (<>
         <section className="card stack">
-          <h2 className="h2">Grubu ve hedefi</h2>
+          <h2 className="h2">Grubu ve okuması</h2>
           {(groups.data || []).length > 0 && (<>
             <label className="lbl" htmlFor="grp">Grubu</label>
             <select id="grp" className="inp" value={m.group_id || ''} onChange={(e) => run(() => db.setMember(id, e.target.value ? { group: e.target.value } : { clearGroup: true }), 'Grup değişti')}>
               <option value="">Grubu yok</option>{groups.data!.map((g: any) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
           </>)}
+          <div className="yt-row">
+            <span className="yt-t"><b>Okuma takibinde</b><span className="muted small">{m.okuma_takibi !== false ? 'Okuma raporunda ve panelde görünür; akşam okuma hatırlatması gider' : 'Raporda görünmez, okuma hatırlatması gitmez; ana sayfasında hedef kartı yok'}</span></span>
+            <button className={'anahtar' + (m.okuma_takibi !== false ? ' on' : '')} role="switch" aria-checked={m.okuma_takibi !== false} aria-label="Okuma takibinde"
+              onClick={() => run(async () => { await db.okumaTakibiAyarla(id, m.okuma_takibi === false); d.reload(); }, m.okuma_takibi === false ? 'Okuma takibine alındı' : 'Okuma takibinden çıkarıldı')}><i /></button>
+          </div>
+          {m.okuma_takibi !== false && <>
           <span className="lbl">Günlük okuma hedefi</span>
           <Stepper value={target} set={setT} unit="sayfa/gün" />
           {target !== m.daily_target && <button className="btn" onClick={() => run(() => db.setMember(id, { target }), 'Hedef kaydedildi; kardeşe bildirildi')}>Hedefi kaydet ({target * 7} sayfa/hafta)</button>}
+          </>}
         </section>
         <GorevYetki id={id} />
         {id !== uid && <button className="btn btn-danger" onClick={() => confirm(`${m.name} vakıftan çıkarılsın mı? Okuma kayıtları silinmez.`) && run(async () => { await db.removeMember(id); go('/y/talebeler'); }, 'Vakıftan çıkarıldı')}>Vakıftan çıkar</button>}
@@ -360,6 +370,64 @@ function TargetCard({ r, done }: { r: any; done: () => void }) {
       <Stepper value={t} set={setT} unit="sayfa" />
       <div className="row-gap"><button className="btn" onClick={() => act(true)}>Uygula</button><button className="btn btn-ghost" onClick={() => act(false)}>Reddet</button></div>
     </section>
+  );
+}
+
+// Okuma takibi listesi (asama23): seçili kardeşlerin okuması raporda ve panelde görünür; diğerleri yalnız
+// namaz vakti, ev dersi, vazife, kütüphane gibi bölümleri kullanır. Kardeşe bildirim gitmez.
+export function OkumaTakibi() {
+  const { bump, refresh } = useApp();
+  const people = useAsync(() => db.overview(null), [bump]);
+  const toast = useToast();
+  const [sec, setSec] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!people.data) return <Loading error={people.error} retry={people.reload} />;
+  const uyeler: any[] = (people.data.members || []).slice().sort((a: any, b: any) =>
+    (a.group || '￿').localeCompare(b.group || '￿', 'tr') || a.name.localeCompare(b.name, 'tr'));
+  const ilk: string[] = uyeler.filter((m) => m.okuma !== false).map((m) => m.id);
+  const secili = sec ?? ilk;
+  const degisti = secili.length !== ilk.length || secili.some((x) => !ilk.includes(x));
+  const kaydet = async () => {
+    setBusy(true);
+    try { await db.okumaTakibiKaydet(secili); setSec(null); people.reload(); refresh(); toast({ text: 'Kaydedildi; okuma raporu güncellendi.' }); }
+    catch (e: any) { toast({ text: e.message }); }
+    setBusy(false);
+  };
+  const gruplar: [string, any[]][] = [];
+  uyeler.forEach((m) => { const g = m.group || 'Grubu olmayanlar'; const x = gruplar.find((y) => y[0] === g); if (x) x[1].push(m); else gruplar.push([g, [m]]); });
+  const tek = gruplar.length === 1;
+  return (
+    <div className="page">
+      <Header title="Okuma takibi" sub={`${secili.length} / ${uyeler.length} kardeş takipte`} onBack={() => go('/y/ayarlar')} />
+      <div className="infobox"><span>İşaretli kardeşlerin okuması takip edilir: <b>Okuma raporunda ve panelde</b> görünür, akşam okuma hatırlatması gider, ana sayfasında günlük hedef kartı olur. İşaretsiz kardeşler namaz vakitleri, ev dersi, vazifeler, sohbet ve kütüphaneyi aynen kullanır; okuma hedefi ve rapor onlara görünmez. Kardeşe bildirim gitmez.</span></div>
+      {gruplar.map(([g, l]) => {
+        const hepsi = l.every((m) => secili.includes(m.id));
+        return (
+          <section key={g} className="stack-s">
+            {!tek && (
+              <div className="row-between ot-bas">
+                <span className="yt-grup">{g}</span>
+                <button className="link" onClick={() => setSec(hepsi ? secili.filter((x) => !l.some((m) => m.id === x)) : [...new Set([...secili, ...l.map((m) => m.id)])])}>{hepsi ? 'Hiçbirini' : 'Hepsini'} seç</button>
+              </div>
+            )}
+            <div className="pick" role="group" aria-label={g}>
+              {l.map((m) => {
+                const on = secili.includes(m.id);
+                return (
+                  <button key={m.id} className={'pick-row' + (on ? ' on' : '')} aria-pressed={on}
+                    onClick={() => setSec(on ? secili.filter((x) => x !== m.id) : [...secili, m.id])}>
+                    <span className="pick-box">{on && <LuCheck size={14} />}</span>
+                    <span className="pick-n">{m.name}</span>
+                    <span className="muted small">{on ? `günde ${m.daily_target} sayfa` : 'takip dışında'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      <button className="btn btn-lg" disabled={busy || !degisti} onClick={kaydet}>{degisti ? 'Kaydet' : 'Değişiklik yok'}</button>
+    </div>
   );
 }
 
@@ -535,6 +603,7 @@ export function Settings() {
       <div className="list">
         <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={18} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">Gruplar, rehberler, ev dersleri</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/okuma-takibi')}><span className="row-ic"><LuBookOpenCheck size={18} /></span><span className="row-t"><b>Okuma takibi</b><span className="muted small">Okuma raporunda kimler görünsün</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/etkinlik-sorumlulari')}><span className="row-ic"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik sorumluları</b><span className="muted small">Kamp ve etkinlikleri yönetecek kardeşler</span></span><LuChevronRight size={18} /></button>
       </div>
       <h2 className="h2">Program</h2>

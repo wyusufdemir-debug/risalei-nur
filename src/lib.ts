@@ -243,6 +243,9 @@ export const db = {
   // Etkinlik sorumluları (sabit rol)
   etkinlikSorumlulari: () => rpc('etkinlik_sorumlulari', {}),
   etkinlikSorumlulariniKaydet: (users: string[]) => rpc('etkinlik_sorumlularini_kaydet', { p_users: users }),
+  // Okuma takibi (asama23): liste kaydı (dizidekiler takipte) ve tek kişi
+  okumaTakibiKaydet: (takipte: string[]) => rpc('okuma_takibi_kaydet', { p_takipte: takipte }),
+  okumaTakibiAyarla: (user: string, on: boolean) => rpc('okuma_takibi_ayarla', { p_user: user, p_on: on }),
   // Öneri kutusu
   oneriGonder: (tur: string, alan: string | null, metin: string, isimsiz: boolean) => rpc('oneri_gonder', { p_tur: tur, p_alan: alan, p_metin: metin, p_isimsiz: isimsiz }),
   oneriListem: () => rpc('oneri_listem', {}),

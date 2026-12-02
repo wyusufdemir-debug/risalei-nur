@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuUserPen, LuPalette, LuChevronRight, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb, LuTent } from 'react-icons/lu';
+import { LuUserPen, LuPalette, LuChevronRight, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb, LuTent, LuLibraryBig } from 'react-icons/lu';
 import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
@@ -51,6 +51,8 @@ export function Home() {
   const cur = sum.current?.book ? `${sum.current.book}${sum.current.section ? ' · ' + sum.current.section : ''}` : '';
   const tf = textFor(kidx, sum.current?.book, sum.current?.section);
   const readHref = tf ? (tf.s ? `/oku/${tf.b}/${tf.s}` : `/oku/${tf.b}`) : null;
+  // Okuma takibinde olmayan kardeş (asama23): hedef kartı, Nur Bahçesi ve haftalık sayılar yerine kütüphane kartı
+  const takip = mem.okuma_takibi !== false;
   return (
     <div className="page">
       <header className="hello">
@@ -70,6 +72,7 @@ export function Home() {
       <VakitStrip />
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
+      {!takip ? <KutuphaneKart kidx={kidx} /> : <>
       <section className="hero mihrab hedef" aria-label={`Bugünkü hedefin: ${t} sayfanın ${today} sayfası okundu`}>
         <span className="hero-k">Bugünkü hedefin</span>
         <div className="hd-ust">
@@ -93,6 +96,7 @@ export function Home() {
       </section>
 
       <BahceCard todayPages={today} target={t} weekPages={wk} />
+      </>}
 
       {sum.quote && (
         <section className="quote">
@@ -102,7 +106,7 @@ export function Home() {
         </section>
       )}
 
-      <div className="grid2">
+      {takip && <div className="grid2">
         <section className="card tile">
           <span className="muted">Bu hafta</span>
           <b className="tile-num">{fmtNum(wk)} <small>/ {fmtNum(wkTarget)}</small></b>
@@ -114,7 +118,7 @@ export function Home() {
           <b className="tile-num"><Star size={18} /> {sum.streak} <small>gün</small></b>
           <span className="muted small">En uzun {sum.longest} gün</span>
         </section>
-      </div>
+      </div>}
 
       {mem.duty_manager && sum.duty_pending > 0 && (
         <button className="band gold" onClick={() => go('/vazife')}><span>Vazife değişim isteği</span><b className="count">{sum.duty_pending}</b><LuChevronRight size={16} /></button>
@@ -128,12 +132,29 @@ export function Home() {
       )}
       <ThisWeek />
 
-      <button className="band" onClick={() => go('/dershane')}>
+      {takip && <button className="band" onClick={() => go('/dershane')}>
         <LuUsers size={16} />
         <span>{d.scope === 'group' ? d.name : 'Dershanemiz'} bu hafta birlikte <b>{fmtNum(d.pages)}</b> sayfa okudu</span>
         <LuChevronRight size={16} />
-      </button>
+      </button>}
     </div>
+  );
+}
+// Okuma takibinde olmayan kardeşin ana sayfası: hedef yok, kütüphaneye ve kaldığı yere davet
+function KutuphaneKart({ kidx }: { kidx: any }) {
+  const l = store.get('nt_oku_last') as { b: number; s: number } | null;
+  const lb = l && kidx ? kidx.books[l.b - 1] : null, ls = lb?.sections?.[l!.s - 1];
+  return (
+    <section className="hero mihrab hedef kk">
+      <span className="hero-k">Risâle-i Nûr Kütüphanesi</span>
+      <p className="hero-msg kk-msg"><b>Bir sayfa da olsa, nûrla buluş.</b>{ls ? 'Kaldığın yer seni bekliyor;' : 'Külliyat bir dokunuş uzağında;'} her açtığın sayfa kalbine açılan bir penceredir.</p>
+      <button className="btn btn-gold hd-tam" onClick={() => go(ls ? `/oku/${l!.b}/${l!.s}` : '/kulliyat')}>
+        {ls ? <><LuBookOpen size={18} /> Kaldığın yerden oku</> : <><LuLibraryBig size={18} /> Kütüphaneyi aç</>}
+      </button>
+      <button className="hero-link" onClick={() => go('/kulliyat')}>
+        <LuLibraryBig size={14} /><span>{ls ? `${lb.name} · ${ls.title}` : 'Sözler, Mektubat, Lem’alar, Şuâlar ve diğerleri'}</span><LuChevronRight size={14} />
+      </button>
+    </section>
   );
 }
 const cheerOnce = (k: string, day: string) => { const key = `nt_cheer_${k}_${day}`; let v = store.get(key); if (!v) { v = cheer(k); store.set(key, v); } return v; };
@@ -432,11 +453,14 @@ export function Profile() {
             {mem.etkinlik_sorumlusu && !isBaskan && <span className="pill gold">Etkinlik sorumlusu</span>}
           </div>
         </div>
-        {sum && <div className="stats3"><div><b>{fmtNum(sum.total_pages)}</b><span>toplam sayfa</span></div><div><b>{sum.longest}</b><span>en uzun seri</span></div><div><b>{sum.streak}</b><span>şu anki seri</span></div></div>}
+        {sum && mem.okuma_takibi !== false && <div className="stats3"><div><b>{fmtNum(sum.total_pages)}</b><span>toplam sayfa</span></div><div><b>{sum.longest}</b><span>en uzun seri</span></div><div><b>{sum.streak}</b><span>şu anki seri</span></div></div>}
       </section>
+      {mem.okuma_takibi === false && <p className="note">Okuma takibin kapalı: okumaların raporda görünmez, okuma hatırlatması gelmez. Açılmasını istersen grup yöneticine söyleyebilirsin.</p>}
       <div className="list">
+        {mem.okuma_takibi !== false ? <>
         <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={18} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={18} /></button>
+        </> : <button className="card row-card" onClick={() => go('/kulliyat')}><span className="row-ic"><LuLibraryBig size={18} /></span><span className="row-t"><b>Kütüphane</b><span className="muted small">Risâle-i Nûr Külliyatı, işaretlerin, kaldığın yer</span></span><LuChevronRight size={18} /></button>}
         <button className="card row-card" onClick={() => go('/sohbet')}><span className="row-ic"><LuInbox size={18} /></span><span className="row-t"><b>Mesajlar ve bildirimler</b><span className="muted small">Grup sohbeti, özel mesaj, duyurular</span></span><LuChevronRight size={18} /></button>
         {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={18} /></button>}
         {mem.etkinlik_sorumlusu && !isBaskan && <button className="card row-card" onClick={() => go('/etkinlik')}><span className="row-ic gold"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik ve kamplar</b><span className="muted small">Etkinlik sorumlususun · aç, düzenle, kayıtları yönet</span></span><LuChevronRight size={18} /></button>}
