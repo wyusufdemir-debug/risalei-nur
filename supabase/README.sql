@@ -54,3 +54,5 @@
 -- asama25_vakit_durum.sql (2 Aralık gece uygulandı): durum çubuğunda sıradaki vakit. vakit_bildirim.prefs.durum {on}; vakit_push her vakit girince
 --          ve gece yarısı vakit_durum_metni ile sessiz bildirim (tag 'vakit-durum', silent, loud, ttl sıradaki vakte kadar). Bütün vakit bildirimleri
 --          badge 'vakit' (telefonda cami simgesi; diğerleri yıldız, public/badge-*.png). push fonksiyonu silent/badge geçirir. vakit_bildirim_save 'durum'u kabul eder.
+-- asama25b_vakit_durum_sade.sql (2 Aralık gece uygulandı): grup yöneticisi "çok karmaşık" dedi; durum bildirimi tek satır "Yatsı 19:05 · 23 dk kaldı".
+--          vakit_push 15 dakikada bir, vakte bir saat kala 5 dakikada bir ve vakit girince gönderir (ttl 15 dk); yükte durum {ad,saat,at}, SW kalan süreyi gösterirken hesaplar.

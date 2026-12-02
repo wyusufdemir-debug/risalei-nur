@@ -221,7 +221,7 @@ function BildirimAyar({ y }: { y: Yer }) {
             return (
               <div className={'vb-i vb-durum' + (on ? ' on' : '')}>
                 <div className="vb-row">
-                  <span className="vb-name"><b>Durum çubuğunda sıradaki vakit</b><span>{IOS ? 'iPhone’da desteklenmiyor' : on ? 'Her vakit girince sessizce yenilenir' : 'Kapalı · ses ve titreşim yok'}</span></span>
+                  <span className="vb-name"><b>Durum çubuğunda sıradaki vakit</b><span>{IOS ? 'iPhone’da desteklenmiyor' : on ? 'Sıradaki vakit ve kalan süre · sessiz' : 'Kapalı · ses ve titreşim yok'}</span></span>
                   <label className="sw" aria-label="Durum çubuğunda sıradaki vakit"><input type="checkbox" checked={on} disabled={IOS} onChange={(e) => { const v = e.target.checked; set('durum', { on: v, before: 0 }); store.set('nt_vakit_durum', v); durumYenile(!v); }} /><i /></label>
                 </div>
                 {on && (
@@ -229,9 +229,9 @@ function BildirimAyar({ y }: { y: Yer }) {
                     <span className="lbl">Bildirim alanında şöyle durur</span>
                     <div className="vb-bild" aria-label="Bildirim önizlemesi">
                       <span className="vb-bild-ic"><Star size={14} /></span>
-                      <span className="vb-bild-t"><small>Nur Takip · şimdi</small><b>{m.title}</b><span>{m.body}</span></span>
+                      <span className="vb-bild-t"><small>Nur Takip · şimdi</small><b>{m.title}</b></span>
                     </div>
-                    <span className="muted small">Kaydırıp kapatırsan bir sonraki vakitte yeniden gelir. Kalan süre canlı akmaz; vakit girdikçe güncellenir.</span>
+                    <span className="muted small">Kalan süre 15 dakikada bir, vakte bir saat kala 5 dakikada bir güncellenir; uygulama açıkken dakika dakika. Kaydırıp kapatırsan bir sonraki güncellemede yeniden gelir.</span>
                   </div>
                 )}
               </div>

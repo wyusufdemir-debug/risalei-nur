@@ -74,7 +74,10 @@ Deno.serve(async (req) => {
   const topic = tag ? (tag.length <= 32 ? tag : tag.replace(/[^A-Za-z0-9]/g, "").slice(-32)) : undefined;
   // silent: sessiz yenilenen bildirim (durum çubuğunda sıradaki vakit); badge: 'vakit' ise telefonda cami simgesi
   const payload = JSON.stringify({ title: body.title || "Nur Takip", body: body.body || "", link: body.link || "/", tag,
-    ...(body.silent === true ? { silent: true } : {}), ...(body.badge === "vakit" ? { badge: "vakit" } : {}) });
+    ...(body.silent === true ? { silent: true } : {}), ...(body.badge === "vakit" ? { badge: "vakit" } : {}),
+    // durum: { ad, saat, at } — telefonda kalan süre gösterilirken hesaplansın diye (sıradaki vakit bildirimi)
+    ...(body.durum && typeof body.durum.ad === "string" && /^\d\d:\d\d$/.test(String(body.durum.saat)) && !isNaN(Date.parse(body.durum.at))
+      ? { durum: { ad: body.durum.ad.slice(0, 12), saat: body.durum.saat, at: new Date(body.durum.at).toISOString() } } : {}) });
   const ttl = Number.isFinite(body.ttl) ? Math.max(60, Math.min(86400, Math.round(body.ttl))) : 86400;
   const opts: any = { ttl };
   if (body.urgency === "high") opts.urgency = (webpush as any).Urgency?.High ?? "high";

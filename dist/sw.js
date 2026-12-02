@@ -1,6 +1,6 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-7699cf854e';
-const ASSETS = ["./","index.html","assets/app-CFQCEAMI.js","assets/p-ZNSYD3TP.js","assets/p-S3VKS64V.js","assets/p-NWDQCAHO.js","assets/p-AM6CO7TX.js","assets/p-PYP35EVS.js","assets/p-KXI7TDLH.js","assets/p-W3YDW4G6.js","assets/p-GMVBETTZ.js","assets/p-JHKKZVYK.js","assets/p-TV4XYMYU.js","assets/p-MNCB3VKS.js","assets/p-ATV5WUGU.js","assets/p-TN7SG7KE.js","assets/p-SH7ZT3BC.js","assets/p-RBLJXQLE.js","assets/p-T6UHHE6X.js","assets/p-NIELHS53.js","assets/p-ZFLY26QN.js","assets/p-Z45SNO6Z.js","assets/p-VJIZSBMJ.js","assets/styles-b534901baa.css","manifest.webmanifest","icon-192.png","icon-512.png","badge-96.png","badge-vakit-96.png"];
+const CACHE = 'nur-takip-bcba476b23';
+const ASSETS = ["./","index.html","assets/app-FDC64ZU5.js","assets/p-FWDUWXNH.js","assets/p-VR53ARBO.js","assets/p-7IN7KGU5.js","assets/p-E3VCLAZK.js","assets/p-KVBKKM6U.js","assets/p-KXI7TDLH.js","assets/p-W3YDW4G6.js","assets/p-XEMZHMGM.js","assets/p-JRT5NHBT.js","assets/p-HVYXW734.js","assets/p-CLOFY6HK.js","assets/p-JVMBQHTN.js","assets/p-B5NK5EBP.js","assets/p-RUJV32CZ.js","assets/p-DKHRLQW5.js","assets/p-T6UHHE6X.js","assets/p-3GOT3GJL.js","assets/p-5L45IQYV.js","assets/p-XW3WNY7G.js","assets/p-VJIZSBMJ.js","assets/styles-b534901baa.css","manifest.webmanifest","icon-192.png","icon-512.png","badge-96.png","badge-vakit-96.png"];
 const KCACHE = 'nur-takip-kulliyat-4'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -34,6 +34,13 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Telefona bildirim
+// Durum çubuğundaki sıradaki vakit: kalan süre bildirim gösterilirken hesaplanır ("Yatsı 19:05 · 23 dk kaldı"; vakit.ts durumMetni ile aynı biçim)
+function durumBaslik(x) {
+  const ms = new Date(x.at).getTime() - Date.now();
+  if (!(ms > 0)) return x.ad + ' vakti girdi';
+  const m = Math.ceil(ms / 60000), h = Math.floor(m / 60);
+  return x.ad + ' ' + x.saat + ' · ' + (h ? h + ' sa ' + (m % 60) + ' dk' : (m % 60) + ' dk') + ' kaldı';
+}
 const SB_URL = 'https://pgkoackeueinxkfyoikd.supabase.co', SB_KEY = 'sb_publishable__NEA-_tQG411pD-k30qeig_XekmTPlj';
 // Sohbet bildirimi telefona düştü: gönderen çift tik ("ulaştı") görsün (asama22 bildirim_ulasti; kimlik = abonelik adresi)
 function ulasti(link) {
@@ -50,8 +57,8 @@ self.addEventListener('push', (e) => {
   e.waitUntil(Promise.all([
     // Durum çubuğu simgesi tek renkli olmalı: vakit bildirimleri cami, diğerleri yıldız (asama25).
     // silent: durum çubuğundaki "sıradaki vakit" bildirimi sessizce yenilenir (ses, titreşim yok).
-    self.registration.showNotification(d.title || 'Nur Takip', {
-      body: d.body || '', icon: 'icon-192.png', badge: d.badge === 'vakit' ? 'badge-vakit-96.png' : 'badge-96.png', lang: 'tr', data: { link: d.link || '/' },
+    self.registration.showNotification((d.durum && d.durum.at ? durumBaslik(d.durum) : d.title) || 'Nur Takip', {
+      body: d.durum ? '' : d.body || '', ...(d.durum ? {} : { icon: 'icon-192.png' }), badge: d.badge === 'vakit' ? 'badge-vakit-96.png' : 'badge-96.png', lang: 'tr', data: { link: d.link || '/' },
       ...(d.silent ? { silent: true, ...(d.tag ? { tag: d.tag } : {}) } : d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
     }),
     ulasti(d.link),

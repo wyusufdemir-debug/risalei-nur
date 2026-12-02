@@ -278,6 +278,6 @@ export async function durumYenile(kapat = false) {
     const y = getYer(), m = durumMetni(y.lat, y.lng, y.label), k = m.title + '|' + m.body;
     if (k === durumSon) return;
     durumSon = k;
-    await reg.showNotification(m.title, { body: m.body, tag: 'vakit-durum', silent: true, icon: 'icon-192.png', badge: 'badge-vakit-96.png', lang: 'tr', data: { link: '/vakit' } } as any);
+    await reg.showNotification(m.title, { body: '', tag: 'vakit-durum', silent: true, badge: 'badge-vakit-96.png', lang: 'tr', data: { link: '/vakit' } } as any);
   } catch { /* bildirim gösterilemedi; sunucudaki yenileme sürer */ }
 }

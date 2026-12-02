@@ -34,6 +34,13 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Telefona bildirim
+// Durum çubuğundaki sıradaki vakit: kalan süre bildirim gösterilirken hesaplanır ("Yatsı 19:05 · 23 dk kaldı"; vakit.ts durumMetni ile aynı biçim)
+function durumBaslik(x) {
+  const ms = new Date(x.at).getTime() - Date.now();
+  if (!(ms > 0)) return x.ad + ' vakti girdi';
+  const m = Math.ceil(ms / 60000), h = Math.floor(m / 60);
+  return x.ad + ' ' + x.saat + ' · ' + (h ? h + ' sa ' + (m % 60) + ' dk' : (m % 60) + ' dk') + ' kaldı';
+}
 const SB_URL = '__SB_URL__', SB_KEY = '__SB_KEY__';
 // Sohbet bildirimi telefona düştü: gönderen çift tik ("ulaştı") görsün (asama22 bildirim_ulasti; kimlik = abonelik adresi)
 function ulasti(link) {
@@ -50,8 +57,8 @@ self.addEventListener('push', (e) => {
   e.waitUntil(Promise.all([
     // Durum çubuğu simgesi tek renkli olmalı: vakit bildirimleri cami, diğerleri yıldız (asama25).
     // silent: durum çubuğundaki "sıradaki vakit" bildirimi sessizce yenilenir (ses, titreşim yok).
-    self.registration.showNotification(d.title || 'Nur Takip', {
-      body: d.body || '', icon: 'icon-192.png', badge: d.badge === 'vakit' ? 'badge-vakit-96.png' : 'badge-96.png', lang: 'tr', data: { link: d.link || '/' },
+    self.registration.showNotification((d.durum && d.durum.at ? durumBaslik(d.durum) : d.title) || 'Nur Takip', {
+      body: d.durum ? '' : d.body || '', ...(d.durum ? {} : { icon: 'icon-192.png' }), badge: d.badge === 'vakit' ? 'badge-vakit-96.png' : 'badge-96.png', lang: 'tr', data: { link: d.link || '/' },
       ...(d.silent ? { silent: true, ...(d.tag ? { tag: d.tag } : {}) } : d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
     }),
     ulasti(d.link),
