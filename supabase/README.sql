@@ -48,3 +48,6 @@
 --          admin_overview istatistiklerine ve hâl-hatır listesine girmez (members listesinde 'okuma' bayrağıyla kalır; başka ekranlar kişi listesi olarak kullanıyor),
 --          akşam okuma hatırlatması (push_daily_reminder) gitmez, vakfın bahçesinde ağacı yok. okuma_takibi_kaydet(uuid[]) liste, okuma_takibi_ayarla(user, on) tek kişi;
 --          yalnız grup yöneticisi; sütunda kullanıcı güncelleme izni yok. my_membership, uye_listesi ('okuma'), member_detail alanı taşır.
+-- asama24_katilim_bildirim.sql (2 Aralık akşam uygulandı): requests tetikleyicisi requests_bildir → istek_bildir(): bekleyen katılım ('katilim')
+--          ve hedef değişikliği ('hedef_istek') isteği vakfın etkin grup yöneticilerine gelen kutusu + telefon bildirimi (link /y/onaylar);
+--          karara bağlanınca o satırlar okunmuş olur. Önceden istekler hiç bildirilmiyordu. Onay bekleme ekranında "Onaylanınca bana haber ver".

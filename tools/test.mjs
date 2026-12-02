@@ -21,6 +21,7 @@ const memTalebe = { duty_manager: false, has_duties: true, status: 'active', rol
 const memLead = { ...memTalebe, is_lead: true, full_name: 'Ömer Taş', group_id: 'g1', group_name: 'Merkez', has_groups: true };
 const memBaskan = { ...memTalebe, role: 'baskan', full_name: 'Yusuf Demir', invite_code: '482915' };
 const memTakipsiz = { ...memTalebe, full_name: 'Yunus Arslan', okuma_takibi: false };
+const memBekleyen = { ...memTalebe, status: 'pending', full_name: 'Numan Öztekin' };
 const memSorumlu = { ...memTalebe, duty_manager: true };
 const addD = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const nextDow = (dow) => { for (let i = 0; i < 7; i++) { const x = addD(today, i); const g = new Date(x + 'T12:00:00Z').getUTCDay(); if ((g === 0 ? 7 : g) === dow) return x; } };
@@ -374,6 +375,7 @@ async function shot(name, mem, hash, opts = {}) {
   await setup(page, mem);
   await page.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 3; setTimeout(() => this.onclose && this.onclose({}), 30); } send() {} close() {} }; });
   await page.addInitScript(([s, mode, extra]) => { if (s) localStorage.setItem('nt_session', JSON.stringify(s)); if (mode) localStorage.setItem('nt_mode', JSON.stringify(mode)); for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, JSON.stringify(v)); }, [mem ? session : null, opts.mode || null, opts.store || null]);
+  if (opts.init) await page.addInitScript(opts.init);
   await page.goto('http://localhost:4173/' + (hash || ''));
   await page.waitForTimeout(700);
   if (opts.act) await opts.act(page);
@@ -706,6 +708,9 @@ await shot('216-talebe-detay-takipsiz', memBaskan, '#/y/talebe/u5', { mode: 'yon
 await shot('217-ana-takipsiz', memTakipsiz, '#/', { full: true, store: { nt_oku_last: { b: 1, s: 1 } } });
 await shot('218-profil-takipsiz', memTakipsiz, '#/profil', { full: true });
 await shot('219-ana-takipsiz-ilk', memTakipsiz, '#/', {});
+// Onay bekleyen ekranı: onaylanınca bildirim al (asama24)
+await shot('220-onay-bekleniyor', memBekleyen, '#/', { init: () => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }); } catch {} } });
+await shot('221-onay-bekleniyor-izinsiz', memBekleyen, '#/', {});
 // Denetim: ana ekranların tam boy görüntüleri (talebe ve grup yöneticisi)
 for (const [n, m, h, o] of [['ana', memTalebe, '#/', {}], ['program', memTalebe, '#/program', {}], ['profil', memTalebe, '#/profil', {}], ['vazife', memTalebe, '#/vazife', {}],
   ['etkinlik', memTalebe, '#/etkinlik', {}], ['gelen', memTalebe, '#/gelen', {}], ['y-panel', memBaskan, '#/y', { mode: 'yonetim' }], ['y-program', memBaskan, '#/y/program', { mode: 'yonetim' }],

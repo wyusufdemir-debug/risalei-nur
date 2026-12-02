@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { LuMail, LuShare2, LuCheck, LuBookOpen } from 'react-icons/lu';
+import { LuMail, LuShare2, LuCheck, LuBookOpen, LuBellRing } from 'react-icons/lu';
 import { auth, db, getSession, googleEnabled, CITIES, shareText, store, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useToast } from './ui';
+import { usePush } from './pages-kolay';
 
 function Brand() {
   return (
@@ -214,6 +215,9 @@ export function Setup({ mem, reload }: { mem: any; reload: () => void }) {
 
 export function Pending({ mem, reload }: { mem: any; reload: () => void }) {
   useEffect(() => { const t = setInterval(reload, 30000); return () => clearInterval(t); }, []);
+  const p = usePush();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
   return (
     <main className="auth">
       <Brand />
@@ -221,7 +225,18 @@ export function Pending({ mem, reload }: { mem: any; reload: () => void }) {
         <h2 className="h2">Onay bekleniyor</h2>
         <p><b>{mem.vakif_name}</b> grup yöneticisine katılım isteğin iletildi. Onaylanınca burası kendiliğinden açılır.</p>
         {mem.is_minor && <p className="note">18 yaş altı olduğun için grup yöneticisi önce velinle konuşacak.</p>}
-        <button className="btn btn-lg" onClick={reload}>Yenile</button>
+        {/* Onay bildirimi: uygulamayı kapatsa da onaylanınca telefonuna "Hoş geldin" gelsin */}
+        {p.state === 'on' ? <p className="okbox">Onaylanınca telefonuna bildirim gelecek.</p>
+          : p.state === 'off' ? (
+            <button className="btn btn-gold btn-lg" disabled={busy} onClick={async () => {
+              setBusy(true);
+              try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Tamam; onaylanınca telefonuna bildirim gelecek.' : 'İzin verilmedi; onay sonrası uygulamayı açınca görürsün.' }); }
+              catch (e: any) { toast({ text: e.message || 'Bildirim açılamadı' }); }
+              setBusy(false);
+            }}><LuBellRing size={18} /> Onaylanınca bana haber ver</button>
+          ) : p.state === 'install' ? <p className="note">iPhone’da bildirim için uygulamayı ana ekrana ekleyip oradan açman gerekiyor. Şimdilik bu sayfayı açık bırakabilir ya da sonra tekrar bakabilirsin.</p>
+          : p.state === 'denied' ? <p className="note">Bildirim izni kapalı; onaylanınca uygulamayı açtığında görürsün.</p> : null}
+        <button className={'btn ' + (p.state === 'off' ? 'btn-ghost' : 'btn-lg')} onClick={reload}>Yenile</button>
         <button className="link" onClick={async () => { await db.cancelJoin(); reload(); }}>İsteği geri çek</button>
       </section>
       <div className="auth-foot"><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>
