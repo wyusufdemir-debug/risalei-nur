@@ -448,6 +448,8 @@ export const telGecerli = (s: string | null | undefined) => /^0[2-5]\d{9}$/.test
 export const telGoster = (s: string | null | undefined) => { const d = telDuzelt(s); return /^0\d{10}$/.test(d) ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : (s || ''); };
 export const profilEksik = (mem: any) => !!mem && mem.status === 'active' && 'phone' in mem && (!telGecerli(mem.phone) || !adTamam(mem.full_name || ''));
 
+// Hâl-hatır mesajı (WhatsApp): Panel, kişi detayı ve okuma raporu aynı metni kullanır (3 Aralık, grup yöneticisinin metni)
+export const halText = (_ad?: string) => 'Selamün aleyküm kardeşim, nasılsın, iyi misin inşallah? Okuma listesinde bu aralar seni göremeyince bir halini hatırını sorayım dedim, bir sıkıntın yoktur inşallah. Geçmiş günleri hiç dert etmeden bugün 1-2 sayfa bile olsa okumaya vakit ayırmaya gayret edelim. Rabbim istifadeni artırsın.\n\n> "Allah Teâlâ’ya amellerin en sevimli (en makbul) olanı, az da olsa devamlı olanıdır."';
 export const waLink = (phone: string | null | undefined, text: string) => {
   let p = (phone || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '90' + p.slice(1); if (p.length === 10) p = '90' + p;
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;

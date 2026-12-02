@@ -3,7 +3,7 @@
 // Sade tutuldu (1 Aralık 2026, grup yöneticisi): yalnızca takvim; ismin solunda göz (ayrıntı), sağında sohbet (WhatsApp hâl-hatır) ve telefon (ara).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuChevronLeft, LuChevronRight, LuDownload, LuMessageCircle, LuPhone, LuEye, LuUser, LuBookOpenCheck, LuNotebookPen } from 'react-icons/lu';
-import { db, fmtNum, fmtDate, relDay, trToday, waLink } from './lib';
+import { db, fmtNum, fmtDate, relDay, trToday, waLink, halText } from './lib';
 import { useApp } from './ctx';
 import { Header, Seg, Loading, Empty, Sheet, useAsync, useToast, go } from './ui';
 import { addDays, useHesapsiz } from './core';
@@ -18,7 +18,6 @@ const GUN = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const wd = (iso: string) => (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = Pazartesi
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 const kisa = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short' });
-const halText = (name: string) => `Selamün aleyküm ${name.split(' ')[0]} kardeşim, nasılsın? Seni özledik; dua ediyoruz. Okumalarında kolaylık dileriz.`;
 const telHref = (phone: string) => 'tel:' + phone.replace(/[^\d+]/g, '');
 const CLS_AD: Record<Cls, string> = { tam: 'tam', kismi: 'kısmi', hic: 'okunmadı', bugun: 'bugün sürüyor', once: 'katılmadan önce' };
 
