@@ -302,7 +302,7 @@ async function setup(page, mem) {
       return json({ target: 25, goal_days_before: g, today_pages: 18, cycles: rich ? ['2026-10-02'] : [], week_pages: 18, weeks_met: 3, cuz_done: rich ? 3 : 1,
         books: rich ? [{ name: 'Sözler', done_on: '2026-09-14' }, { name: 'Lem\'alar', done_on: '2026-11-20' }] : [], growing: { name: 'Mektubat', frac: 0.42 },
         vakif: { trees: tr, month_pages: 9184, cuz_done: 46 } }); }
-    if (p.endsWith('/rpc/vakit_bildirim_get')) return json({ prefs: { imsak: { on: true, before: 15 }, cuma: { on: true, before: 45 } } });
+    if (p.endsWith('/rpc/vakit_bildirim_get')) return json({ prefs: { imsak: { on: true, before: 15 }, cuma: { on: true, before: 45 }, ...(globalThis.__durum ? { durum: { on: true, before: 0 } } : {}) } });
     if (p.endsWith('/rpc/vakit_bildirim_save')) { const b = JSON.parse(route.request().postData()); return json({ prefs: b.p_prefs }); }
     if (p.endsWith('/rpc/lugat_list')) return json(mem.role === 'baskan' ? { hikmet: 'gaye ve fayda gözetme; her şeyin bir maksatla yaratılması' } : {});
     if (p.endsWith('/rpc/lugat_save')) { const b = JSON.parse(route.request().postData()); return json({ [b.p_kelime]: b.p_anlam }); }
@@ -584,6 +584,15 @@ await shot('123-ozel', memTalebe, '#/vakit', { act: async (p) => { await p.getBy
 await shot('124-imsakiye', memTalebe, '#/vakit', { act: async (p) => { await p.getByText('İmsakiye').click(); await p.waitForTimeout(600); } });
 await shot('125-dini', memTalebe, '#/vakit', { act: async (p) => { await p.getByText('Dinî günler').click(); await p.waitForTimeout(600); } });
 await shot('126-ayar', memTalebe, '#/vakit', { act: async (p) => { await p.locator('.vk-gear').click(); await p.waitForTimeout(600); } });
+// Durum çubuğunda sıradaki vakit (asama25): bildirim açık telefon taklidi
+const pushAcik = () => { try { Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); } catch {}
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/deneme', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'a', auth: 'b' } }; } };
+  const reg = { pushManager: { getSubscription: async () => sub }, showNotification: async () => {} };
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistration = async () => reg; };
+globalThis.__durum = true;
+await shot('126b-durum-cubugu', memTalebe, '#/vakit', { init: pushAcik, store: { nt_vakit: { mode: 'sehir', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir', home: true } },
+  act: async (p) => { await p.locator('.vk-gear').click(); await p.waitForTimeout(700); await p.locator('.vb-durum').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); } });
+globalThis.__durum = false;
 await shot('127-kible', memTalebe, '#/vakit/kible', { store: { nt_vakit: { mode: 'gps', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir yakını', acc: 13, home: true } }, act: async (p) => { await p.waitForTimeout(3000); } });
 await shot('128-ana-serit', memTalebe, '#/', { store: { nt_vakit_open: false } });
 await shot('129-ana-acik', memTalebe, '#/', { store: { nt_vakit_open: false }, act: async (p) => { await p.locator('button.vkm-bas').click(); await p.waitForTimeout(300); } });

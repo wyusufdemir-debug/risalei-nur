@@ -2,7 +2,7 @@
 // Ağır ekranlar (program, vazife, hatim, etkinlik, yönetim) ihtiyaç anında ayrı dosyadan yüklenir.
 import { useEffect, useState } from 'react';
 import { LuMessagesSquare, LuChevronRight, LuMoonStar, LuChevronDown, LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunDim, LuSunset } from 'react-icons/lu';
-import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText } from './vakit';
+import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText, durumMetni } from './vakit';
 import { HayatAgaci, stageOf, lowerTr, STAGE_NAMES } from './agac';
 import { canli } from './canli';
 import { db, store, fmtDate, trToday, getSession } from './lib';
@@ -261,4 +261,23 @@ export function MesajSekme({ on }: { on: 'sohbet' | 'gelen' }) {
       <button role="tab" aria-selected={on === 'gelen'} className={on === 'gelen' ? 'on' : ''} onClick={() => on !== 'gelen' && go('/gelen')}>Bildirimler{n.gelen > 0 && <i className="seg-n">{n.gelen}</i>}</button>
     </div>
   );
+}
+
+// ---------- Durum çubuğunda sıradaki vakit (asama25) ----------
+// Sunucu her vakit girince sessiz bildirimi yeniler (vakit_push → tag 'vakit-durum'). Uygulama açıkken burada da yenilenir:
+// anahtar açılınca hemen görünsün, gece yarısından sonra "(yarın)" düşsün. Yerel işaret 'nt_vakit_durum' (Vakit ayarları yazar).
+const IOS_D = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+let durumSon = '';
+export async function durumYenile(kapat = false) {
+  try {
+    if (IOS_D || !('serviceWorker' in navigator) || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return;
+    if (kapat) { durumSon = ''; (await reg.getNotifications({ tag: 'vakit-durum' })).forEach((n) => n.close()); return; }
+    if (!store.get('nt_vakit_durum')) return;
+    const y = getYer(), m = durumMetni(y.lat, y.lng, y.label), k = m.title + '|' + m.body;
+    if (k === durumSon) return;
+    durumSon = k;
+    await reg.showNotification(m.title, { body: m.body, tag: 'vakit-durum', silent: true, icon: 'icon-192.png', badge: 'badge-vakit-96.png', lang: 'tr', data: { link: '/vakit' } } as any);
+  } catch { /* bildirim gösterilemedi; sunucudaki yenileme sürer */ }
 }

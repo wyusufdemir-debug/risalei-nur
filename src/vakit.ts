@@ -49,6 +49,15 @@ export function nextPrayer(lat: number, lng: number, now = new Date()) {
   const tm = times(lat, lng, addDay(today, 1));
   return { kind: 'imsak' as Kind, at: tm.imsak, cur: 'yatsi' as Kind, today: t };
 }
+// Durum çubuğundaki sessiz vakit bildirimi (asama25): sıradaki vakit başlıkta, ardından gelen iki vakit ve konum altta.
+// Sunucudaki vakit_push aynı metni üretir; değiştirirsen ikisini birlikte değiştir.
+export function durumMetni(lat: number, lng: number, label: string, now = new Date()) {
+  const d0 = dayOf(now), d1 = addDay(d0, 1);
+  const l = [...KINDS.map((k) => [k, at(lat, lng, d0, k), false] as const), ...KINDS.map((k) => [k, at(lat, lng, d1, k), true] as const)]
+    .filter(([, t]) => t.getTime() > now.getTime()).slice(0, 3);
+  const [k, t, yarin] = l[0];
+  return { title: `Sıradaki: ${KNAME[k]} ${hm(t)}${yarin ? ' (yarın)' : ''}`, body: [...l.slice(1).map(([k2, t2]) => `${KNAME[k2]} ${hm(t2)}`), label].filter(Boolean).join(' · '), at: t };
+}
 export const left = (ms: number) => { const m = Math.max(0, Math.ceil(ms / 60e3)); const h = Math.floor(m / 60); return { h, m: m % 60, text: h ? `${h} sa ${m % 60} dk` : `${m % 60} dk` }; };
 
 // Kerahat, duha ve gecenin bölümleri (Diyanet: güneş doğduktan 45 dk sonrasına, akşamdan 45 dk öncesine, öğleden 10 dk öncesine kadar kerahat)

@@ -51,3 +51,6 @@
 -- asama24_katilim_bildirim.sql (2 Aralık akşam uygulandı): requests tetikleyicisi requests_bildir → istek_bildir(): bekleyen katılım ('katilim')
 --          ve hedef değişikliği ('hedef_istek') isteği vakfın etkin grup yöneticilerine gelen kutusu + telefon bildirimi (link /y/onaylar);
 --          karara bağlanınca o satırlar okunmuş olur. Önceden istekler hiç bildirilmiyordu. Onay bekleme ekranında "Onaylanınca bana haber ver".
+-- asama25_vakit_durum.sql (2 Aralık gece uygulandı): durum çubuğunda sıradaki vakit. vakit_bildirim.prefs.durum {on}; vakit_push her vakit girince
+--          ve gece yarısı vakit_durum_metni ile sessiz bildirim (tag 'vakit-durum', silent, loud, ttl sıradaki vakte kadar). Bütün vakit bildirimleri
+--          badge 'vakit' (telefonda cami simgesi; diğerleri yıldız, public/badge-*.png). push fonksiyonu silent/badge geçirir. vakit_bildirim_save 'durum'u kabul eder.

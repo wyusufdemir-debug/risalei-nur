@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import { LuMapPin, LuMoon, LuCompass, LuSun, 
   LuChevronLeft, LuChevronRight, LuLocateFixed, LuBellRing, LuInfo } from 'react-icons/lu';
-import { db } from './lib';
-import { Header, Sheet, Seg, useToast, back, STAR } from './ui';
-import { useNow, useYer, VakitCard, VPanel } from './core';
+import { db, store } from './lib';
+import { Header, Sheet, Seg, useToast, back, STAR, Star } from './ui';
+import { useNow, useYer, VakitCard, VPanel, durumYenile } from './core';
 import { usePush } from './pages-kolay';
 import { KINDS, KNAME, Kind, times, hm, dayOf, addDay, dayKey, Day, special, hijriText, HAY, hijri, diniGunler, qibla, yon, sunInQibla,
-  CITY, setYer, getYer, nearestCity, Yer, AYET_NAMAZ, AYLAR, GUN_UZUN, dow, dText } from './vakit';
+  CITY, setYer, getYer, nearestCity, Yer, AYET_NAMAZ, AYLAR, GUN_UZUN, dow, dText, durumMetni } from './vakit';
 
 const GUNLER = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 const diffDays = (a: Day, b: Day) => Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5);
@@ -138,7 +138,8 @@ function Dini({ today }: { today: Day }) {
 
 // ---------- Ayarlar: konum, ana sayfa, bildirim ----------
 type Pref = { on: boolean; before: number };
-type Prefs = Partial<Record<Kind | 'cuma', Pref>>;
+type Prefs = Partial<Record<Kind | 'cuma' | 'durum', Pref>>;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const BEFORE = [0, 5, 10, 15, 20, 30, 45, 60];
 function Ayar({ y }: { y: Yer }) {
   const toast = useToast();
@@ -176,7 +177,7 @@ async function syncLoc() {
 
 function useBildirim() {
   const [st, setSt] = useState<{ prefs: Prefs } | null>(null);
-  const load = () => db.vakitBildirim().then((r: any) => setSt({ prefs: (r && r.prefs) || {} })).catch(() => setSt({ prefs: {} }));
+  const load = () => db.vakitBildirim().then((r: any) => { const prefs = (r && r.prefs) || {}; setSt({ prefs }); store.set('nt_vakit_durum', !!prefs.durum?.on); }).catch(() => setSt({ prefs: {} }));
   useEffect(() => { load(); }, []);
   return { st, setSt, load };
 }
@@ -200,7 +201,7 @@ function BildirimAyar({ y }: { y: Yer }) {
     setSt({ prefs });
     try { await db.vakitBildirimSave(prefs, y.lat, y.lng, y.label); } catch (e: any) { toast({ text: e.message }); }
   };
-  const set = (k: Kind | 'cuma', p: Partial<Pref>) => { const cur = st?.prefs[k] || { on: false, before: k === 'cuma' ? 45 : 15 }; save({ ...(st?.prefs || {}), [k]: { ...cur, ...p } }); };
+  const set = (k: Kind | 'cuma' | 'durum', p: Partial<Pref>) => { const cur = st?.prefs[k] || { on: false, before: k === 'cuma' ? 45 : 15 }; save({ ...(st?.prefs || {}), [k]: { ...cur, ...p } }); };
   const today = times(y.lat, y.lng, dayOf());
   return (
     <section className="stack vb">
@@ -214,6 +215,28 @@ function BildirimAyar({ y }: { y: Yer }) {
         </div>
       ) : !st ? <span className="muted small">Yükleniyor…</span> : (
         <div className="vb-list">
+          {/* Durum çubuğunda sıradaki vakit (asama25): her vakit girince sessizce yenilenen tek bildirim */}
+          {(() => {
+            const on = !!st.prefs.durum?.on, m = durumMetni(y.lat, y.lng, y.label);
+            return (
+              <div className={'vb-i vb-durum' + (on ? ' on' : '')}>
+                <div className="vb-row">
+                  <span className="vb-name"><b>Durum çubuğunda sıradaki vakit</b><span>{IOS ? 'iPhone’da desteklenmiyor' : on ? 'Her vakit girince sessizce yenilenir' : 'Kapalı · ses ve titreşim yok'}</span></span>
+                  <label className="sw" aria-label="Durum çubuğunda sıradaki vakit"><input type="checkbox" checked={on} disabled={IOS} onChange={(e) => { const v = e.target.checked; set('durum', { on: v, before: 0 }); store.set('nt_vakit_durum', v); durumYenile(!v); }} /><i /></label>
+                </div>
+                {on && (
+                  <div className="vb-more">
+                    <span className="lbl">Bildirim alanında şöyle durur</span>
+                    <div className="vb-bild" aria-label="Bildirim önizlemesi">
+                      <span className="vb-bild-ic"><Star size={14} /></span>
+                      <span className="vb-bild-t"><small>Nur Takip · şimdi</small><b>{m.title}</b><span>{m.body}</span></span>
+                    </div>
+                    <span className="muted small">Kaydırıp kapatırsan bir sonraki vakitte yeniden gelir. Kalan süre canlı akmaz; vakit girdikçe güncellenir.</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           {([...KINDS, 'cuma'] as (Kind | 'cuma')[]).map((k) => {
             const p = st.prefs[k] || { on: false, before: k === 'cuma' ? 45 : 15 };
             const name = k === 'cuma' ? 'Cuma namazı' : KNAME[k];

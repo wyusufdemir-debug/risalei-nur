@@ -62,7 +62,7 @@ const version = h(Buffer.concat([Buffer.from(js), css]));
 const libSabit = (ad) => { const m = new RegExp(`export const ${ad} = '([^']+)'`).exec(fs.readFileSync('src/lib.ts', 'utf8')); if (!m) throw new Error(ad + ' bulunamadı'); return m[1]; };
 const sw = fs.readFileSync('sw.template.js', 'utf8')
   .replace('__VERSION__', version)
-  .replace('__ASSETS__', JSON.stringify(['./', 'index.html', jsName, ...chunks, cssName, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']))
+  .replace('__ASSETS__', JSON.stringify(['./', 'index.html', jsName, ...chunks, cssName, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png', 'badge-vakit-96.png']))
   .replace('__SB_URL__', libSabit('SB_URL')).replace('__SB_KEY__', libSabit('SB_KEY'));
 fs.writeFileSync(path.join(out, 'sw.js'), sw);
 console.log('dist hazır:', jsName, (entry.contents.length / 1024).toFixed(0) + ' KB ilk açılış,', chunks.length, 'parça', (js.length / 1024).toFixed(0) + ' KB toplam ·', cssName, 'sürüm', version);

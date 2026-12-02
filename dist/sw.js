@@ -1,6 +1,6 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-c614fac69a';
-const ASSETS = ["./","index.html","assets/app-EWK2YNVP.js","assets/p-N7DKJQIF.js","assets/p-QLNHCDYB.js","assets/p-CNETMIEJ.js","assets/p-LKTYA4GZ.js","assets/p-WDKD44FB.js","assets/p-KXI7TDLH.js","assets/p-W3YDW4G6.js","assets/p-WRBDMI6Z.js","assets/p-PHRZ6TIW.js","assets/p-HU5K6CYR.js","assets/p-WGEBSWJL.js","assets/p-V4TJVMO7.js","assets/p-LCK4TB6A.js","assets/p-IRSCMZ3Y.js","assets/p-SEP2XF5N.js","assets/p-T6UHHE6X.js","assets/p-DEHJQMQH.js","assets/p-LVWOQA6W.js","assets/p-BMIFUDTZ.js","assets/p-VJIZSBMJ.js","assets/styles-2bbddcc1b0.css","manifest.webmanifest","icon-192.png","icon-512.png"];
+const CACHE = 'nur-takip-7699cf854e';
+const ASSETS = ["./","index.html","assets/app-CFQCEAMI.js","assets/p-ZNSYD3TP.js","assets/p-S3VKS64V.js","assets/p-NWDQCAHO.js","assets/p-AM6CO7TX.js","assets/p-PYP35EVS.js","assets/p-KXI7TDLH.js","assets/p-W3YDW4G6.js","assets/p-GMVBETTZ.js","assets/p-JHKKZVYK.js","assets/p-TV4XYMYU.js","assets/p-MNCB3VKS.js","assets/p-ATV5WUGU.js","assets/p-TN7SG7KE.js","assets/p-SH7ZT3BC.js","assets/p-RBLJXQLE.js","assets/p-T6UHHE6X.js","assets/p-NIELHS53.js","assets/p-ZFLY26QN.js","assets/p-Z45SNO6Z.js","assets/p-VJIZSBMJ.js","assets/styles-b534901baa.css","manifest.webmanifest","icon-192.png","icon-512.png","badge-96.png","badge-vakit-96.png"];
 const KCACHE = 'nur-takip-kulliyat-4'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -48,9 +48,11 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(Promise.all([
+    // Durum çubuğu simgesi tek renkli olmalı: vakit bildirimleri cami, diğerleri yıldız (asama25).
+    // silent: durum çubuğundaki "sıradaki vakit" bildirimi sessizce yenilenir (ses, titreşim yok).
     self.registration.showNotification(d.title || 'Nur Takip', {
-      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'tr', data: { link: d.link || '/' },
-      ...(d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
+      body: d.body || '', icon: 'icon-192.png', badge: d.badge === 'vakit' ? 'badge-vakit-96.png' : 'badge-96.png', lang: 'tr', data: { link: d.link || '/' },
+      ...(d.silent ? { silent: true, ...(d.tag ? { tag: d.tag } : {}) } : d.tag ? { tag: d.tag, renotify: true, vibrate: [200, 100, 200] } : {}),
     }),
     ulasti(d.link),
   ]));

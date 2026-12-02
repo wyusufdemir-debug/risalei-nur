@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { LuLibraryBig, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, LuHandHeart, LuWifiOff } from 'react-icons/lu';
 import { auth, db, getSession, onAuth, queue, store, profilEksik } from './lib';
 import { AppCtx, AddPreset } from './ctx';
+import { durumYenile } from './core';
 import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook, MihrabIcon } from './ui';
 import { Home, AddReading, FihristListe, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
 
@@ -56,6 +57,9 @@ function Member({ uid }: { uid: string }) {
   const route = useRoute();
   const reloadMem = useCallback(async () => { try { setMem(await db.membership()); setErr(null); } catch (e: any) { setErr(e.message); } }, []);
   useEffect(() => { reloadMem(); }, []);
+  // Durum çubuğundaki sıradaki vakit bildirimi (asama25): uygulama açıkken güncel tut
+  useEffect(() => { durumYenile(); const iv = setInterval(() => durumYenile(), 60000); const v = () => { if (document.visibilityState === 'visible') durumYenile(); };
+    document.addEventListener('visibilitychange', v); return () => { clearInterval(iv); document.removeEventListener('visibilitychange', v); }; }, []);
   if (!mem) return err ? <div className="center-full stack"><p className="err">{err}</p><button className="btn" onClick={reloadMem}>Tekrar dene</button></div> : <div className="center-full"><Spinner /></div>;
   if (mem.status === 'pending') return <Suspense fallback={<div className="center-full"><Spinner /></div>}><Pending mem={mem} reload={reloadMem} /></Suspense>;
   if (mem.status !== 'active') return <Suspense fallback={<div className="center-full"><Spinner /></div>}>{route === '/kurulum' ? <Setup mem={mem} reload={reloadMem} /> : <Join mem={mem} reload={reloadMem} />}</Suspense>;
