@@ -248,7 +248,7 @@ async function setup(page, mem) {
           M({ id: 'm1', uid: 'u3', ad: 'Ömer Taş', rol: 'grup rehberi', metin: 'Yarın dersten önce çay bende. Kurabiye getirebilecek olan var mı?', at: ago(95), tepki: [{ e: '👍', n: 3, ben: true, kim: 'Sen, Bekir, Mustafa' }, { e: '❤️', n: 1, ben: false, kim: 'Hasan' }] }),
           M({ id: 'm2', uid: 'u2', ad: 'Hasan Kaya', metin: 'Ben getiririm inşallah.', at: ago(92), yanit: { id: 'm1', ad: 'Ömer Taş', metin: 'Yarın dersten önce çay bende. Kurabiye getirebilecek olan var mı?' } }),
           M({ id: 'm3', uid: 'u0', ad: 'Yusuf Demir', rol: 'grup yöneticisi', metin: '', at: ago(80), ek: { t: 'program', tur: 'ev', baslik: 'Ev dersi · Hasan Kaya', alt: 'Cuma · 19:40 · Yenimahalle', href: '/ev/x' } }),
-          M({ id: 'm4', uid: me, ad: 'Ahmet Demir', metin: 'Günün okumasından. Hayırlı akşamlar kardeşlerim.', at: ago(60), ek: { t: 'alinti', kitap: 'Sözler', bolum: 'Yirmi Üçüncü Söz', metin: 'İnsan bu kâinata bir halife olarak gönderilmiş; vazifesi marifet ve ibadettir.', href: '/oku/1/23' }, tepki: [{ e: '🤲', n: 5, ben: false, kim: 'Ömer, Hasan, Bekir, Yusuf, Mustafa' }, { e: '🌹', n: 2, ben: false, kim: 'Kerem, Osman' }], d: { t: 13, u: 11, o: 5 } }),
+          M({ id: 'm4', uid: me, ad: 'Ahmet Demir', metin: 'Günün okumasından. Hayırlı akşamlar kardeşlerim.', at: ago(60), ek: { t: 'alinti', kitap: 'Sözler', bolum: 'Birinci Söz', metin: 'İşte rahmet seni ey insan! O Müstağni-i Ale’l-ıtlak’ın ve Sultan-ı Sermedî’nin huzuruna çıkarır ve ona dost yapar ve ona muhatap eder ve sevgili bir abd vaziyetini verir.', href: '/oku/1/1' }, tepki: [{ e: '🤲', n: 5, ben: false, kim: 'Ömer, Hasan, Bekir, Yusuf, Mustafa' }, { e: '🌹', n: 2, ben: false, kim: 'Kerem, Osman' }], d: { t: 13, u: 11, o: 5 } }),
           M({ id: 'm5', uid: 'u4', ad: 'Bekir Tunç', metin: '@Ahmet Demir kitabın bende kalmış, yarın getiriyorum.', at: ago(25) }),
           M({ id: 'm6', uid: 'u2', ad: 'Hasan Kaya', metin: 'Bu mesaj silindi', silindi: true, at: ago(20) }),
         ] });
@@ -610,6 +610,16 @@ await shot('165-gorundu-mu', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000
 await shot('166-duyuru-gorenler', memBaskan, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000003', { act: async (p) => { await p.locator('.bl').first().click({ button: 'right' }); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Kimler gördü' }).click(); await p.waitForTimeout(500); } });
 await shot('167-ozel-koyu', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000004', { dark: true });
 await shot('168-mesajlar-koyu', memTalebe, '#/sohbet', { dark: true });
+// Alıntıya dokununca alıntılanan paragrafa gider (eski mesaj: paragraf sırası yok, metinle bulunur)
+const hedefKontrol = async (p, bas) => {
+  await p.waitForSelector('.rd-hedef', { timeout: 4000 });
+  const r = await p.evaluate(() => { const e = document.querySelector('.rd-hedef'); return { t: (e?.textContent || '').slice(0, 40), i: e?.getAttribute('data-i'), y: Math.round(window.scrollY), top: Math.round(e?.getBoundingClientRect().top ?? -1) }; });
+  if (!r.t.startsWith(bas) || r.y < 1000 || r.top < 0 || r.top > 300) throw new Error('Alıntı paragrafına gitmedi: ' + JSON.stringify(r));
+  console.log('alıntı hedefi', JSON.stringify(r));
+};
+await shot('169-alinti-hedef', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001', { act: async (p) => { await p.locator('.ek-alinti').first().click(); await p.waitForTimeout(600); await hedefKontrol(p, 'İşte rahmet seni ey insan'); } });
+// Yeni mesaj: paragraf sırası (i) taşır
+await shot('170-alinti-sira', memTalebe, '#/sohbet', { act: async (p) => { await p.evaluate(() => { sessionStorage.setItem('nt_oku_goto', JSON.stringify({ b: 1, s: 1, i: 72, t: '' })); location.hash = '#/oku/1/1'; }); await p.waitForTimeout(600); await hedefKontrol(p, 'İşte rahmet seni ey insan'); } });
 await shot('132-ana-bahce', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(200); } });
 summary.today_pages = 28; summary.week[0] = 28;
 await shot('133c-ana-hedef-tamam', memTalebe, '#/');

@@ -1086,6 +1086,10 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .bl-silindi { font-size: .875rem; opacity: .7; }
 .bl-z { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: .6875rem; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
 .bl.ben .bl-z { color: #CFE8DA; }
+/* Sohbetten ya da işaretten gelinen paragraf kısa bir an altınla belirir (okuma ekranı) */
+.rd-hedef { animation: rd-hedef 2.8s ease-out; border-radius: 6px; }
+@keyframes rd-hedef { 0%, 45% { background: rgba(227, 176, 75, .28); box-shadow: 0 0 0 6px rgba(227, 176, 75, .28); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .rd-hedef { animation-duration: .01s; outline: 2px solid var(--gold); outline-offset: 4px; } }
 /* Tikler (asama22): gri = gönderildi/ulaştı, mavi = gördü. Mavi her zeminde 3:1 üstü (yeşil balon, kart, duyuru balonu). */
 .tik { display: inline-flex; align-items: center; gap: 3px; color: inherit; line-height: 1; }
 button.tik { position: relative; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }

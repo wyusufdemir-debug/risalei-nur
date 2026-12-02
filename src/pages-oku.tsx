@@ -22,6 +22,20 @@ type Tip = { k: 'w'; w: Word | null; at?: Spot } | { k: 'm'; text: string; list:
 const foldCh = (c: string) => { const l = c.toLocaleLowerCase('tr'); const d = l.normalize('NFD')[0] || c; return d === 'ı' ? 'i' : d; };
 const fold = (s: string) => { let o = ''; for (let i = 0; i < s.length; i++) o += foldCh(s[i]); return o; };
 const withAr = (t: string) => t.replace(/⁅([^⁆]*)⁆/g, '$1').replace(/\[\^\w+\]/g, '').replace(/\*\*|⟪|⟫/g, '').replace(/\s+\n/g, '\n').trim();
+// Sohbetten/işaretten gelinen paragraf: kayıtlı sıra metni tutuyorsa o, tutmuyorsa (eski mesaj ya da metin güncellendi)
+// alıntının başıyla aranır; hâşiyeden alıntıysa hâşiyenin geçtiği paragraf.
+function hedefBlok(sec: Sec, g: { i?: number | null; t?: string }): number | null {
+  const bas = (g.t || '').slice(0, 60);
+  const tutar = (i: number) => !bas || withAr(sec.b[i]?.[1] || '').startsWith(bas);
+  if (g.i != null && sec.b[g.i] && tutar(g.i)) return g.i;
+  if (bas) {
+    const k = sec.b.findIndex(([, t]) => withAr(t).startsWith(bas));
+    if (k >= 0) return k;
+    const n = sec.n.findIndex(([, t]) => withAr(t).startsWith(bas));
+    if (n >= 0) { const j = sec.b.findIndex(([, t]) => t.includes(`[^${sec.n[n][0]}]`)); if (j >= 0) return j; }
+  }
+  return g.i != null && sec.b[g.i] ? g.i : null;
+}
 const plain = (t: string) => t.replace(/⁅[^⁆]*⁆/g, ' ').replace(/\[\^\w+\]/g, '').replace(/\*\*|⟪|⟫/g, '');
 const secCache = new Map<string, Sec>();
 async function loadSec(b: number, s: number): Promise<Sec> {
@@ -373,7 +387,12 @@ export function Oku({ b, s }: { b: number; s: number }) {
     const pq = JSON.parse(sessionStorage.getItem('nt_oku_q') || 'null'), pg = JSON.parse(sessionStorage.getItem('nt_oku_goto') || 'null');
     sessionStorage.removeItem('nt_oku_q'); sessionStorage.removeItem('nt_oku_goto');
     if (pq && pq.b === b && pq.s === s) { jumpK.current = pq.k || 0; setQ(pq.q); setSearching(true); }
-    else if (pg && pg.b === b && pg.s === s) requestAnimationFrame(() => { el.querySelector(`[data-i="${pg.i}"]`)?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); });
+    else if (pg && pg.b === b && pg.s === s) requestAnimationFrame(() => {
+      const i = hedefBlok(sec, pg), t = i != null ? el.querySelector<HTMLElement>(`[data-i="${i}"]`) : null;
+      if (!t) { window.scrollTo(0, 0); return; }
+      t.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80);
+      t.classList.add('rd-hedef'); window.setTimeout(() => t.classList.remove('rd-hedef'), 2800);
+    });
     else if (startRef.current > 0.02) {
       requestAnimationFrame(() => { const top = el.getBoundingClientRect().top + window.scrollY; window.scrollTo(0, Math.max(0, top + el.offsetHeight * startRef.current - window.innerHeight * 0.4)); });
       toast({ text: `Kaldığın yerden devam (%${Math.round(startRef.current * 100)})`, action: { label: 'Başa dön', run: () => { startRef.current = 0; maxRef.current = 0; window.scrollTo(0, 0); } }, ms: 5000 });
@@ -474,7 +493,12 @@ export function Oku({ b, s }: { b: number; s: number }) {
   const quote = (at: Spot) => `“${blockText(at)}”\n— ${book.name}, ${secMeta!.title}`;
   const copyAt = async (at: Spot) => { try { await navigator.clipboard.writeText(quote(at)); toast({ text: 'Paragraf kopyalandı (kaynağıyla)' }); } catch { const r = await shareText(quote(at)); if (r === 'copied') toast({ text: 'Paragraf kopyalandı' }); } };
   const shareAt = async (at: Spot) => { const r = await shareText(quote(at)); if (r === 'copied') toast({ text: 'Paragraf kopyalandı' }); };
-  const gonderAt = (at: Spot) => { setTip(null); setGonder({ t: 'alinti', kitap: book.name, bolum: secMeta!.title, metin: blockText(at).slice(0, 680), href: `/oku/${b}/${s}` }); };
+  // Alıntı kartı paragrafın sırasını da taşır (i); alan kişi dokununca o paragrafa gider (hâşiyede: hâşiyenin geçtiği paragraf)
+  const gonderAt = (at: Spot) => {
+    setTip(null);
+    const i = at.i != null ? at.i : at.n != null && sec ? sec.b.findIndex(([, t]) => t.includes(`[^${sec.n[at.n!]?.[0]}]`)) : -1;
+    setGonder({ t: 'alinti', kitap: book.name, bolum: secMeta!.title, metin: blockText(at).slice(0, 680), href: `/oku/${b}/${s}`, ...(i >= 0 ? { i } : {}) });
+  };
   const markHere = (at: Spot) => { markAt.current = at.i; setTip(null); openMark(); };
   const findWord = (w: string) => { setTip(null); setQ(w); setSearching(true); };
   const onTap = (e: { target: EventTarget; clientX: number; clientY: number }) => {

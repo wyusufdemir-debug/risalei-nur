@@ -56,11 +56,18 @@ function Metin({ t, adlar }: { t: string; adlar: string[] }) {
     : <Fragment key={i}>{p}</Fragment>))}</>;
 }
 
+// Alıntıya dokununca kitabın başına değil, alıntılanan paragrafa git (okuma ekranı nt_oku_goto'yu okur)
+function okuyaGit(ek: any) {
+  const m = /^\/oku\/(\d+)\/(\d+)$/.exec(ek.href || '');
+  if (m) sessionStorage.setItem('nt_oku_goto', JSON.stringify({ b: +m[1], s: +m[2], i: typeof ek.i === 'number' ? ek.i : null, t: ek.metin || '' }));
+  go(ek.href);
+}
+
 const TUR_AD: Record<string, string> = { ders: 'DERS', sohbet: 'SOHBET', ev: 'EV DERSİ', etkinlik: 'ETKİNLİK', kamp: 'KAMP', gezi: 'GEZİ', vazife: 'VAZİFE', hatim: 'HATİM' };
 function Ek({ ek }: { ek: any }) {
   if (!ek) return null;
   if (ek.t === 'alinti' || ek.t === 'ayet') return (
-    <button className="ek-alinti" onClick={(e) => { e.stopPropagation(); if (ek.href) go(ek.href); }} aria-label="Okuma ekranında aç">
+    <button className="ek-alinti" onClick={(e) => { e.stopPropagation(); if (ek.href) okuyaGit(ek); }} aria-label="Okuma ekranında, bu paragrafta aç">
       <span className="ek-k">{ek.t === 'ayet' ? 'ÂYET' : 'OKUMA EKRANINDAN'}</span>
       <span className="ek-q">“{ek.metin}”</span>
       <span className="ek-s">{ek.t === 'ayet' ? ek.kaynak : [ek.kitap, ek.bolum].filter(Boolean).join(' · ')}</span>
