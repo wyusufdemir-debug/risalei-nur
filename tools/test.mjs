@@ -306,7 +306,8 @@ async function setup(page, mem) {
           p, t: days.map((d) => (j === 1 && d < addD(today, -10) ? 15 : tg)), k: j % 4 === 0 ? 40 : 0, last: j === 7 ? addD(today, -40) : addD(today, -(j % 3)) }; });
       const takipte = members.filter((x) => x.name !== 'Yunus Arslan' && x.name !== 'Osman Kılıç');  // okuma takibi dışında iki kardeş
       if (mem?.is_lead && mem.role !== 'baskan') return json({ from: f, to: t, today, is_baskan: false, takipsiz: 2, members: takipte.filter((x) => x.group === 'Merkez'), groups: [{ id: 'g1', name: 'Merkez' }] });
-      return json({ from: f, to: t, today, is_baskan: true, takipsiz: 2, members: takipte, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }] }); }
+      const secili = b.p_group === '00000000-0000-0000-0000-000000000000' ? takipte.slice(-2).map((x) => ({ ...x, group: null })) : b.p_group === 'g1' ? takipte.filter((x) => x.group === 'Merkez') : b.p_group === 'g2' ? takipte.filter((x) => x.group === 'Üniversite') : takipte;
+      return json({ from: f, to: t, today, is_baskan: true, takipsiz: 2, grupsuz: 2, members: secili, groups: [{ id: 'g1', name: 'Merkez' }, { id: 'g2', name: 'Üniversite' }] }); }
     if (p.endsWith('/rpc/bahce')) { const g = globalThis.__bahceG ?? 13, rich = g >= 40;
       const tr = Array.from({ length: 23 }, (_, i) => [[0, 2, 5, 9, 15, 22, 33, 41, 7, 1, 12, 27][i % 12] + (i > 11 ? 3 : 0), i % 3 === 0, i % 5 === 0 ? 2 : i % 4 === 0 ? 1 : 0]);
       return json({ target: 25, goal_days_before: g, today_pages: 18, cycles: rich ? ['2026-10-02'] : [], week_pages: 18, weeks_met: 3, cuz_done: rich ? 3 : 1,
@@ -624,8 +625,10 @@ await shot('130b-ana-vakit-360', memTalebe, '#/', { w: 360, h: 760, store: { nt_
 await shot('130c-ana-vakit-koyu-buyuk', memTalebe, '#/', { dark: true, store: { nt_vakit_open: true, nt_font: 1.25 } });
 await shot('130d-ana-vakit-412-buyuk', memTalebe, '#/', { w: 412, h: 900, store: { nt_vakit_open: false, nt_font: 1.12 } });
 await shot('140-rapor', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true });
-await shot('141-rapor-7', memBaskan, '#/y/rapor', { mode: 'yonetim', full: true, act: async (p) => { await p.getByRole('button', { name: '7 gün', exact: true }).click(); await p.waitForTimeout(500); await p.locator('.rp-strip').first().click({ position: { x: 200, y: 10 } }); await p.waitForTimeout(200); } });
-await shot('142-rapor-3ay', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.getByRole('button', { name: '3 ay', exact: true }).click(); await p.waitForTimeout(500); await p.locator('.rp-list').scrollIntoViewIfNeeded(); await p.locator('.rp-strip').nth(2).click({ position: { x: 120, y: 8 } }); await p.locator('.rp-ic.off').first().click(); await p.waitForTimeout(300); } });
+await shot('141-rapor-tarih', memBaskan, '#/y/rapor', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('.rp-tarih'); await p.waitForTimeout(400); } });
+await shot('142-rapor-3ay', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.click('.rp-tarih'); await p.waitForTimeout(300); await p.click('.rp-hz >> text=Son 3 ay'); await p.waitForTimeout(600); await p.evaluate(() => window.scrollTo(0, 0)); } });
+await shot('142b-rapor-grupsuz', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.selectOption('.rp-grup select', '00000000-0000-0000-0000-000000000000'); await p.waitForTimeout(600); } });
+await shot('142c-rapor-ozel-hata', memBaskan, '#/y/rapor', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('.rp-tarih'); await p.waitForTimeout(300); await p.fill('#rpf', '2026-01-01'); await p.waitForTimeout(200); } });
 await shot('143-rapor-kisi', memBaskan, '#/y/rapor', { mode: 'yonetim', act: async (p) => { await p.locator('.rp-ic.eye').nth(1).click(); await p.waitForTimeout(600); } });
 await shot('144-rapor-koyu', memBaskan, '#/y/rapor', { mode: 'yonetim', dark: true, full: true });
 await shot('145-rapor-360', memBaskan, '#/y/rapor', { mode: 'yonetim', w: 360, h: 760, full: true });

@@ -64,3 +64,5 @@
 --          hatim_yerine(hatim, n), uygulamasiz_esle(istek, uygulamasız, veli) = decide_join + bütün profiles FK'lerini yeni hesaba taşır (çakışan satır silinir).
 --          Yamalar: profil_duzelt (uygulamasızın telefonu silinebilir), member_detail/uye_listesi 'hesapsiz', uye_yetki_ver (görev verilmez),
 --          ozel_izin (özel mesaj yok), sohbet_alicilar (tik alıcısı değil), pending_requests 'esles' (aynı telefon ya da ad).
+-- asama27_rapor_grupsuz.sql (3 Aralık gece uygulandı): okuma_raporu p_group = '00000000-0000-0000-0000-000000000000' grubu olmayanları
+--          getirir; kişi satırına group_id, cevaba grupsuz (grubu olmayan takipteki kardeş sayısı, yalnız grup yöneticisine).
