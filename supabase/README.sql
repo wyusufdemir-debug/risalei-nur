@@ -66,3 +66,6 @@
 --          ozel_izin (özel mesaj yok), sohbet_alicilar (tik alıcısı değil), pending_requests 'esles' (aynı telefon ya da ad).
 -- asama27_rapor_grupsuz.sql (3 Aralık gece uygulandı): okuma_raporu p_group = '00000000-0000-0000-0000-000000000000' grubu olmayanları
 --          getirir; kişi satırına group_id, cevaba grupsuz (grubu olmayan takipteki kardeş sayısı, yalnız grup yöneticisine).
+-- asama28_hedef_belirle.sql (3 Aralık gece uygulandı): profiles.hedef_belirlendi (kardeşin hedefi kendisinin seçtiği an), hedef_zorunlu
+--          (varsayılan true; uygulandığı an var olan bütün profillerde false). hedef_belirle(n): bir kez, onaysız, 1–500; sonrası hedef önerisiyle.
+--          my_membership 'hedef_belirlendi' (bool) ve 'hedef_zorunlu' döner.

@@ -7,7 +7,7 @@ import { HayatAgaci, stageOf, lowerTr, STAGE_NAMES } from './agac';
 import { canli } from './canli';
 import { db, store, fmtDate, trToday, getSession } from './lib';
 import { useApp } from './ctx';
-import { go, useLook } from './ui';
+import { go, useLook, Stepper, Star } from './ui';
 
 // ---------- Tarih ----------
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -295,4 +295,46 @@ export function useHesapsiz(): Set<string> {
     return () => { off = true; };
   }, [bump]);
   return ids;
+}
+
+// ---------- Günlük okuma hedefi: ilk belirleme (asama28) ----------
+// Kardeş hedefini bir kez kendisi seçer (onaysız). Mevcut kardeşlere ana sayfada kart, yeni kardeşe ilk açılışta zorunlu ekran (pages-auth HedefIlk).
+const HEDEF_SEC = [5, 10, 15, 20, 30, 40];
+export function HedefSecici({ value, set }: { value: number; set: (n: number) => void }) {
+  return (
+    <div className="stack-s">
+      <div className="hb-sec" role="group" aria-label="Hazır hedefler">
+        {HEDEF_SEC.map((n) => (
+          <button key={n} className={'hb-n' + (value === n ? ' on' : '')} aria-pressed={value === n} onClick={() => set(n)}><b>{n}</b><small>sayfa</small></button>
+        ))}
+      </div>
+      <Stepper value={value} set={set} unit="sayfa/gün" />
+      <span className="muted small hb-alt">Haftada {value * 7} sayfa · ayda yaklaşık {value * 30} sayfa</span>
+    </div>
+  );
+}
+
+export function HedefKart() {
+  const { mem, reloadMem, refresh } = useApp();
+  const [v, setV] = useState<number>(mem.daily_target || 10);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const kaydet = async (n: number) => {
+    setBusy(true); setErr('');
+    try { await db.hedefBelirle(n); await reloadMem(); refresh(); } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+  };
+  return (
+    <section className="card hb-kart stack" aria-label="Günlük okuma hedefini belirle">
+      <div className="hb-bas">
+        <Star size={26} />
+        <div><h2 className="hb-h">Günlük okuma hedefini belirle</h2><span className="muted small">Her gün okuyabileceğin bir sayı seç; az ama devamlı olsun.</span></div>
+      </div>
+      <HedefSecici value={v} set={setV} />
+      <button className="btn btn-lg" disabled={busy} onClick={() => kaydet(v)}>Hedefim günde {v} sayfa</button>
+      {mem.daily_target && v !== mem.daily_target && <button className="link" disabled={busy} onClick={() => kaydet(mem.daily_target)}>Şu anki hedefim kalsın ({mem.daily_target} sayfa)</button>}
+      {err && <p className="err" role="alert">{err}</p>}
+      <span className="muted small">Bunu bir kez sen belirlersin. Sonra değiştirmek istersen Profil'den hedef önerisi gönderirsin.</span>
+    </section>
+  );
 }

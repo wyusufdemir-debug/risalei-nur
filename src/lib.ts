@@ -246,6 +246,8 @@ export const db = {
   // Okuma takibi (asama23): liste kaydı (dizidekiler takipte) ve tek kişi
   okumaTakibiKaydet: (takipte: string[]) => rpc('okuma_takibi_kaydet', { p_takipte: takipte }),
   okumaTakibiAyarla: (user: string, on: boolean) => rpc('okuma_takibi_ayarla', { p_user: user, p_on: on }),
+  // Günlük hedefi kardeş bir kez kendisi belirler (asama28)
+  hedefBelirle: (n: number) => rpc('hedef_belirle', { p_hedef: n }),
   // Uygulamasız kardeş (asama26)
   hesapsizIdler: () => rpc('hesapsiz_idler') as Promise<string[]>,
   uygulamasizEkle: (o: { ad: string; tel: string; group: string | null; minor: boolean; hedef: number; takip: boolean }) =>

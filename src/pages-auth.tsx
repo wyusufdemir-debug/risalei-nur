@@ -3,6 +3,7 @@ import { LuMail, LuShare2, LuCheck, LuBookOpen, LuBellRing } from 'react-icons/l
 import { auth, db, getSession, googleEnabled, CITIES, shareText, store, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useToast } from './ui';
 import { usePush } from './pages-kolay';
+import { HedefSecici } from './core';
 
 function Brand() {
   return (
@@ -289,6 +290,33 @@ export function Tamamla({ mem, reload }: { mem: any; reload: () => void }) {
         <AdTel name={name} setName={setName} phone={phone} setPhone={setPhone} />
         <button className="btn btn-lg" disabled={busy} onClick={save}>Kaydet ve devam et</button>
         {err && <p className="err" role="alert">{err}</p>}
+      </section>
+      <div className="auth-foot"><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>
+    </main>
+  );
+}
+
+// Yeni kardeş (asama28): onaydan sonra ilk açılışta günlük okuma hedefini bir kez kendisi seçer; seçmeden uygulama açılmaz.
+export function HedefIlk({ mem, reload }: { mem: any; reload: () => void }) {
+  const [v, setV] = useState<number>(mem.daily_target || 10);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const ad = adDuzelt(mem.full_name || '').split(' ')[0];
+  async function save() {
+    setBusy(true); setErr(null);
+    try { await db.hedefBelirle(v); reload(); } catch (x: any) { setErr(x.message); }
+    setBusy(false);
+  }
+  return (
+    <main className="auth">
+      <Brand />
+      <section className="card stack">
+        <h2 className="h2">Günlük okuma hedefin</h2>
+        <p className="note">{ad ? `Hoş geldin ${ad} kardeşim. ` : ''}Her gün Risale-i Nur'dan kaç sayfa okumaya niyet ediyorsun? Az ama devamlı olanı seç; hedefini tuttuğun her gün Nur Bahçesi'ndeki fidanın büyür.</p>
+        <HedefSecici value={v} set={setV} />
+        <button className="btn btn-lg" disabled={busy} onClick={save}>Günde {v} sayfa ile başla</button>
+        {err && <p className="err" role="alert">{err}</p>}
+        <span className="muted small">Sonra değiştirmek istersen Profil'den hedef önerisi gönderebilirsin.</span>
       </section>
       <div className="auth-foot"><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>
     </main>

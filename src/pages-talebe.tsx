@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuUserPen, LuPalette, LuChevronRight, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb, LuTent, LuLibraryBig } from 'react-icons/lu';
-import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
+import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme, HedefKart } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useApp, AddPreset } from './ctx';
@@ -73,6 +73,7 @@ export function Home() {
       {(!online || queued > 0) && <div className="chip-note">{!online ? 'Çevrimdışısın · ' : ''}{queued > 0 ? `${queued} kayıt bağlantı gelince gönderilecek` : 'kayıtların bağlantı gelince gönderilecek'}</div>}
 
       {!takip ? <KutuphaneKart kidx={kidx} /> : <>
+      {mem.hedef_belirlendi !== true && <HedefKart />}
       <section className="hero mihrab hedef" aria-label={`Bugünkü hedefin: ${t} sayfanın ${today} sayfası okundu`}>
         <span className="hero-k">Bugünkü hedefin</span>
         <div className="hd-ust">

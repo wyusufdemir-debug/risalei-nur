@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
 
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 const ws = (() => { const d = new Date(today + 'T12:00:00Z'); const i = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - i); return d.toISOString().slice(0, 10); })();
-const memTalebe = { duty_manager: false, has_duties: true, status: 'active', role: 'talebe', full_name: 'Ahmet Demir', vakif_id: 'v1', vakif_name: 'Merkez Medrese', city: 'İstanbul', group_id: null, group_name: null, is_lead: false, daily_target: 25, is_minor: false, invite_code: null, backfill_days: 3, prefs: {}, has_groups: false };
+const memTalebe = { hedef_belirlendi: true, hedef_zorunlu: false, duty_manager: false, has_duties: true, status: 'active', role: 'talebe', full_name: 'Ahmet Demir', vakif_id: 'v1', vakif_name: 'Merkez Medrese', city: 'İstanbul', group_id: null, group_name: null, is_lead: false, daily_target: 25, is_minor: false, invite_code: null, backfill_days: 3, prefs: {}, has_groups: false };
 const memLead = { ...memTalebe, is_lead: true, full_name: 'Ömer Taş', group_id: 'g1', group_name: 'Merkez', has_groups: true };
 const memBaskan = { ...memTalebe, role: 'baskan', full_name: 'Yusuf Demir', invite_code: '482915' };
 const memTakipsiz = { ...memTalebe, full_name: 'Yunus Arslan', okuma_takibi: false };
@@ -334,6 +334,7 @@ async function setup(page, mem) {
       { id: 'o6', tur: 'oneri', alan: 'Ev dersi', metin: 'Ev dersinde ikram sırası da tutulabilir mi?', durum: 'planlandi', cevap: 'İnşallah bakacağız.', at: new Date(Date.now() - 86400000 * 6).toISOString(), mine: false, kim: 'Ömer Taş', silinmis: false }] });
     if (p.endsWith('/rpc/oneri_sayac')) return json(2);
     if (p.endsWith('/rpc/etkinlik_sorumlulari')) return json([{ id: 'u3', name: 'Ömer Taş' }]);
+    if (p.endsWith('/rpc/hedef_belirle')) return json(12);
     if (p.endsWith('/rpc/hesapsiz_idler')) return json(globalThis.__hs || []);
     if (p.endsWith('/rpc/okuma_girisi')) return json(okumaGirisi());
     if (p.endsWith('/rpc/okuma_girisi_kaydet')) return json(2);
@@ -753,6 +754,10 @@ for (const [n, m, h, o] of [['ana', memTalebe, '#/', {}], ['program', memTalebe,
   ['rehber-panel', memLead, '#/y', { mode: 'yonetim' }]]) await shot('denetim-' + n, m, h, { ...o, full: true });
 // Android uygulaması (TWA) işareti: ?kaynak=android adresten silinir, sekmeye özel işaret kalır
 await shot('230-twa', memTalebe, '?kaynak=android&kod=123456#/', { act: async (p) => { const r = await p.evaluate(() => [location.search, location.hash, sessionStorage.getItem('nt_twa')]); console.log('twa', JSON.stringify(r)); if (r[0] !== '?kod=123456' || r[2] !== '1') errors.push('230-twa: ' + JSON.stringify(r)); } });
+// Günlük hedef ilk belirleme (asama28)
+await shot('260-hedef-kart', { ...memTalebe, hedef_belirlendi: false }, '#/', { h: 1100 });
+await shot('261-hedef-ilk', { ...memTalebe, hedef_belirlendi: false, hedef_zorunlu: true, daily_target: 10 }, '#/', { act: async (p) => { await p.click('.hb-n >> text=15'); await p.waitForTimeout(200); } });
+await shot('262-hedef-kart-koyu-360', { ...memTalebe, hedef_belirlendi: false }, '#/', { w: 360, h: 900, dark: true, act: async (p) => { await p.click('.hb-n >> text=20'); await p.waitForTimeout(200); } });
 // Uygulamasız kardeş (asama26)
 globalThis.__hs = ['u5', 'u7', 'u9']; globalThis.__gruplar = true;
 await shot('240-talebeler-hs', memBaskan, '#/y/talebeler', { mode: 'yonetim' });
