@@ -26,9 +26,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-        id: sdk
-        continue-on-error: true
+      # Android SDK çalıştırıcıda hazır kurulu (ANDROID_HOME); eksik parçaları Gradle kendisi indirir.
 
       - uses: gradle/actions/setup-gradle@v4
         id: gradle
@@ -52,7 +50,7 @@ jobs:
           mkdir -p /tmp/cikti
           cp build.log /tmp/cikti/ 2>/dev/null || true
           cp android/app/build/outputs/bundle/release/*.aab /tmp/cikti/ 2>/dev/null || true
-          echo "${GITHUB_SHA} derle=${{ steps.derle.outcome }} java=${{ steps.java.outcome }} sdk=${{ steps.sdk.outcome }} gradle=${{ steps.gradle.outcome }}" > /tmp/cikti/DURUM
+          echo "${GITHUB_SHA} derle=${{ steps.derle.outcome }} java=${{ steps.java.outcome }} gradle=${{ steps.gradle.outcome }}" > /tmp/cikti/DURUM
           cd /tmp/cikti
           git init -q -b android-cikti
           git add -A

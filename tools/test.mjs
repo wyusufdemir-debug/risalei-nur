@@ -367,7 +367,7 @@ const errors = [];
 const browser = await chromium.launch();
 async function shot(name, mem, hash, opts = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
-  const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, colorScheme: opts.dark ? 'dark' : 'light', ...(opts.ua ? { userAgent: opts.ua } : {}), ...(opts.perm ? { permissions: opts.perm } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: opts.dsf || 2, colorScheme: opts.dark ? 'dark' : 'light', ...(opts.ua ? { userAgent: opts.ua } : {}), ...(opts.perm ? { permissions: opts.perm } : {}) });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(name + ': ' + e.message));
   page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().includes('ERR_FAILED')) errors.push(name + ' console: ' + msg.text()); });
@@ -725,6 +725,19 @@ for (const [n, m, h, o] of [['ana', memTalebe, '#/', {}], ['program', memTalebe,
   ['etkinlik', memTalebe, '#/etkinlik', {}], ['gelen', memTalebe, '#/gelen', {}], ['y-panel', memBaskan, '#/y', { mode: 'yonetim' }], ['y-program', memBaskan, '#/y/program', { mode: 'yonetim' }],
   ['y-ayarlar', memBaskan, '#/y/ayarlar', { mode: 'yonetim' }], ['y-talebeler', memBaskan, '#/y/talebeler', { mode: 'yonetim' }], ['y-vazife', memBaskan, '#/vazife', { mode: 'yonetim' }], ['y-profil', memBaskan, '#/profil', { mode: 'yonetim' }],
   ['rehber-panel', memLead, '#/y', { mode: 'yonetim' }]]) await shot('denetim-' + n, m, h, { ...o, full: true });
+// Android uygulaması (TWA) işareti: ?kaynak=android adresten silinir, sekmeye özel işaret kalır
+await shot('230-twa', memTalebe, '?kaynak=android&kod=123456#/', { act: async (p) => { const r = await p.evaluate(() => [location.search, location.hash, sessionStorage.getItem('nt_twa')]); console.log('twa', JSON.stringify(r)); if (r[0] !== '?kod=123456' || r[2] !== '1') errors.push('230-twa: ' + JSON.stringify(r)); } });
+// Google Play ekran görüntüleri: 360x640 × 3 = 1080x1920 (9:16), shots/play-*.png
+const PV = { w: 360, h: 640, dsf: 3 };
+const ESK = { nt_vakit: { mode: 'sehir', city: 'Eskişehir', lat: 39.776, lng: 30.52, label: 'Eskişehir', home: true } };
+await shot('play-1-ana', memTalebe, '#/', { ...PV, store: { ...ESK } });
+await shot('play-2-oku', memTalebe, '#/oku/1/10', { ...PV, store: { nt_oku_ayar: { zemin: 'sepya', size: 1, lh: 'normal', font: 'kitap' } }, act: async (p) => { await p.waitForTimeout(900); } });
+await shot('play-3-kutuphane', memTalebe, '#/kulliyat', { ...PV, store: { nt_oku_pos: { '1/1': 1, '1/2': 1, '1/3': 0.5 }, nt_oku_last: { b: 1, s: 3 } } });
+await shot('play-4-vakit', memTalebe, '#/vakit', { ...PV, store: { ...ESK } });
+await shot('play-5-bahce', memTalebe, '#/bahce', { ...PV });
+await shot('play-6-vazife', memTalebe, '#/vazife', { ...PV });
+await shot('play-7-sohbet', memTalebe, '#/sohbet/aaaaaaaa-0000-4000-8000-000000000001', { ...PV });
+await shot('play-8-ders', memTalebe, '#/ders/l1/' + tue, { ...PV });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
 console.log(errors.length ? 'HATALAR:\n' + errors.join('\n') : 'Hata yok');

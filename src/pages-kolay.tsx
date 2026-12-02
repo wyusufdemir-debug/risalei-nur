@@ -12,7 +12,17 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e: any) => { e.preventDefault(); bip = e; bipListeners.forEach((f) => f()); });
   window.addEventListener('appinstalled', () => { bip = null; store.set('nt_install_done', true); bipListeners.forEach((f) => f()); });
 }
-export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+// Google Play'deki Android uygulaması (TWA) siteyi ?kaynak=android ile açar. İşaret sekmeye özel
+// (sessionStorage): aynı telefondaki Chrome sekmesine geçmez. Paylaşılan bağlantılara girmesin diye adresten silinir.
+if (typeof window !== 'undefined') {
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get('kaynak') === 'android' || document.referrer.startsWith('android-app://tr.nurtakip.app')) sessionStorage.setItem('nt_twa', '1');
+    if (u.searchParams.has('kaynak')) { u.searchParams.delete('kaynak'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  } catch { /* yok say */ }
+}
+export const isTwa = () => { try { return sessionStorage.getItem('nt_twa') === '1'; } catch { return false; } };
+export const isStandalone = () => isTwa() || matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isMobile = () => isIOS() || /Android|Mobi/i.test(navigator.userAgent);
 
