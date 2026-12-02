@@ -27,6 +27,19 @@ function setSession(s: Session | null) {
   listeners.forEach((f) => f());
 }
 export function getSession() { return session; }
+// Aynı telefonda kurulu uygulama ile tarayıcı aynı oturumu paylaşır (Android): biri giriş yapınca, yenileyince ya da çıkınca
+// diğeri de görsün. Yoksa eski yenileme anahtarıyla deneyen taraf "zaten kullanılmış" hatası alıp kardeşi oturumdan atıyordu.
+function syncFromStorage() {
+  const s: Session | null = LS.get('nt_session');
+  if (!s && !session) return;
+  if (s && session && s.refresh_token === session.refresh_token) return;
+  session = s;
+  listeners.forEach((f) => f());
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => { if (e.key === 'nt_session' || e.key === null) syncFromStorage(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncFromStorage(); });
+}
 // Canlı bağlantı (sohbet) için taze erişim anahtarı
 export async function freshToken(): Promise<string | null> { try { await ensureFresh(); } catch {} return session?.access_token || null; }
 
@@ -39,8 +52,10 @@ function trMessage(raw: string, status: number): string {
   const sec = m.match(/after (\d+) seconds?/);
   if (sec) return `Yeni e-posta için ${sec[1]} saniye bekle.`;
   if (m.includes('rate limit')) return 'Çok sık deneme yapıldı. Biraz bekleyip tekrar dene.';
-  if (m.includes('invalid') && m.includes('otp')) return 'Kod hatalı ya da süresi geçmiş.';
+  if ((m.includes('invalid') && m.includes('otp')) || m.includes('token has expired or is invalid') || m.includes('otp_expired'))
+    return 'Bu kod geçersiz ya da kullanılmış. E-postadaki bağlantıya dokunduysan kod geçersiz olur; en son gelen e-postayı kullan ya da “Yeniden gönder”e bas.';
   if (m.includes('expired')) return 'Kodun süresi geçmiş; yeni kod iste.';
+  if (m.includes('database error saving new user')) return 'Bu e-posta adresiyle daha önce e-postayla kayıt başlatılmış. Google yerine e-postayla giriş yap; sorun sürerse grup yöneticine haber ver.';
   if (m.includes('provider is not enabled')) return 'Google girişi henüz açılmadı; e-postayla gir.';
   if (m.includes('row-level security')) return 'Bu işlem için yetkin yok ya da tarih sınırı geçti.';
   if (m.includes('failed to fetch') || status === 0) return 'İnternet bağlantısı yok.';
@@ -69,16 +84,32 @@ async function ensureFresh() {
   await refresh();
 }
 let refreshing: Promise<void> | null = null;
+// Başka pencere bizden yeni bir oturum yazdıysa onu kullan (yenilemeye gerek kalmaz)
+function newerInStorage(): boolean {
+  const s: Session | null = LS.get('nt_session');
+  if (s && session && s.user?.id === session.user?.id && s.refresh_token !== session.refresh_token && s.expires_at - 60 > Date.now() / 1000) {
+    session = s; listeners.forEach((f) => f()); return true;
+  }
+  return false;
+}
 async function refresh() {
   if (!session) return;
   if (!refreshing) {
     refreshing = (async () => {
+      const run = async () => {
+        if (newerInStorage() || !session) return;
+        try {
+          const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: JSON.stringify({ refresh_token: session.refresh_token }) });
+          setSession(toSession(r));
+        } catch (e: any) {
+          if (newerInStorage()) return; // başka pencere aynı anda yeniledi: oturum sürüyor
+          if (e.status && e.status >= 400 && e.status < 500) setSession(null);
+          throw e;
+        }
+      };
       try {
-        const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: JSON.stringify({ refresh_token: session!.refresh_token }) });
-        setSession(toSession(r));
-      } catch (e: any) {
-        if (e.status && e.status >= 400 && e.status < 500) setSession(null);
-        throw e;
+        const locks = (navigator as any).locks; // pencereler arası tek yenileme
+        if (locks?.request) await locks.request('nt_oturum_yenile', run); else await run();
       } finally { refreshing = null; }
     })();
   }
@@ -105,7 +136,10 @@ export const auth = {
   async verifyCode(email: string, token: string) {
     let r: any;
     try { r = await raw('/auth/v1/verify', { method: 'POST', auth: false, body: JSON.stringify({ type: 'email', email, token }) }); }
-    catch { r = await raw('/auth/v1/verify', { method: 'POST', auth: false, body: JSON.stringify({ type: 'magiclink', email, token }) }); }
+    catch {
+      try { r = await raw('/auth/v1/verify', { method: 'POST', auth: false, body: JSON.stringify({ type: 'magiclink', email, token }) }); }
+      catch (e) { syncFromStorage(); if (session) return; throw e; } // bağlantıyla başka pencerede giriş yapılmışsa onu kullan
+    }
     setSession(toSession(r));
   },
   google() {
@@ -404,7 +438,7 @@ export const waLink = (phone: string | null | undefined, text: string) => {
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
 };
 // Harita: tek dokunuşla yol tarifi (iPhone'da Apple Haritalar, diğerlerinde Google Haritalar)
-export type Place = { address?: string | null; detail?: string | null; lat?: number | null; lng?: number | null };
+export type Place = { address?: string | null; detail?: string | null; note?: string | null; lat?: number | null; lng?: number | null };
 const dest = (p: Place) => (p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : p.address || '');
 export function navLink(p: Place) {
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

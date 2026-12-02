@@ -2,7 +2,7 @@
 // Takvimi herkes görür. Sorumlu (ve grup yöneticisi) kişi atar, sırayla dağıtır, değişim isteklerini karara bağlar.
 import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays, LuBookOpen } from 'react-icons/lu';
-import { db, trToday, fmtDate, waLink, shareText } from './lib';
+import { db, fmtDate, waLink, shareText } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
 import { ProgramForm } from './pages-ev';
@@ -20,7 +20,7 @@ type Sh = null | { kind: 'assign'; duty?: string; date?: string } | { kind: 'rot
 
 export function Vazifeler() {
   const { bump, refresh, isBaskan } = useApp();
-  const [days, setDays] = useState(28);
+  const [days, setDays] = useState(14);
   const q = useAsync(() => db.duties(days), [bump, days]);
   const [filter, setFilter] = useState('');
   const [sheet, setSheet] = useState<Sh>(null);
@@ -123,7 +123,7 @@ export function Vazifeler() {
         ) : dates.map((d) => (
           <DayBlock key={d} date={d} slots={byDate[d]} o={o} dutyById={dutyById} onAdd={(duty) => setSheet({ kind: 'assign', duty, date: d })} done={done} />
         ))}
-        {days < 112 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={15} /> Sonraki 4 haftayı da göster</button>}
+        {days < 112 && <button className="btn btn-ghost" onClick={() => setDays(days + 14)}><LuCalendarDays size={15} /> Sonraki 2 haftayı da göster</button>}
       </section>
 
       {o.duties.filter((d: any) => d.ask_reading && d.recent?.length && (!filter || filter === d.id)).map((d: any) => (
@@ -132,8 +132,6 @@ export function Vazifeler() {
           <Recent list={d.recent} />
         </section>
       ))}
-
-      <div className="infobox"><span>“Bir topluluğun efendisi, onlara hizmet edendir.” <small>(Hadis-i şerif)</small></span></div>
 
       <Sheet open={sheet?.kind === 'assign'} onClose={() => setSheet(null)} title="Vazife ver">
         {sheet?.kind === 'assign' && <AssignSheet o={o} preset={sheet} done={done} />}

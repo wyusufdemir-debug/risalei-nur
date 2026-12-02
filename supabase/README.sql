@@ -38,3 +38,4 @@
 -- asama18_ders_sayfasi.sql: lesson_remind_rsvp (bildirmeyenlere hatırlat, 6 saatte bir) ve lesson_log_remind + cron nur-takip-ders-kayit (*/5; ders bitince kayıt sorumlusuna ya da grup yöneticilerine "Ders bitti").
 -- asama19_vazife_cizelgesi.sql: vazife çizelgesi (duties.ev_duty_ids, duty_slots.ev_duty_id, vazife_mesgul/bagla/cizelgesi/cizelge_olustur/ata; aynı gün tek vazife). tools/asama19.py üretir. 2 Aralık uygulandı.
 -- asama20_etkinlik_akis.sql: event_program_ok + event_save denetimi (günde 40 bölüm, ad 60, süre 1-600, 31 gün).
+-- asama21_denetim.sql: çift dizin silindi; anon'dan güvenlik tanımlı 4 işlevin çalıştırma izni alındı, hedef_kaydet yalnız tetikleyici.

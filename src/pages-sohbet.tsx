@@ -348,7 +348,7 @@ function Yaz({ oda, yanit, setYanit, onGonder, onEkle }: { oda: Oda; yanit: Msg 
   };
   const gonder = () => {
     const v = t.trim(); if (!v) return;
-    onGonder(v, Object.entries(anilan).filter(([ad]) => v.includes('@' + ad)).map(([, id]) => id));
+    onGonder(v, Object.entries(anilan).filter(([ad]) => v.includes('@' + ad)).map(([, id]) => id as string));
     setT(''); setAnilan({});
   };
   const fine = typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches;

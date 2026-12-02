@@ -1,9 +1,9 @@
 // Program: dersler (medrese, sohbet), ev dersi ve vazifeler tek akışta.
 // Dersleri grup yöneticisi tanımlar; ders sorumlusu tarihe özel değişiklik ve ders sonu kaydını girer.
-import { useEffect, useMemo, useState, ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuChevronRight, LuUsers, LuHandHeart, LuNavigation, LuCopy, LuMapPin, LuClock, LuBookOpen, LuCheck, LuX, LuPlus, LuPencil, LuTrash2,
-  LuCalendarDays, LuCalendarPlus, LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles, LuBellRing } from 'react-icons/lu';
-import { db, store, fmtDate, fmtNum, navLink, mapShareLink, DAYS, Place } from './lib';
+  LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles, LuBellRing } from 'react-icons/lu';
+import { db, fmtDate, fmtNum, navLink, mapShareLink, DAYS, Place } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
 import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
@@ -11,7 +11,7 @@ import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { HatimRow } from './pages-hatim';
 import { Yorumlar } from './pages-sohbet';
-import { useHatims, CUZ, KC, GUN, isoDow, shortWhen, useKulliyat, textFor } from './core';
+import { useHatims, KC, GUN, isoDow, useKulliyat, textFor } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number; k?: string };
@@ -72,7 +72,7 @@ export function Program() {
     <div className="page">
       <Header title="Program" sub={mem.group_name || mem.vakif_name}
         right={isBaskan ? <button className="icon-btn" aria-label="Programı yönet" onClick={() => go('/y/program')}><LuSettings2 size={18} /></button> : undefined} />
-      <div className="grid2">
+      <div className="grid2 hubs">
         <button className="card hub" onClick={() => go('/dershane')}>
           <span className="row-ic"><LuUsers size={18} /></span>
           <b>Dershanemiz</b>
@@ -542,7 +542,7 @@ export function ProgramYonetim({ open }: { open?: string }) {
           : <div className="card fi-list">{hatims.map((h: any) => <HatimRow key={h.id} h={h} admin />)}</div>}
       </section>
 
-      <div className="infobox"><span>Ders saatini şimdilik sabit saat olarak giriyorsun. Kış-yaz saatinde değiştiğinde dersi düzenleyip “Kaydet ve gruplara duyur” demen yeterli.</span></div>
+      <p className="muted small">Ders saatini namaz vaktine bağlarsan (örnek: yatsıdan 30 dk sonra) mevsimle kendiliğinden kayar. Sabit saatli dersi değiştirince “Kaydet ve gruplara duyur” de.</p>
 
       <Sheet open={sheet?.kind === 'tpl'} onClose={() => setSheet(null)} title="Ders ekle">
         <div className="tile-grid">

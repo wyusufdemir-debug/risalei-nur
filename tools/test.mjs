@@ -508,7 +508,7 @@ await shot('79-ana-yonetici', memBaskan, '#/', { mode: 'talebe' });
 await shot('80-panel-anahtar', memBaskan, '#/y', { mode: 'yonetim' });
 await shot('81-koyu-dugme', memTalebe, '#/', { act: async (p) => { await p.click('.look-btn'); await p.waitForTimeout(400); } });
 await shot('82-kucuk-yazi', memTalebe, '#/', { store: { nt_font: 0.9 }, full: true });
-await shot('83-profil-gorunum', memTalebe, '#/profil', { act: async (p) => { await p.click('text=Küçük'); await p.evaluate(() => { const h = [...document.querySelectorAll('.lbl')].find((x) => x.textContent === 'Tema'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); } });
+await shot('83-profil-gorunum', memTalebe, '#/profil', { act: async (p) => { await p.click('text=Görünüm'); await p.waitForTimeout(300); await p.click('.sheet >> text=Küçük'); await p.waitForTimeout(300); } });
 await shot('84-panel-koyu', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.look-btn'); await p.waitForTimeout(400); } });
 await shot('85-talebeler-koyu', memBaskan, '#/y/talebeler', { mode: 'yonetim', store: { nt_theme: 'dark' } });
 await shot('86-anahtar-gecis', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => { await p.click('.mode-btn'); await p.waitForTimeout(500); } });
@@ -516,7 +516,7 @@ await shot('87-ders-vakit', memBaskan, '#/y/program', { mode: 'yonetim', h: 1300
 await shot('88-program-yonetim-vakit', memBaskan, '#/y/program', { mode: 'yonetim' });
 await shot('89-profil-hesap', memTalebe, '#/profil', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Hesabım ve verilerim'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
 await shot('90-hesap-sil', memBaskan, '#/profil', { mode: 'talebe', h: 900, act: async (p) => { await p.click('text=Hesabımı sil'); await p.waitForTimeout(300); await p.fill('#silo', 'sil'); await p.click('text=Hesabımı kalıcı olarak sil'); await p.waitForTimeout(500); } });
-await shot('91-profil-360', memTalebe, '#/profil', { w: 360, h: 760, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('.lbl')].find((x) => x.textContent === 'Tema'); h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
+await shot('91-profil-360', memTalebe, '#/profil', { w: 360, h: 760, act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('.h2')].find((x) => x.textContent === 'Ayarlar'); h.scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(200); } });
 await shot('92-ders-vakit-360', memBaskan, '#/y/program', { mode: 'yonetim', w: 360, h: 760, act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.click('text=Namaz vaktine göre'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.vk-grid')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
 await shot('95-oku-kitap', memTalebe, '#/oku/1', { full: false });
 await shot('96-oku-bolum', memTalebe, '#/oku/1/10', { act: async (p) => { await p.waitForTimeout(600); } });
@@ -648,7 +648,7 @@ await shot('190-katil-adtel', { ...memTalebe, status: 'none', full_name: 'AHMET 
 await shot('191-katil-hata', { ...memTalebe, status: 'none', full_name: 'ahmet' }, '', { act: async (p) => { await p.fill('#kod', '482915'); await p.click('text=Devam'); await p.waitForTimeout(300); await p.fill('#ad', 'ahmet'); await p.fill('#tel', '12345'); await p.click('text=Katılım isteği gönder'); await p.waitForTimeout(200); } });
 await shot('192-tamamla', { ...memTalebe, phone: null, full_name: 'TALHA' }, '#/');
 await shot('193-kurulum-tel', { ...memTalebe, status: 'none' }, '#/kurulum');
-await shot('194-profil-tel', { ...memTalebe, phone: '05551230001' }, '#/profil', { act: async (p) => { await p.locator('#pad').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); } });
+await shot('194-profil-tel', { ...memTalebe, phone: '05551230001' }, '#/profil', { act: async (p) => { await p.click('text=Ad ve telefon'); await p.waitForTimeout(300); } });
 await shot('195-oneri', memTalebe, '#/oneri', { full: true });
 await shot('196-oneri-sorun', memTalebe, '#/oneri', { act: async (p) => { await p.getByRole('button', { name: 'Sorun' }).click(); await p.waitForTimeout(150); } });
 await shot('197-oneri-yonetim', memBaskan, '#/y/oneriler', { mode: 'yonetim', full: true });
@@ -668,6 +668,11 @@ await shot('210-talebeler-sade', memBaskan, '#/y/talebeler', { mode: 'yonetim' }
 await shot('211-talebe-detay', memBaskan, '#/y/talebe/u2', { mode: 'yonetim', full: true });
 await shot('212-talebe-detay-koyu', memBaskan, '#/y/talebe/u2', { mode: 'yonetim', dark: true, act: async (p) => { await p.getByText('Görev ve yetkiler').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); } });
 await shot('213-talebe-detay-rehber', memLead, '#/y/talebe/u2', { mode: 'yonetim' });
+// Denetim: ana ekranların tam boy görüntüleri (talebe ve grup yöneticisi)
+for (const [n, m, h, o] of [['ana', memTalebe, '#/', {}], ['program', memTalebe, '#/program', {}], ['profil', memTalebe, '#/profil', {}], ['vazife', memTalebe, '#/vazife', {}],
+  ['etkinlik', memTalebe, '#/etkinlik', {}], ['gelen', memTalebe, '#/gelen', {}], ['y-panel', memBaskan, '#/y', { mode: 'yonetim' }], ['y-program', memBaskan, '#/y/program', { mode: 'yonetim' }],
+  ['y-ayarlar', memBaskan, '#/y/ayarlar', { mode: 'yonetim' }], ['y-talebeler', memBaskan, '#/y/talebeler', { mode: 'yonetim' }], ['y-vazife', memBaskan, '#/vazife', { mode: 'yonetim' }], ['y-profil', memBaskan, '#/profil', { mode: 'yonetim' }],
+  ['rehber-panel', memLead, '#/y', { mode: 'yonetim' }]]) await shot('denetim-' + n, m, h, { ...o, full: true });
 await browser.close(); server.close();
 console.log('POST/PATCH istekleri:', posts.map((x) => x.p + ' ' + (x.body || '').slice(0, 160)).join('\n'));
 console.log(errors.length ? 'HATALAR:\n' + errors.join('\n') : 'Hata yok');

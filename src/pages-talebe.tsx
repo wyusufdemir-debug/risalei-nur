@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuBell, LuChevronRight, LuFlame, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuShieldCheck, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuCalendarDays, LuHouse, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb, LuTent } from 'react-icons/lu';
-import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, lastRead, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
+import { LuUserPen, LuPalette, LuChevronRight, LuBookOpen, LuPlus, LuUsers, LuLogOut, LuRefreshCw, LuTarget, LuInbox, LuPencil, LuTrash2, LuHandHeart, LuSmartphone, LuListPlus, LuMoonStar, LuCheck, LuLightbulb, LuTent } from 'react-icons/lu';
+import { whenText, ThisWeek, useHatims, activeCuz, CUZ, useKulliyat, textFor, readPos, VakitStrip, BahceCard, MesajBtn, MesajSekme } from './core';
 import { OnboardCard, ModeBtn, ModeHint, InstallGuide, useInstall, presetFor, loadPreset, NotifySettings, AccountData } from './pages-kolay';
 import { db, store, uuid, trToday, fmtDate, fmtNum, DAYS, dayIndex, cheer, auth, ReadingRow, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
 import { useApp, AddPreset } from './ctx';
@@ -160,7 +160,7 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
   const [busy, setBusy] = useState(false);
   const bk = book ? books.find((b) => b.id === book) : null;
   const yer = bk ? bk.name + (section ? ' · ' + ((bk.sections || []).find((x: any) => x.id === section)?.title || '') : '') : '';
-  const maxBack = Math.min(3, mem.backfill_days ?? 3);
+  const maxBack = Math.min(7, mem.backfill_days ?? 3);
   const { online } = useApp();
   const cz = activeCuz(useHatims());
   const toCuz = content === 'kuran' && cz && online && back === 0;
@@ -356,7 +356,6 @@ export function Fihrist({ id }: { id: string }) {
 
 // ---------- Dershanemiz ----------
 export function Dershane() {
-  const { mem } = useApp();
   const { sum, err } = useSummary();
   if (!sum) return <Loading error={err} />;
   const d = sum.dershane, ti = dayIndex(sum.today);
@@ -403,19 +402,21 @@ export function Inbox() {
 }
 
 // ---------- Profil ----------
+const TEMA: Record<string, string> = { light: 'Açık', dark: 'Koyu', system: 'Telefona göre' };
 export function Profile() {
-  const { mem, uid, reloadMem, isBaskan, isLead, setMode, queued, syncNow, online } = useApp();
+  const { mem, uid, reloadMem, isBaskan, isLead, queued, syncNow, online } = useApp();
   const sum = store.get('nt_cache_sum');
   const toast = useToast();
   const [name, setName] = useState(mem.full_name);
   const [tel, setTel] = useState(telGoster(mem.phone || ''));
   const kisiDegisti = adDuzelt(name) !== mem.full_name || telDuzelt(tel) !== (mem.phone || '');
-  const kisiKaydet = async () => {
-    if (!adTamam(name)) return toast({ text: 'Adını ve soyadını birlikte yaz.' });
-    if (!telGecerli(tel)) return toast({ text: 'Telefonunu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).' });
-    try { await db.updateProfile(uid, { full_name: adDuzelt(name), phone: telDuzelt(tel) }); setName(adDuzelt(name)); setTel(telGoster(tel)); await reloadMem(); toast({ text: 'Kaydedildi' }); }
-    catch (e: any) { toast({ text: e.message }); }
+  const kisiKaydet = async (): Promise<boolean> => {
+    if (!adTamam(name)) { toast({ text: 'Adını ve soyadını birlikte yaz.' }); return false; }
+    if (!telGecerli(tel)) { toast({ text: 'Telefonunu 0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).' }); return false; }
+    try { await db.updateProfile(uid, { full_name: adDuzelt(name), phone: telDuzelt(tel) }); setName(adDuzelt(name)); setTel(telGoster(tel)); await reloadMem(); toast({ text: 'Kaydedildi' }); return true; }
+    catch (e: any) { toast({ text: e.message }); return false; }
   };
+  const [sh, setSh] = useState<null | 'kisi' | 'gorunum'>(null);
   const look = useLook();
   const ins = useInstall();
   const [guide, setGuide] = useState(false);
@@ -435,37 +436,50 @@ export function Profile() {
       </section>
       <div className="list">
         <button className="card row-card" onClick={() => go('/hedef')}><span className="row-ic"><LuTarget size={18} /></span><span className="row-t"><b>Okuma hedefim</b><span className="muted small">Günde {mem.daily_target} sayfa · haftada {mem.daily_target * 7}</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/sohbet')}><span className="row-ic"><LuInbox size={18} /></span><span className="row-t"><b>Mesajlar ve bildirimler</b><span className="muted small">Grup sohbeti, özel mesaj, duyurular</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/bahce')}><span className="row-ic"><Star size={18} /></span><span className="row-t"><b>Nur Bahçesi</b><span className="muted small">Hayat ağacın ve vakfın bahçesi</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={18} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={18} /></button>
-        {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={18} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={18} /></button>}
-        {mem.etkinlik_sorumlusu && !isBaskan && <button className="card row-card" onClick={() => go('/etkinlik')}><span className="row-ic gold"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik ve kamplar</b><span className="muted small">Etkinlik sorumlususun · aç, düzenle, kayıtları yönet</span></span><LuChevronRight size={18} /></button>}
-        <button className="card row-card" onClick={() => go('/oneri')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneri ve görüş</b><span className="muted small">Uygulamayı birlikte güzelleştirelim</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/sohbet')}><span className="row-ic"><LuInbox size={18} /></span><span className="row-t"><b>Mesajlar ve bildirimler</b><span className="muted small">Grup sohbeti, özel mesaj, duyurular</span></span><LuChevronRight size={18} /></button>
         {(mem.has_duties || mem.duty_manager) && <button className="card row-card" onClick={() => go('/vazife')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifelerim</b><span className="muted small">Vazife takvimi{mem.duty_manager ? ' · sorumlu olduğun vazifeler' : ''}</span></span><LuChevronRight size={18} /></button>}
+        {mem.etkinlik_sorumlusu && !isBaskan && <button className="card row-card" onClick={() => go('/etkinlik')}><span className="row-ic gold"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik ve kamplar</b><span className="muted small">Etkinlik sorumlususun · aç, düzenle, kayıtları yönet</span></span><LuChevronRight size={18} /></button>}
+        <button className="card row-card" onClick={() => go('/vakit')}><span className="row-ic"><LuMoonStar size={18} /></span><span className="row-t"><b>Namaz vakitleri</b><span className="muted small">Kıble, imsakiye, dinî günler, vakit bildirimi</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/oneri')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneri ve görüş</b><span className="muted small">Uygulamayı birlikte güzelleştirelim</span></span><LuChevronRight size={18} /></button>
+        {!ins.installed && <button className="card row-card" onClick={() => setGuide(true)}><span className="row-ic"><LuSmartphone size={18} /></span><span className="row-t"><b>Uygulamayı telefona kur</b><span className="muted small">Simgeden tek dokunuşla aç</span></span><LuChevronRight size={18} /></button>}
       </div>
-      <section className="card stack">
-        <label className="lbl" htmlFor="pad">Adın ve soyadın</label>
-        <input id="pad" className="inp" autoComplete="name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && setName(adDuzelt(name))} />
-        <label className="lbl" htmlFor="ptel">Telefonun</label>
-        <input id="ptel" className="inp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0555 123 45 67" value={tel} onChange={(e) => setTel(e.target.value)} onBlur={() => telGecerli(tel) && setTel(telGoster(tel))} />
-        {tel.trim() && !telGecerli(tel) && <span className="warn-t small">0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).</span>}
-        {kisiDegisti && <button className="btn" onClick={kisiKaydet}>Kaydet</button>}
-        <span className="lbl">Tema</span>
-        <Seg label="Tema" items={[['light', 'Açık'], ['dark', 'Koyu'], ['system', 'Telefona göre']]} value={look.theme} set={(v) => setLook({ theme: v })} />
-        <span className="lbl">Yazı boyutu</span>
-        <Seg label="Yazı boyutu" items={FONTS} value={look.font} set={(v) => setLook({ font: v })} />
-        <span className="muted small">Koyu/açık modu her ekranın sağ üstündeki ay/güneş düğmesiyle de değiştirebilirsin.</span>
-      </section>
+      <h2 className="h2">Ayarlar</h2>
+      <div className="list">
+        <button className="card row-card" onClick={() => setSh('kisi')}><span className="row-ic"><LuUserPen size={18} /></span><span className="row-t"><b>Ad ve telefon</b><span className="muted small">{mem.full_name}{mem.phone ? ' · ' + telGoster(mem.phone) : ''}</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => setSh('gorunum')}><span className="row-ic"><LuPalette size={18} /></span><span className="row-t"><b>Görünüm</b><span className="muted small">{TEMA[look.theme] || 'Telefona göre'} · {(FONTS.find((f) => f[0] === look.font) || FONTS[1])[1]} yazı</span></span><LuChevronRight size={18} /></button>
+      </div>
       <NotifySettings />
-      <section className="card stack">
-        <div className="row-between"><span>{queued > 0 ? `${queued} kayıt eşitlenmeyi bekliyor` : 'Bütün kayıtların gönderildi'}</span>
-          <button className="btn btn-ghost" disabled={!online || queued === 0} onClick={syncNow}><LuRefreshCw size={15} /> Eşitle</button></div>
-        <span className="muted small">Geriye dönük okuma en çok {mem.backfill_days} gün önceye girilebilir (vakıf ayarı).</span>
-      </section>
+      {queued > 0 && (
+        <section className="card stack">
+          <div className="row-between"><span>{queued} kayıt eşitlenmeyi bekliyor</span>
+            <button className="btn btn-ghost" disabled={!online} onClick={syncNow}><LuRefreshCw size={15} /> Eşitle</button></div>
+          <span className="muted small">{online ? 'İnternet varken kendiliğinden gönderilir.' : 'İnternet gelince kendiliğinden gönderilir.'}</span>
+        </section>
+      )}
       <AccountData />
       <button className="btn btn-ghost wide" onClick={() => auth.signOut()}><LuLogOut size={16} /> Çıkış yap</button>
       <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik ve verilerin</a></p>
       <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
+      <Sheet open={sh === 'kisi'} onClose={() => setSh(null)} title="Ad ve telefon">
+        <div className="stack">
+          <label className="lbl" htmlFor="pad">Adın ve soyadın</label>
+          <input id="pad" className="inp" autoComplete="name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && setName(adDuzelt(name))} />
+          <label className="lbl" htmlFor="ptel">Telefonun</label>
+          <input id="ptel" className="inp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0555 123 45 67" value={tel} onChange={(e) => setTel(e.target.value)} onBlur={() => telGecerli(tel) && setTel(telGoster(tel))} />
+          {tel.trim() && !telGecerli(tel) && <span className="warn-t small">0 ile başlayan 11 haneli yaz (ör. 0555 123 45 67).</span>}
+          <button className="btn btn-lg" disabled={!kisiDegisti} onClick={async () => { if (await kisiKaydet()) setSh(null); }}>Kaydet</button>
+        </div>
+      </Sheet>
+      <Sheet open={sh === 'gorunum'} onClose={() => setSh(null)} title="Görünüm">
+        <div className="stack">
+          <span className="lbl">Tema</span>
+          <Seg label="Tema" items={[['light', 'Açık'], ['dark', 'Koyu'], ['system', 'Telefona göre']]} value={look.theme} set={(v) => setLook({ theme: v })} />
+          <span className="lbl">Yazı boyutu</span>
+          <Seg label="Yazı boyutu" items={FONTS} value={look.font} set={(v) => setLook({ font: v })} />
+          <span className="muted small">Koyu/açık modu her ekranın sağ üstündeki ay/güneş düğmesiyle de değiştirebilirsin. Okuma ekranının yazı boyutu ayrıdır (okurken Görünüm).</span>
+        </div>
+      </Sheet>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Kur'an-ı Kerim hatmi: grup yöneticisi açar; kardeşler boş cüz alır, sayfa girer, gerekirse takas eder.
 import { useEffect, useState } from 'react';
 import { LuBookOpen, LuCheck, LuX, LuArrowLeftRight, LuPlus, LuBellRing, LuUserPlus, LuChevronRight, LuSparkles, LuPencil, LuHeart } from 'react-icons/lu';
-import { db, store, fmtDate } from './lib';
+import { db, fmtDate } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, Ring, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
 import { CUZ, useHatims, activeCuz } from './core';

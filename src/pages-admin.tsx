@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuUser, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuCalendarX, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { MesajBtn } from './core';
@@ -12,7 +12,7 @@ const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_na
 const halText = (name: string) => `Selamün aleyküm ${name.split(' ')[0]} kardeşim, nasılsın? Seni özledik; dua ediyoruz. Okumalarında kolaylık dileriz.`;
 
 export function Panel() {
-  const { mem, isBaskan, setMode, bump } = useApp();
+  const { mem, isBaskan, bump } = useApp();
   const q = useAsync(() => db.overview(null), [bump]);
   const feed = useAsync(() => db.programFeed(1).catch(() => null), [bump]);
   const oneri = useAsync(() => (isBaskan ? db.oneriSayac().catch(() => 0) : Promise.resolve(0)), [bump, isBaskan]);
@@ -531,16 +531,23 @@ export function Settings() {
   return (
     <div className="page">
       <Header title="Vakıf ayarları" onBack={() => go('/y')} />
+      <h2 className="h2">Kişiler</h2>
       <div className="list">
-        <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">İsteğe bağlı</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/fihrist')}><span className="row-ic"><LuBookOpen size={18} /></span><span className="row-t"><b>Fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/y/program')}><span className="row-ic"><LuCalendarDays size={18} /></span><span className="row-t"><b>Program ve dersler</b><span className="muted small">Medrese dersi, sohbet, özel tarihler</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/y/etkinlik-sorumlulari')}><span className="row-ic"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik sorumluları</b><span className="muted small">Kamp, gezi, etkinlik ve anketleri senin gibi yönetecek kardeşler</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/y/oneriler')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneriler</b><span className="muted small">Kardeşlerin uygulamayla ilgili önerileri, bildirdikleri sorunlar ve teşekkürleri</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/y/sohbet')}><span className="row-ic"><LuMessageCircle size={18} /></span><span className="row-t"><b>Sohbet ayarları</b><span className="muted small">Grup ve vakıf sohbeti, yorumlar, özel mesaj, bildirilen mesajlar</span></span><LuChevronRight size={18} /></button>
         <button className="card row-card" onClick={() => go('/y/onaylar')}><span className="row-ic"><LuCheck size={18} /></span><span className="row-t"><b>Onaylar</b><span className="muted small">Katılım istekleri, hedef önerileri</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/y/vazifeler')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifeler ve sorumlular</b><span className="muted small">Çay-ikram, temizlik, nöbet…</span></span><LuChevronRight size={18} /></button>
-        <button className="card row-card" onClick={() => go('/y/duyuru')}><span className="row-ic"><LuMegaphone size={18} /></span><span className="row-t"><b>Duyuru gönder</b></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/gruplar')}><span className="row-ic"><LuUsers size={18} /></span><span className="row-t"><b>Gruplar</b><span className="muted small">Gruplar, rehberler, ev dersleri</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/etkinlik-sorumlulari')}><span className="row-ic"><LuTent size={18} /></span><span className="row-t"><b>Etkinlik sorumluları</b><span className="muted small">Kamp ve etkinlikleri yönetecek kardeşler</span></span><LuChevronRight size={18} /></button>
+      </div>
+      <h2 className="h2">Program</h2>
+      <div className="list">
+        <button className="card row-card" onClick={() => go('/y/program')}><span className="row-ic"><LuCalendarDays size={18} /></span><span className="row-t"><b>Program ve dersler</b><span className="muted small">Medrese dersi, sohbet, özel tarihler</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/vazifeler')}><span className="row-ic"><LuHandHeart size={18} /></span><span className="row-t"><b>Vazifeler ve sorumlular</b><span className="muted small">Çay-ikram, Lahika, temizlik; derse bağlama</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/fihrist')}><span className="row-ic"><LuBookOpen size={18} /></span><span className="row-t"><b>Fihrist</b><span className="muted small">Kitaplar, bölümler, sayfa sayıları</span></span><LuChevronRight size={18} /></button>
+      </div>
+      <h2 className="h2">İletişim</h2>
+      <div className="list">
+        <button className="card row-card" onClick={() => go('/y/duyuru')}><span className="row-ic"><LuMegaphone size={18} /></span><span className="row-t"><b>Duyuru gönder</b><span className="muted small">Bütün vakfa ya da bir gruba</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/sohbet')}><span className="row-ic"><LuMessageCircle size={18} /></span><span className="row-t"><b>Sohbet ayarları</b><span className="muted small">Odalar, özel mesaj, bildirilen mesajlar</span></span><LuChevronRight size={18} /></button>
+        <button className="card row-card" onClick={() => go('/y/oneriler')}><span className="row-ic gold"><LuLightbulb size={18} /></span><span className="row-t"><b>Öneriler</b><span className="muted small">Kardeşlerin öneri, sorun ve teşekkürleri</span></span><LuChevronRight size={18} /></button>
       </div>
       <section className="card stack">
         <h2 className="h2">Davet kodu</h2>

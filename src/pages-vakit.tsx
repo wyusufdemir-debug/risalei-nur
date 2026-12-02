@@ -1,13 +1,13 @@
 // Namaz vakitleri: sıradaki vakit, kıble, özel vakitler, imsakiye, dinî günler, konum ve vakit bildirimi.
 // Hesap telefonda (src/vakit.ts, Diyanet yöntemi); bildirim sunucudan (vakit_bildirim + vakit_push).
 import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
-import { LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunset, LuMoonStar,
-  LuChevronLeft, LuChevronRight, LuLocateFixed, LuBellRing, LuInfo, LuSunDim } from 'react-icons/lu';
+import { LuMapPin, LuMoon, LuCompass, LuSun, 
+  LuChevronLeft, LuChevronRight, LuLocateFixed, LuBellRing, LuInfo } from 'react-icons/lu';
 import { db } from './lib';
-import { Header, Sheet, Seg, useToast, go, back, STAR } from './ui';
+import { Header, Sheet, Seg, useToast, back, STAR } from './ui';
 import { useNow, useYer, VakitCard, VPanel } from './core';
 import { usePush } from './pages-kolay';
-import { KINDS, KNAME, Kind, times, hm, nextPrayer, left, dayOf, addDay, dayKey, Day, special, hijriText, HAY, hijri, diniGunler, qibla, yon, sunInQibla,
+import { KINDS, KNAME, Kind, times, hm, dayOf, addDay, dayKey, Day, special, hijriText, HAY, hijri, diniGunler, qibla, yon, sunInQibla,
   CITY, setYer, getYer, nearestCity, Yer, AYET_NAMAZ, AYLAR, GUN_UZUN, dow, dText } from './vakit';
 
 const GUNLER = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
@@ -18,8 +18,6 @@ export function Vakit() {
   const y = useYer(), now = useNow(10000);
   const [panel, setPanel] = useState<Panel>(() => { const p = sessionStorage.getItem('nt_vakit_panel') as Panel; sessionStorage.removeItem('nt_vakit_panel'); return p || null; });
   const today = dayOf(now);
-  const n = nextPrayer(y.lat, y.lng, now), l = left(n.at.getTime() - now.getTime());
-  const t = n.today;
   const ayet = AYET_NAMAZ[(today.d + today.m) % AYET_NAMAZ.length];
   const upcoming = useMemo(() => {
     const all = [...diniGunler(today.y), ...diniGunler(today.y + 1)], g = all.find((x) => diffDays(today, x.end || x.start) >= 0);

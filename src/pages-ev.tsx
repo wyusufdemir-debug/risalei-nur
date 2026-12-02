@@ -1,6 +1,6 @@
 // Ev dersi: ev sahibi adres/konum girer, sorumlu akışı belirler, cemaat katılımını ve yanında kaç kişi geleceğini bildirir.
 import { useState, useEffect, ReactNode } from 'react';
-import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBookOpen, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks, LuKeyRound, LuChevronRight, LuHandHeart, LuArrowUp, LuArrowDown, LuListPlus, LuChevronUp, LuChevronDown, LuArrowLeftRight, LuRefreshCw, LuCalendarDays } from 'react-icons/lu';
+import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks, LuKeyRound, LuChevronRight, LuHandHeart, LuArrowUp, LuArrowDown, LuListPlus, LuChevronUp, LuChevronDown, LuArrowLeftRight, LuRefreshCw, LuCalendarDays } from 'react-icons/lu';
 import { db, navLink, mapShareLink, addMin, shareText, waLink, fmtDate, Place } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, useAsync, Loading, Empty, useToast, back, go } from './ui';

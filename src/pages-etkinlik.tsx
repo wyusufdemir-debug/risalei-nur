@@ -1,6 +1,6 @@
 // Etkinlikler (kamp, gezi, şehir içi program) ve anketler.
-import { useEffect, useMemo, useState } from 'react';
-import { LuChevronRight, LuPlus, LuCheck, LuX, LuUsers, LuCar, LuWallet, LuShieldCheck, LuHeartPulse, LuMegaphone, LuClock, LuTarget, LuBookOpen,
+import { useEffect, useState } from 'react';
+import { LuChevronRight, LuPlus, LuX, LuUsers, LuCar, LuWallet, LuShieldCheck, LuHeartPulse, LuMegaphone, LuClock, LuTarget, LuBookOpen,
   LuSparkles, LuMessageCircle, LuTrash2, LuStar, LuCopy, LuListChecks, LuVote, LuBellRing, LuPencil, LuTent } from 'react-icons/lu';
 import { db, fmtDate, fmtNum, waLink, addMin, store } from './lib';
 import { useApp } from './ctx';

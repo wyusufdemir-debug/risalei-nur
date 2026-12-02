@@ -60,7 +60,7 @@ export function Login() {
           </>
         ) : (
           <>
-            <div className="okbox"><LuCheck size={16} /><span><b>{email}</b> adresine giriş bağlantısı gönderdik. E-postadaki bağlantıya dokun.</span></div>
+            <div className="okbox"><LuCheck size={16} /><span><b>{email}</b> adresine giriş bağlantısı gönderdik. E-postadaki bağlantıya dokun. Bağlantı tarayıcıda açılırsa bu ekrana geri dön; çoğu telefonda giriş kendiliğinden tamamlanır.</span></div>
             <label className="lbl" htmlFor="code">E-postada 6 haneli kod varsa buraya da yazabilirsin</label>
             <input id="code" className="inp inp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="______"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
