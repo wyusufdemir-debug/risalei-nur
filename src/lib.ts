@@ -355,6 +355,13 @@ export const db = {
   dutyReport: (slot: string, book: string | null, section: string | null, note: string | null) =>
     rpc('duty_report_reading', { p_slot: slot, p_book: book, p_section: section, p_note: note }),
   dutyRemove: (id: string) => rpc('duty_remove', { p_id: id }),
+  // Vazife çizelgesi (derse ve grup ev derslerine bağlı vazifeler; aynı gün tek vazife)
+  cizelge: (from: string | null = null, days = 35) => rpc('vazife_cizelgesi', { p_from: from, p_days: days }),
+  cizelgeOlustur: (duty: string, from: string, to: string, users: string[], dry: boolean) =>
+    rpc('vazife_cizelge_olustur', { p_duty: duty, p_from: from, p_to: to, p_users: users, p_dry: dry }),
+  vazifeAta: (duty: string, date: string, ev: string | null, user: string, slot: string | null = null) =>
+    rpc('vazife_ata', { p_duty: duty, p_date: date, p_ev: ev, p_user: user, p_slot: slot }),
+  vazifeBagla: (duty: string, lesson: string | null, ev: string[]) => rpc('vazife_bagla', { p_duty: duty, p_lesson: lesson, p_ev: ev }),
   dutyAssign: (duty: string, date: string, user: string) => rpc('duty_assign', { p_duty: duty, p_date: date, p_user: user }),
   dutyUnassign: (slot: string) => rpc('duty_unassign', { p_slot: slot }),
   dutyRotate: (duty: string, from: string, to: string, weekdays: number[], users: string[], perDay: number) =>

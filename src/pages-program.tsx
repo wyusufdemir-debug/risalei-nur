@@ -14,7 +14,7 @@ import { Yorumlar } from './pages-sohbet';
 import { useHatims, CUZ, KC, GUN, isoDow, shortWhen, useKulliyat, textFor } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
-type Item = { t: string; m: number };
+type Item = { t: string; m: number; k?: string };
 const KIND_C: Record<string, string> = { medrese: 'var(--green)', sohbet: 'var(--blue)', diger: 'var(--gold-t2)' };
 const FREQ: Record<string, string> = { hafta: 'Her hafta', iki: 'İki haftada bir', ay: 'Ayın ilk haftası' };
 const dayList = (days: number[]) => {
@@ -317,6 +317,7 @@ export function DersSayfasi({ id, date }: { id: string; date: string }) {
         <section className="card stack-s">
           <h2 className="h2"><LuHandHeart size={15} /> Bu dersin vazifeleri</h2>
           {e.duties.map((d: any, i: number) => <div key={i} className="row-between"><span>{d.duty}</span><span className="muted small">{d.names || 'henüz atanmadı'}</span></div>)}
+          {e.cizelge && <button className="link left" onClick={() => go('/vazife/cizelge')}>Vazife çizelgesi <LuChevronRight size={14} /></button>}
         </section>
       )}
 

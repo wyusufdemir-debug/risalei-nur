@@ -2,13 +2,13 @@
 // Takvimi herkes görür. Sorumlu (ve grup yöneticisi) kişi atar, sırayla dağıtır, değişim isteklerini karara bağlar.
 import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays, LuBookOpen } from 'react-icons/lu';
-import { db, trToday, fmtDate, waLink } from './lib';
+import { db, trToday, fmtDate, waLink, shareText } from './lib';
 import { useApp } from './ctx';
 import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
 import { ProgramForm } from './pages-ev';
 import { addDays, isoDow, diffDays, longDate, whenText } from './core';
 export { addDays, longDate, whenText };
-import { LuHouse, LuClock, LuUsers, LuMapPin, LuCircleCheck, LuHeart, LuChevronDown, LuChevronUp } from 'react-icons/lu';
+import { LuHouse, LuClock, LuUsers, LuMapPin, LuCircleCheck, LuHeart, LuChevronDown, LuChevronUp, LuTableProperties, LuTriangleAlert, LuShare2, LuGraduationCap, LuEye } from 'react-icons/lu';
 
 const WEEK: [number, string][] = [[1, 'Pzt'], [2, 'Sal'], [3, 'Çar'], [4, 'Per'], [5, 'Cum'], [6, 'Cmt'], [7, 'Paz']];
 const ST: Record<string, string> = { atandi: 'Yeni', kabul: 'Kabul edildi', degisim: 'Değişim istendi', tamam: 'Yapıldı' };
@@ -30,6 +30,8 @@ export function Vazifeler() {
   const done = () => { setSheet(null); q.reload(); refresh(); };
   const managed = o.duties.filter((d: any) => d.i_manage);
   const managedPlain = managed.filter((d: any) => !d.group_id), managedEv = managed.filter((d: any) => d.group_id);
+  const bagli = (d: any) => !!d.lesson_id || (d.ev_duty_ids || []).length > 0;
+  const anyBagli = o.duties.some(bagli);
   const dutyById: Record<string, any> = Object.fromEntries(o.duties.map((d: any) => [d.id, d]));
 
   if (o.duties.length === 0) {
@@ -52,6 +54,14 @@ export function Vazifeler() {
     <div className="page">
       <Header title="Vazifeler" sub="Hizmette sıra, gönülde birlik" onBack={() => back('/')}
         right={isBaskan ? <button className="icon-btn" aria-label="Vazife tanımları" onClick={() => go('/y/vazifeler')}><LuPencil size={16} /></button> : undefined} />
+
+      {anyBagli && (
+        <button className="card row-card" onClick={() => go('/vazife/cizelge')}>
+          <span className="row-ic gold"><LuTableProperties size={18} /></span>
+          <span className="row-t"><b>Vazife çizelgesi</b><span className="muted small">{o.duties.filter(bagli).map((d: any) => d.name).join(' · ')} · ders ve ev dersi günlerine göre</span></span>
+          <LuChevronRight size={18} />
+        </button>
+      )}
 
       {o.mine.length > 0 && (() => {
         const act = o.mine.filter((s: any) => s.status !== 'tamam'), fin = o.mine.filter((s: any) => s.status === 'tamam').reverse();
@@ -82,7 +92,8 @@ export function Vazifeler() {
           {managedPlain.length > 0 && (
             <div className="grid2 duo">
               <button className="btn" onClick={() => setSheet({ kind: 'assign' })}><LuPlus size={15} /> Kişi ata</button>
-              <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={15} /> Sırayla dağıt</button>
+              {managedPlain.some((d: any) => !bagli(d)) ? <button className="btn btn-ghost" onClick={() => setSheet({ kind: 'rotate' })}><LuShuffle size={15} /> Sırayla dağıt</button>
+                : <button className="btn btn-ghost" onClick={() => go('/vazife/cizelge')}><LuTableProperties size={15} /> Çizelge</button>}
             </div>
           )}
           {managedPlain.filter((d: any) => d.has_rsvp || d.has_place).map((d: any) => (
@@ -274,7 +285,7 @@ function DayBlock({ date, slots, o, dutyById, onAdd, done }: { date: string; slo
   );
 }
 
-export function PersonPicker({ members, value, set, multi, disabled, note }: { members: any[]; value: string | string[]; set: (v: any) => void; multi?: boolean; disabled?: Set<string>; note?: string }) {
+export function PersonPicker({ members, value, set, multi, disabled, note }: { members: any[]; value: string | string[]; set: (v: any) => void; multi?: boolean; disabled?: Set<string>; note?: string | ((id: string) => string) }) {
   const [q, setQ] = useState('');
   const list = members.filter((m) => m.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
   const sel = new Set(multi ? (value as string[]) : [value as string]);
@@ -296,7 +307,7 @@ export function PersonPicker({ members, value, set, multi, disabled, note }: { m
               onClick={() => multi ? set(on ? (value as string[]).filter((x) => x !== m.id) : [...(value as string[]), m.id]) : set(on ? '' : m.id)}>
               <span className="pick-box">{on && <LuCheck size={14} />}</span>
               <span className="pick-n">{m.name}</span>
-              {dis ? <span className="muted small">{note || 'o gün var'}</span> : m.minor ? <span className="muted small">18 yaş altı</span> : null}
+              {dis ? <span className="muted small">{(typeof note === 'function' ? note(m.id) : note) || 'o gün var'}</span> : m.minor ? <span className="muted small">18 yaş altı</span> : null}
             </button>
           );
         })}
@@ -340,7 +351,7 @@ function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; dat
 
 function RotateSheet({ o, done }: { o: any; done: () => void }) {
   const toast = useToast();
-  const managed = o.duties.filter((d: any) => d.i_manage && !d.group_id);
+  const managed = o.duties.filter((d: any) => d.i_manage && !d.group_id && !d.lesson_id && !(d.ev_duty_ids || []).length);
   const [duty, setDuty] = useState<string>(managed[0]?.id);
   const d = managed.find((x: any) => x.id === duty);
   const [from, setFrom] = useState<string>(o.today);
@@ -484,7 +495,7 @@ function DecideSheet({ o, w, done }: { o: any; w: any; done: () => void }) {
 type Tpl = { n: string; per: number; ask?: boolean; place?: boolean; rsvp?: boolean; program?: any };
 const TEMPLATES: Tpl[] = [
   { n: 'Çay ve ikram', per: 2 }, { n: 'Temizlik', per: 2 }, { n: 'Ders okutma', per: 1 }, { n: 'Nöbet', per: 1 },
-  { n: 'Lahika nöbeti', per: 1, ask: true },
+  { n: 'Lahika okuma', per: 1, ask: true },
 ];
 
 export function VazifeTanim() {
@@ -494,7 +505,7 @@ export function VazifeTanim() {
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
   const done = async () => { setEdit(null); q.reload(); await reloadMem(); refresh(); };
-  const blank = (t: Partial<Tpl> = {}) => ({ id: null, name: t.n || '', note: '', per_day: t.per || 1, ask_reading: !!t.ask, has_place: !!t.place, has_rsvp: !!t.rsvp, program: t.program || null, managers: [] as string[] });
+  const blank = (t: Partial<Tpl> = {}) => ({ id: null, name: t.n || '', note: '', per_day: t.per || 1, ask_reading: !!t.ask, has_place: !!t.place, has_rsvp: !!t.rsvp, program: t.program || null, managers: [] as string[], lesson_id: '', ev_duty_ids: [] as string[] });
   // Grupların ev dersleri burada listelenmez: Gruplar sayfasındaki "Bu grupta ev dersi var mı?" ile açılıp kapanır
   const plain = o.duties.filter((d: any) => !d.group_id), evler = o.duties.filter((d: any) => d.group_id);
   const have = new Set(plain.map((d: any) => d.name.toLocaleLowerCase('tr')));
@@ -505,13 +516,14 @@ export function VazifeTanim() {
         right={<button className="btn sm" onClick={() => setEdit(blank())}><LuPlus size={15} /> Yeni</button>} />
       <div className="list">
         {plain.map((d: any) => (
-          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, has_place: !!d.has_place, has_rsvp: !!d.has_rsvp, program: null, managers: d.managers.map((m: any) => m.id) })}>
+          <button key={d.id} className="card row-card" onClick={() => setEdit({ id: d.id, name: d.name, note: d.note || '', per_day: d.per_day, ask_reading: !!d.ask_reading, has_place: !!d.has_place, has_rsvp: !!d.has_rsvp, program: null, managers: d.managers.map((m: any) => m.id), lesson_id: d.lesson_id || '', ev_duty_ids: d.ev_duty_ids || [] })}>
             <span className="row-ic"><LuCalendarDays size={18} /></span>
             <span className="row-t">
               <b>{d.name}</b>
               <span className="muted small">Günde {d.per_day} kişi · {d.managers.length ? 'Sorumlu: ' + d.managers.map((m: any) => m.name).join(', ') : 'Sorumlu seçilmedi (sen yönetirsin)'}</span>
               {d.ask_reading && <span className="small ok-t">Görevli okuyacağı bölümü bildirir</span>}
               {(d.has_place || d.has_rsvp) && <span className="small ok-t">{[d.has_place && 'adres ve yol tarifi', d.has_rsvp && 'katılım sayısı', d.program?.items?.length && 'akış'].filter(Boolean).join(' · ')}</span>}
+              {(d.lesson_id || d.ev_duty_ids?.length > 0) && <span className="small ok-t">Bağlı: {[o.lessons?.find((l: any) => l.id === d.lesson_id)?.name, ...evler.filter((e: any) => d.ev_duty_ids?.includes(e.id)).map((e: any) => `${e.group} ev dersi`)].filter(Boolean).join(' · ')}</span>}
               {d.note && <span className="muted small">{d.note}</span>}
             </span>
             <LuPencil size={16} />
@@ -553,10 +565,17 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
   const [ask, setAsk] = useState<boolean>(!!v.ask_reading);
   const [place, setPlace] = useState<boolean>(!!v.has_place);
   const [rsvp, setRsvp] = useState<boolean>(!!v.has_rsvp);
+  const [lesson, setLesson] = useState<string>(v.lesson_id || '');
+  const [evs, setEvs] = useState<string[]>(v.ev_duty_ids || []);
   const [busy, setBusy] = useState(false);
+  const evler = o.duties.filter((d: any) => d.group_id);
   const save = async () => {
     setBusy(true);
-    try { await db.dutySave(v.id, name.trim(), note.trim(), per, mgr, { ask, place, rsvp, program: v.program }); toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done(); }
+    try {
+      const id = await db.dutySave(v.id, name.trim(), note.trim(), per, mgr, { ask, place, rsvp, program: v.program });
+      if (lesson !== (v.lesson_id || '') || evs.join() !== (v.ev_duty_ids || []).join()) await db.vazifeBagla(v.id || id, lesson || null, evs);
+      toast({ text: v.id ? 'Kaydedildi' : 'Vazife eklendi; sorumlulara bildirim gitti.' }); done();
+    }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
   };
   const remove = async () => {
@@ -576,11 +595,217 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
       <label className="check"><input type="checkbox" checked={place} onChange={(e) => setPlace(e.target.checked)} /> Görevli adresini girsin (yol tarifi)</label>
       <label className="check"><input type="checkbox" checked={rsvp} onChange={(e) => setRsvp(e.target.checked)} /> Cemaat katılımını ve yanında kaç kişi geleceğini bildirsin</label>
       {(place || rsvp) && <span className="muted small">Ev dersi gibi vazifeler için. Akışı (saat ve adımlar) sorumlu, Vazifeler ekranından belirler.</span>}
+      {!place && !rsvp && o.lessons && (o.lessons.length > 0 || evler.length > 0) && (
+        <div className="stack-s">
+          <span className="lbl">Hangi derste?</span>
+          <span className="muted small">Bağlarsan vazife o dersin günlerine göre çizelgeye girer ve ders sayfasında görünür.</span>
+          <div className="chips">
+            <button className={'chip' + (!lesson ? ' on' : '')} aria-pressed={!lesson} onClick={() => setLesson('')}>Bağlı değil</button>
+            {(o.lessons || []).map((l: any) => <button key={l.id} className={'chip' + (lesson === l.id ? ' on' : '')} aria-pressed={lesson === l.id} onClick={() => setLesson(l.id)}><LuGraduationCap size={14} /> {l.name}</button>)}
+          </div>
+          {evler.length > 0 && (<>
+            <span className="lbl">Ev derslerinde de olsun mu?</span>
+            <span className="muted small">Ev dersinde o grubun kardeşleri arasında dağıtılır; ev sahibine o gün başka vazife verilmez.</span>
+            <div className="chips">
+              {evler.map((e: any) => { const on = evs.includes(e.id); return <button key={e.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => setEvs(on ? evs.filter((x) => x !== e.id) : [...evs, e.id])}><LuHouse size={14} /> {e.group}</button>; })}
+            </div>
+          </>)}
+        </div>
+      )}
       <span className="lbl">Sorumlu(lar)</span>
       <span className="muted small">Takvimi bu kişiler tanzim eder. Seçmezsen sen yönetirsin.</span>
       <PersonPicker members={o.members || []} value={mgr} set={setMgr} multi />
       <button className="btn btn-lg" disabled={!name.trim() || busy} onClick={save}>Kaydet</button>
       {v.id && <button className="btn btn-ghost" onClick={remove}><LuTrash2 size={15} /> Vazifeyi kaldır</button>}
+    </div>
+  );
+}
+
+// ---------- Vazife çizelgesi (derse ve grup ev derslerine bağlı vazifeler) ----------
+// Kural sunucuda: aynı gün bir kardeşe tek vazife (ev dersi sahipliği de vazife sayılır). Ev dersindeki vazife o grubun kardeşlerine.
+type CzSh = null | { kind: 'olustur' } | { kind: 'ata'; ev: any; duty: any; slot: any | null };
+const dutiesFor = (c: any, ev: any) => c.duties.filter((d: any) => ev.kind === 'ders' ? d.lesson_id === ev.ref : d.ev.some((x: any) => x.id === ev.ref));
+const evAdi = (ev: any) => ev.kind === 'ev' ? `${ev.group || ev.title} ev dersi` : ev.title;
+
+export function Cizelge() {
+  const { bump, refresh, isBaskan } = useApp();
+  const [days, setDays] = useState(35);
+  const q = useAsync(() => db.cizelge(null, days), [bump, days]);
+  const [sh, setSh] = useState<CzSh>(null);
+  const c = q.data;
+  if (!c) return <div className="page"><Header title="Vazife çizelgesi" onBack={() => back('/vazife')} /><Loading error={q.error} retry={q.reload} /></div>;
+  const done = () => { setSh(null); q.reload(); refresh(); };
+  const yonet = c.duties.filter((d: any) => d.i_manage);
+  const yerler = [...new Set(c.duties.flatMap((d: any) => [d.lesson, ...d.ev.map((e: any) => `${e.group} ev dersi`)]).filter(Boolean))] as string[];
+  const paylas = () => {
+    const L = ['*Vazife çizelgesi*'];
+    for (const ev of c.events) {
+      L.push('', `*${fmtDate(ev.date, { day: 'numeric', month: 'long', weekday: 'long' })}* · ${evAdi(ev)}${ev.kind === 'ev' && ev.host ? ` (${ev.host})` : ''}${ev.start ? ' · ' + ev.start : ''}`);
+      for (const du of dutiesFor(c, ev)) L.push(`• ${du.name}: ${ev.slots.filter((s: any) => s.duty_id === du.id).map((s: any) => s.name).join(', ') || '—'}`);
+    }
+    L.push('', 'Hizmetiniz kabul olsun.');
+    shareText(L.join('\n'));
+  };
+  if (!c.duties.length) {
+    return (
+      <div className="page">
+        <Header title="Vazife çizelgesi" onBack={() => back('/vazife')} />
+        <Empty title="Derse bağlı vazife yok"
+          text={isBaskan ? 'Vazife tanımlarında Çay ve ikram, Lahika okuma gibi bir vazifeyi Medrese dersine ya da ev derslerine bağla; çizelge burada oluşur.' : 'Grup yöneticimiz vazifeleri derslere bağladığında çizelge burada görünür.'}
+          action={isBaskan ? <button className="btn" onClick={() => go('/y/vazifeler')}><LuPencil size={15} /> Vazife tanımları</button> : undefined} />
+      </div>
+    );
+  }
+  return (
+    <div className="page">
+      <Header title="Vazife çizelgesi" sub={yerler.join(' · ')} onBack={() => back('/vazife')} />
+      <div className={yonet.length ? 'grid2 duo' : ''}>
+        {yonet.length > 0 && <button className="btn" onClick={() => setSh({ kind: 'olustur' })}><LuShuffle size={15} /> Çizelge oluştur</button>}
+        <button className="btn btn-ghost" onClick={paylas}><LuShare2 size={15} /> Paylaş</button>
+      </div>
+      <p className="muted small cz-kural">Aynı gün bir kardeşe tek vazife verilir; ev dersi kimdeyse o gün başka vazife almaz.</p>
+      {c.events.length === 0 ? (
+        <Empty title="Bu aralıkta ders günü yok" text="Ev dersi günleri, ev dersi sırası oluşturulunca burada görünür." />
+      ) : c.events.map((ev: any) => (
+        <CzGun key={ev.date + ev.kind + ev.ref} ev={ev} c={c} onTap={(duty, slot) => setSh({ kind: 'ata', ev, duty, slot })} />
+      ))}
+      {days < 119 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={15} /> Sonraki 4 haftayı da göster</button>}
+      <div className="infobox"><span>“İyilik ve takva üzerinde yardımlaşın.” <small>(Mâide, 2)</small></span></div>
+
+      <Sheet open={sh?.kind === 'olustur'} onClose={() => setSh(null)} title="Çizelge oluştur">
+        {sh?.kind === 'olustur' && <CizelgeOlustur c={c} done={done} />}
+      </Sheet>
+      <Sheet open={sh?.kind === 'ata'} onClose={() => setSh(null)} title={sh?.kind === 'ata' ? `${sh.duty.name} · ${fmtDate(sh.ev.date, { day: 'numeric', month: 'long' })}` : ''}>
+        {sh?.kind === 'ata' && <CzAta c={c} ev={sh.ev} duty={sh.duty} slot={sh.slot} done={done} />}
+      </Sheet>
+    </div>
+  );
+}
+
+function CzGun({ ev, c, onTap }: { ev: any; c: any; onTap: (duty: any, slot: any | null) => void }) {
+  const [y, m, d] = ev.date.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const past = ev.date < c.today;
+  return (
+    <section className={'card cz-gun' + (ev.kind === 'ev' ? ' ev' : '') + (past ? ' past' : '')}>
+      <div className="cz-tarih" aria-hidden="true"><b>{d}</b><span>{dt.toLocaleDateString('tr-TR', { month: 'short' })}</span></div>
+      <div className="cz-govde">
+        <div className="cz-bas">
+          <span className="muted small">{dt.toLocaleDateString('tr-TR', { weekday: 'long' })}{ev.start ? ` · ${ev.start}` : ''} · {whenText(ev.date, c.today)}</span>
+          <b>{ev.kind === 'ev' ? <LuHouse size={15} /> : <LuGraduationCap size={15} />} {evAdi(ev)}</b>
+          {ev.kind === 'ev' && <span className="muted small">Ev sahibi: {ev.host}</span>}
+        </div>
+        {dutiesFor(c, ev).map((du: any) => {
+          const ss = ev.slots.filter((s: any) => s.duty_id === du.id);
+          const bos = Math.max(0, du.per_day - ss.length);
+          const can = du.i_manage && !past;
+          return (
+            <div key={du.id} className="cz-satir">
+              <span className="cz-vz">{du.name}</span>
+              <span className="cz-kisi">
+                {ss.map((s: any) => (
+                  <button key={s.id} className={'cz-ad' + (s.mine ? ' mine' : '') + (s.cakisma ? ' uyari' : '')} disabled={!can} onClick={() => onTap(du, s)}>
+                    <span>{s.name}{s.mine ? ' (sen)' : ''}</span>
+                    {s.cakisma && <small><LuTriangleAlert size={12} /> Aynı gün: {s.cakisma}</small>}
+                  </button>
+                ))}
+                {Array.from({ length: bos }).map((_, i) => can
+                  ? <button key={i} className="cz-bos" onClick={() => onTap(du, null)}><LuPlus size={14} /> Ata</button>
+                  : <span key={i} className="cz-bos off">boş</span>)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function CizelgeOlustur({ c, done }: { c: any; done: () => void }) {
+  const toast = useToast();
+  const yonet = c.duties.filter((d: any) => d.i_manage);
+  const [duty, setDuty] = useState<string>(yonet[0]?.id);
+  const d = yonet.find((x: any) => x.id === duty);
+  const [from, setFrom] = useState<string>(c.today);
+  const [to, setTo] = useState<string>(addDays(c.today, 27));
+  const [users, setUsers] = useState<string[]>(() => (c.members || []).map((m: any) => m.id));
+  const [plan, setPlan] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setPlan(null); }, [duty, from, to, users.join()]);
+  const span = from && to ? diffDays(from, to) : -1;
+  const err = span < 0 ? 'Bitiş tarihi başlangıçtan önce olamaz.' : span > 92 ? 'Tek seferde en fazla 3 aylık çizelge yapılabilir.' : from < c.today ? 'Başlangıç bugün ya da sonrası olmalı.' : d?.lesson && !users.length ? `${d.lesson} için en az bir kardeş seç.` : '';
+  const run = async (dry: boolean) => {
+    setBusy(true);
+    try {
+      const r = await db.cizelgeOlustur(duty, from, to, users, dry);
+      if (dry) setPlan(r);
+      else { toast({ text: r.created ? `${r.created} vazife dağıtıldı; kardeşlere bildirim gitti.${r.short ? ` ${r.short} yer boş kaldı.` : ''}` : 'Boş yer yoktu; yeni vazife eklenmedi.', ms: 5000 }); done(); }
+    } catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="lbl">Vazife</span>
+      <div className="chips">{yonet.map((x: any) => <button key={x.id} className={'chip' + (x.id === duty ? ' on' : '')} aria-pressed={x.id === duty} onClick={() => setDuty(x.id)}>{x.name}</button>)}</div>
+      {d && <span className="muted small">{[d.lesson, ...d.ev.map((e: any) => `${e.group} ev dersi`)].filter(Boolean).join(' · ')} · her seferinde {d.per_day} kişi</span>}
+      <div className="grid2">
+        <div className="stack-s"><label className="lbl" htmlFor="czf">Başlangıç</label><input id="czf" type="date" className="inp" min={c.today} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="stack-s"><label className="lbl" htmlFor="czt">Bitiş</label><input id="czt" type="date" className="inp" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></div>
+      </div>
+      {d?.lesson && (<>
+        <span className="lbl">{d.lesson} için kimler arasında?</span>
+        <PersonPicker members={c.members || []} value={users} set={setUsers} multi />
+      </>)}
+      {d?.ev.length > 0 && <div className="infobox small"><span>Ev derslerinde o grubun kardeşleri arasında dağıtılır; ev sahibi o gün başka vazife almaz.</span></div>}
+      <div className="okbox small"><span>Dolu yerlere dokunulmaz, yalnız boşlar doldurulur. Aynı gün başka vazifesi olana verilmez; son zamanlarda az vazife alan öne alınır.</span></div>
+      {err && <p className="err">{err}</p>}
+      {!plan ? (
+        <button className="btn btn-lg" disabled={!!err || !d || busy} onClick={() => run(true)}><LuEye size={16} /> Önizle</button>
+      ) : (
+        <div className="stack-s cz-plan">
+          <b>{plan.created ? `${plan.created} vazife dağıtılacak` : 'Doldurulacak boş yer yok'}{plan.short ? ` · ${plan.short} yer boş kalacak` : ''}</b>
+          {plan.plan.map((p: any, i: number) => (
+            <div key={i} className="cz-plan-r">
+              <span><b>{fmtDate(p.date, { day: 'numeric', month: 'short', weekday: 'short' })}</b> <span className="muted small">{p.yer}</span></span>
+              <span className={p.name ? '' : 'err'}>{p.name || 'kimse kalmadı'}</span>
+            </div>
+          ))}
+          <span className="muted small">Onaylayınca kardeşlere bildirim gider.</span>
+          <button className="btn btn-lg" disabled={!plan.created || busy} onClick={() => run(false)}><LuCheck size={16} /> Onayla, kardeşlere bildir</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CzAta({ c, ev, duty, slot, done }: { c: any; ev: any; duty: any; slot: any | null; done: () => void }) {
+  const toast = useToast();
+  const [user, setUser] = useState<string>(slot?.user_id || '');
+  const [busy, setBusy] = useState(false);
+  const aday = (c.members || []).filter((m: any) => ev.kind === 'ders' || m.group_id === ev.group_id);
+  // O gün çizelgede başka vazifesi görünenler (sunucu ayrıca bütün vazifelere bakar)
+  const mesgul = new Map<string, string>();
+  for (const e of c.events.filter((x: any) => x.date === ev.date)) {
+    if (e.kind === 'ev' && e.host_id) mesgul.set(e.host_id, 'o gün ev sahibi');
+    for (const s of e.slots) if (s.id !== slot?.id) mesgul.set(s.user_id, `o gün ${c.duties.find((x: any) => x.id === s.duty_id)?.name || 'vazifeli'}`);
+  }
+  const dis = new Set([...mesgul.keys()].filter((id) => id !== slot?.user_id));
+  const save = async () => {
+    setBusy(true);
+    try { await db.vazifeAta(duty.id, ev.date, ev.kind === 'ev' ? ev.ref : null, user, slot?.id || null); toast({ text: slot ? 'Değiştirildi; ikisine de bildirim gitti.' : 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  const cikar = async () => {
+    setBusy(true);
+    try { await db.dutyUnassign(slot.id); toast({ text: 'Vazifeden çıkarıldı.' }); done(); }
+    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="stack">
+      <span className="muted small">{longDate(ev.date)} · {evAdi(ev)}{ev.kind === 'ev' ? ` · ev sahibi ${ev.host}` : ''}</span>
+      {ev.kind === 'ev' && <span className="muted small">Ev dersindeki vazife o grubun kardeşlerine verilir.</span>}
+      <PersonPicker members={aday} value={user} set={setUser} disabled={dis} note={(id) => mesgul.get(id) || ''} />
+      <button className="btn btn-lg" disabled={!user || user === slot?.user_id || busy} onClick={save}>{slot ? 'Bu kardeşe ver' : 'Vazifeyi ver'}</button>
+      {slot && <button className="btn btn-ghost" disabled={busy} onClick={cikar}><LuTrash2 size={15} /> {slot.name} vazifeden çıkarılsın</button>}
     </div>
   );
 }

@@ -302,7 +302,16 @@ textarea.inp { resize: vertical; }
 .choice.on.no { background: var(--text); border-color: var(--text); color: var(--bg); }
 .att { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .dot.no { background: var(--line); }
-.prog-row { display: grid; grid-template-columns: 46px 1fr 64px auto 36px; gap: 6px; align-items: center; }
+.prog-row { display: grid; grid-template-columns: 46px 1fr; grid-template-areas: "t ad" ". alt"; gap: 6px 8px; align-items: center;
+  padding: 6px 0 8px; border-bottom: 1px solid var(--line); }
+.prog-row:last-of-type { border-bottom: 0; }
+.prog-row > .tl-t { grid-area: t; }
+.prog-row > .pa-ad { grid-area: ad; min-width: 0; }
+.pa-alt { grid-area: alt; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.pa-alt .inp.min { width: 64px; flex: 0 0 64px; }
+.pa-alt .pa-bos { flex: 1; }
+.pa-alt .icon-btn.sm { width: 36px; height: 36px; min-width: 36px; }
+.pa-alt .icon-btn.sm:disabled { opacity: .35; }
 .prog-row .inp { min-height: 44px; padding: 8px 10px; }
 .inp.min { text-align: center; padding: 8px 4px; }
 .slot-link { background: none; border: none; padding: 0; text-align: left; color: var(--text); cursor: pointer; }
@@ -1352,3 +1361,31 @@ button.vk-next { width: 100%; background: none; border: 0; padding: 0; color: in
 .tl li .tl-n { min-width: 0; }
 .tl-oku { border-radius: 14px; padding: 5px 10px; }
 .tl-oku span { white-space: normal; overflow: visible; }
+
+/* Vazife çizelgesi (2 Aralık): tarih rozeti + vazife satırları; çakışma uyarısı */
+.cz-kural { margin: -2px 2px 0; }
+.cz-gun { display: flex; gap: 12px; align-items: flex-start; }
+.cz-gun.past { opacity: .6; }
+.cz-tarih { flex: 0 0 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 58px; padding: 6px 0 4px;
+  border-radius: 26px 26px 10px 10px; background: var(--girih), #1E6A4E; color: #fff; }
+.cz-gun.ev .cz-tarih { background: var(--gold-l); color: var(--gold-t2); }
+.cz-tarih b { font-family: var(--serif); font-size: 1.45rem; line-height: 1; }
+.cz-tarih span { font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+.cz-govde { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cz-bas { display: flex; flex-direction: column; gap: 1px; }
+.cz-bas b { display: flex; align-items: center; gap: 6px; font-family: var(--serif); font-weight: 600; font-size: 1.05rem; }
+.cz-satir { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.cz-vz { font-size: .75rem; font-weight: 800; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+.cz-kisi { display: flex; flex-wrap: wrap; gap: 6px; }
+.cz-ad, .cz-bos { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 36px; padding: 6px 12px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font-weight: 700; font-size: .9375rem; text-align: left; }
+.cz-ad:disabled { opacity: 1; cursor: default; }
+.cz-ad.mine { background: var(--green-l, #E3F1EA); border-color: transparent; color: var(--green); }
+.cz-ad.uyari { border-color: #D9A441; background: #FBF3E2; }
+[data-theme="dark"] .cz-ad.uyari { background: #3A2F17; border-color: #8A6A28; }
+.cz-ad small { display: inline-flex; align-items: center; gap: 4px; font-size: .6875rem; font-weight: 700; color: var(--gold-t2); }
+.cz-bos { flex-direction: row; gap: 4px; border-style: dashed; color: var(--green); background: transparent; }
+.cz-bos.off { color: var(--muted); }
+.cz-plan { padding: 10px 12px; border-radius: 18px; background: var(--bg); }
+.cz-plan-r { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cz-plan-r:last-of-type { border-bottom: 0; }

@@ -1,6 +1,6 @@
 // Ev dersi: ev sahibi adres/konum girer, sorumlu akışı belirler, cemaat katılımını ve yanında kaç kişi geleceğini bildirir.
-import { useState, ReactNode } from 'react';
-import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBookOpen, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks, LuKeyRound, LuChevronRight, LuChevronUp, LuChevronDown, LuArrowLeftRight, LuRefreshCw, LuCalendarDays } from 'react-icons/lu';
+import { useState, useEffect, ReactNode } from 'react';
+import { LuNavigation, LuCopy, LuMapPin, LuPencil, LuShare2, LuMegaphone, LuClock, LuUsers, LuCheck, LuX, LuPlus, LuTrash2, LuMessageCircle, LuLocateFixed, LuHouse, LuPhone, LuBookOpen, LuBellRing, LuNotebookPen, LuCalendarX, LuListChecks, LuKeyRound, LuChevronRight, LuHandHeart, LuArrowUp, LuArrowDown, LuListPlus, LuChevronUp, LuChevronDown, LuArrowLeftRight, LuRefreshCw, LuCalendarDays } from 'react-icons/lu';
 import { db, navLink, mapShareLink, addMin, shareText, waLink, fmtDate, Place } from './lib';
 import { useApp } from './ctx';
 import { Header, Sheet, Stepper, Seg, useAsync, Loading, Empty, useToast, back, go } from './ui';
@@ -8,7 +8,7 @@ import { addDays, isoDow } from './core';
 import { longDate, whenText } from './pages-vazife';
 import { LogForm, ReadingCard } from './pages-program';
 
-type Item = { t: string; m: number };
+type Item = { t: string; m: number; k?: string };
 const first = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 
 const okT = (t: string | null | undefined) => !!t && /^\d{1,2}:\d{2}$/.test(t);
@@ -109,6 +109,13 @@ export function EvDersi({ id }: { id: string }) {
         )}
       </section>
 
+      {e.vazifeler?.length > 0 && (
+        <section className="card stack-s">
+          <h2 className="h2"><LuHandHeart size={15} /> Bu ev dersinin vazifeleri</h2>
+          {e.vazifeler.map((d: any, i: number) => <div key={i} className="row-between"><span>{d.duty}</span><span className="muted small">{d.names || 'henüz atanmadı'}</span></div>)}
+          <button className="link left" onClick={() => go('/vazife/cizelge')}>Vazife çizelgesi <LuChevronRight size={14} /></button>
+        </section>
+      )}
       {e.reading?.text && <ReadingCard label={past ? 'Bu derse kadar kalınan yer' : 'Derse hazırlık · geçen ders kalınan yer'} text={e.reading.text} next={e.reading.finished ? e.reading.next : null} bookId={e.reading.book_id} />}
 
       {e.has_rsvp && !e.is_host && !past && (e.rsvp_closed && !e.rsvp.mine ? (
@@ -338,28 +345,61 @@ function EskiCancelForm({ e, done }: { e: any; done: () => void }) {
   );
 }
 
-// Akış düzenleyici: hem ev dersi hem medrese dersi kullanır
-export function ProgramEditor({ start, list, setList }: { start: string; list: Item[]; setList: (l: Item[]) => void }) {
-  const set = (i: number, k: keyof Item, v: any) => setList(list.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+// Akış düzenleyici: ev dersi, medrese dersi, ders istisnası ve etkinlik günleri kullanır.
+// Her bölüm: saat (hesaplanır) · ad · süre; yukarı/aşağı taşı, altına bölüm ekle, sil. Etkinlikte sınır daha geniş (max, maxLen, maxMin).
+let kSay = 0;
+const yeniK = () => 'k' + Date.now().toString(36) + (kSay++).toString(36);
+export function ProgramEditor({ start, list, setList, max = 12, maxLen = 40, maxMin = 300, allowEmpty = false }:
+  { start: string; list: Item[]; setList: (l: Item[]) => void; max?: number; maxLen?: number; maxMin?: number; allowEmpty?: boolean }) {
+  // Satırların kalıcı anahtarı (taşıma ve silmede odak ve yazı karışmasın); kaydederken cleanProgram atar
+  const keyed = list.every((x) => x.k);
+  useEffect(() => { if (!keyed) setList(list.map((x) => (x.k ? x : { ...x, k: yeniK() }))); }, [keyed]);
+  const odak = (k: string, sel: string) => requestAnimationFrame(() => (document.querySelector(`[data-k="${k}"] ${sel}`) as HTMLElement | null)?.focus());
+  const set = (i: number, patch: Partial<Item>) => setList(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const tasi = (i: number, d: -1 | 1) => {
+    const j = i + d; if (j < 0 || j >= list.length) return;
+    const l = list.slice(); [l[i], l[j]] = [l[j], l[i]]; setList(l);
+    const k = list[i].k; if (k) odak(k, d < 0 ? (j === 0 ? '.pa-asagi' : '.pa-yukari') : (j === l.length - 1 ? '.pa-yukari' : '.pa-asagi'));
+  };
+  const ekle = (i: number) => { // i'nin altına; i = -1 → sona
+    if (list.length >= max) return;
+    const it = { t: '', m: 15, k: yeniK() }, l = list.slice();
+    l.splice(i < 0 ? l.length : i + 1, 0, it); setList(l); odak(it.k, '.pa-ad');
+  };
+  const sil = (i: number) => { const l = list.filter((_, j) => j !== i); setList(l); const n = l[Math.min(i, l.length - 1)]; if (n?.k) odak(n.k, '.pa-sil'); };
   const okStart = /^\d{1,2}:\d{2}$/.test(start);
+  const total = list.reduce((a, y) => a + (Number(y.m) || 0), 0);
+  const dolu = list.length >= max;
   return (
     <div className="stack-s">
-      {list.map((x, i) => (
-        <div key={i} className="prog-row">
-          <b className="tl-t">{okStart ? addMin(start, list.slice(0, i).reduce((a, y) => a + (Number(y.m) || 0), 0)) : ''}</b>
-          <input className="inp" aria-label={`${i + 1}. adım`} maxLength={40} placeholder="Örnek: İkram" value={x.t} onChange={(ev) => set(i, 't', ev.target.value)} />
-          <input className="inp min" aria-label={`${i + 1}. adım süresi (dakika)`} type="number" inputMode="numeric" min={1} max={300} value={x.m} onChange={(ev) => set(i, 'm', Number(ev.target.value))} />
-          <span className="muted small">dk</span>
-          <button className="icon-btn sm" aria-label="Adımı sil" disabled={list.length === 1} onClick={() => setList(list.filter((_, j) => j !== i))}><LuTrash2 size={15} /></button>
-        </div>
-      ))}
-      {list.length < 12 && <button className="add-slot" onClick={() => setList([...list, { t: '', m: 15 }])}><LuPlus size={14} /> Akışa bölüm ekle</button>}
-      {okStart && list.length > 0 && <span className="muted small">Bitiş: <b>{addMin(start, list.reduce((a, y) => a + (Number(y.m) || 0), 0))}</b></span>}
+      {list.map((x, i) => {
+        const at = okStart ? addMin(start, list.slice(0, i).reduce((a, y) => a + (Number(y.m) || 0), 0)) : '';
+        const no = `${i + 1}. bölüm${x.t.trim() ? ` (${x.t.trim()})` : ''}`;
+        return (
+          <div key={x.k || i} data-k={x.k} className="prog-row">
+            <b className="tl-t">{at}</b>
+            <input className="inp pa-ad" aria-label={`${i + 1}. bölümün adı`} maxLength={maxLen} placeholder="Örnek: İkram" value={x.t} onChange={(ev) => set(i, { t: ev.target.value })} />
+            <div className="pa-alt">
+              <input className="inp min" aria-label={`${no} süresi (dakika)`} type="number" inputMode="numeric" min={1} max={maxMin}
+                value={(x.m as any) === '' ? '' : x.m} onChange={(ev) => set(i, { m: ev.target.value === '' ? ('' as any) : Math.min(maxMin, Math.max(0, Number(ev.target.value))) })} />
+              <span className="muted small">dk</span>
+              <span className="pa-bos" />
+              <button className="icon-btn sm pa-yukari" aria-label={`${no} yukarı taşı`} disabled={i === 0} onClick={() => tasi(i, -1)}><LuArrowUp size={15} /></button>
+              <button className="icon-btn sm pa-asagi" aria-label={`${no} aşağı taşı`} disabled={i === list.length - 1} onClick={() => tasi(i, 1)}><LuArrowDown size={15} /></button>
+              <button className="icon-btn sm" aria-label={`${no} altına bölüm ekle`} disabled={dolu} onClick={() => ekle(i)}><LuListPlus size={15} /></button>
+              <button className="icon-btn sm pa-sil" aria-label={`${no} sil`} disabled={!allowEmpty && list.length === 1} onClick={() => sil(i)}><LuTrash2 size={15} /></button>
+            </div>
+          </div>
+        );
+      })}
+      {!dolu ? <button className="add-slot" onClick={() => ekle(-1)}><LuPlus size={14} /> Akışa bölüm ekle</button>
+        : <span className="muted small">En çok {max} bölüm eklenebilir.</span>}
+      <span className="muted small">{list.length} bölüm{list.length >= max - 5 && !dolu ? ` · en çok ${max}` : ''}{okStart && list.length > 0 ? <> · Bitiş: <b>{addMin(start, total)}</b></> : null}</span>
     </div>
   );
 }
 export const programOk = (start: string, list: Item[]) => /^\d{1,2}:\d{2}$/.test(start) && list.length > 0 && list.every((x) => x.t.trim() && x.m >= 1 && x.m <= 300);
-export const cleanProgram = (list: Item[]) => list.map((x) => ({ t: x.t.trim(), m: Math.round(Number(x.m)) }));
+export const cleanProgram = (list: Item[]) => list.map((x) => ({ t: x.t.trim(), m: Math.max(1, Math.round(Number(x.m) || 0)) }));
 
 export function ProgramForm({ duty, start, items, deadline, done }: { duty: string; start: string; items: Item[]; deadline?: string | null; done: () => void }) {
   const toast = useToast();

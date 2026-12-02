@@ -38,7 +38,7 @@ function evEvent(id, mem) {
   const list = id === 's11' ? [{ name: 'Bekir Tunç', status: 'geliyor', guests: 2 }, { name: 'Ömer Taş', status: 'geliyor', guests: 0 }, { name: 'Yusuf Demir', status: 'geliyor', guests: 1 }, { name: 'Yunus Arslan', status: 'gelmiyor', guests: 0 }] : [{ name: 'Hasan Kaya', status: 'geliyor', guests: 0 }];
   const coming = list.filter((x) => x.status === 'geliyor');
   return { id, date: id === 's12' ? addD(fri, 7) : fri, today, duty_id: 'd4', duty: 'Ev dersi · Merkez', note: null, has_place: true, has_rsvp: true, active: true,
-    group_id: 'g1', group: 'Merkez', is_group: true, mazeret: globalThis.__mazeret ? 'Evde hasta var' : null,
+    group_id: 'g1', group: 'Merkez', is_group: true, mazeret: globalThis.__mazeret ? 'Evde hasta var' : null, vazifeler: [{ duty: 'Lahika okuma', names: id === 's12' ? 'Ahmet Demir' : 'Bekir Tunç' }],
     host_id: host, host: nm[host], host_phone: mgr ? '05551230002' : null, status: globalThis.__mazeret ? 'degisim' : 'kabul', is_host: host === 'u1', can_manage: mgr, can_place: host === 'u1' || mgr,
     start: id === 's11' ? '20:30' : '21:00', end: id === 's11' ? '21:45' : null, start_override: id === 's12', default_start: '20:30', default_end: '21:45', program: evProgram.items,
     place: id === 's11' ? { address: 'Yunus Emre Mah. Gül Sk. No: 5, Odunpazarı/Eskişehir', detail: '3. kat, daire 7 · zilde "Kaya" yazıyor', note: 'Kapı şifresi 2580 · asansör yok, merdivenden çıkın', lat: 39.7667, lng: 30.5256 } : null,
@@ -67,15 +67,37 @@ function dutyOverview(mem) {
     .map((x) => ({ ...x, read: reads[x.id] || null, start: x.duty_id === 'd4' ? (x.id === 's12' ? '21:00' : '20:30') : null, place: x.id === 's11', heads: x.id === 's11' ? 6 : x.id === 's12' ? 1 : 0 })).sort((a, b) => a.date.localeCompare(b.date));
   return { today, from: today, to: addD(today, 27), is_baskan: mem.role === 'baskan', is_manager: mgr,
     duties: [
-      { id: 'd1', name: 'Çay ve ikram', note: 'Ders bitiminde çay demlenir, bardaklar yıkanır.', per_day: 2, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
+      { id: 'd1', name: 'Çay ve ikram', note: 'Ders bitiminde çay demlenir, bardaklar yıkanır.', per_day: 2, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }], lesson_id: 'l1', ev_duty_ids: [] },
       { id: 'd2', name: 'Temizlik', note: null, per_day: 1, i_manage: mem.role === 'baskan', managers: [{ id: 'u3', name: 'Ömer Taş' }] },
       { id: 'd4', name: 'Ev dersi · Merkez', note: null, per_day: 1, has_place: true, has_rsvp: true, program: evProgram, group_id: 'g1', group: 'Merkez', i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }] },
-      { id: 'd3', name: 'Lahika nöbeti', note: 'Derse Lahika okunarak başlanır.', per_day: 1, ask_reading: true, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }],
+      { id: 'd3', name: 'Lahika okuma', note: 'Derse Lahika okunarak başlanır.', per_day: 1, ask_reading: true, i_manage: mgr, managers: [{ id: 'u1', name: 'Ahmet Demir' }], lesson_id: 'l1', ev_duty_ids: ['d4'],
         recent: [{ date: addD(today, -2), name: 'Hasan Kaya', text: 'Kastamonu Lâhikası · 12. Mektup', book_id: 'b11', section_id: null }, { date: addD(today, -9), name: 'Bekir Tunç', text: 'Kastamonu Lâhikası · 11. Mektup', book_id: 'b11', section_id: null }] }],
     slots,
-    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: { d1: 'Çay ve ikram', d2: 'Temizlik', d3: 'Lahika nöbeti', d4: 'Ev dersi · Merkez' }[x.duty_id], date: x.date, status: x.status, is_group: x.duty_id === 'd4', swap_to_name: null, swap_note: null, ask_reading: x.duty_id === 'd3', has_place: x.duty_id === 'd4', has_rsvp: x.duty_id === 'd4', place: x.place, start: x.start, read: x.read, note: x.duty_id === 'd2' ? 'Ders sonrası salon süpürülür.' : null })).concat([{ id: 's15', duty_id: 'd1', duty: 'Çay ve ikram', date: addD(today, -3), status: 'tamam', thanked: true }]),
+    mine: slots.filter((x) => x.mine).map((x) => ({ id: x.id, duty_id: x.duty_id, duty: { d1: 'Çay ve ikram', d2: 'Temizlik', d3: 'Lahika okuma', d4: 'Ev dersi · Merkez' }[x.duty_id], date: x.date, status: x.status, is_group: x.duty_id === 'd4', swap_to_name: null, swap_note: null, ask_reading: x.duty_id === 'd3', has_place: x.duty_id === 'd4', has_rsvp: x.duty_id === 'd4', place: x.place, start: x.start, read: x.read, note: x.duty_id === 'd2' ? 'Ders sonrası salon süpürülür.' : null })).concat([{ id: 's15', duty_id: 'd1', duty: 'Çay ve ikram', date: addD(today, -3), status: 'tamam', thanked: true }]),
     swaps: mgr ? [{ id: 's2', duty_id: 'd1', duty: 'Çay ve ikram', date: thu, user_id: 'u2', name: 'Hasan Kaya', swap_to: null, swap_to_name: null, swap_note: 'O gün şehir dışındayım' }].concat(globalThis.__mazeret ? [{ id: 's11', duty_id: 'd4', duty: 'Ev dersi · Merkez', date: fri, user_id: 'u2', name: 'Hasan Kaya', is_group: true, swap_to: null, swap_to_name: null, swap_note: 'Evde hasta var' }] : []) : [],
+    lessons: mem.role === 'baskan' ? [{ id: 'l1', name: 'Medrese dersi' }, { id: 'l2', name: 'Cumartesi sohbeti' }] : null,
     members: people.map(([id, name, phone]) => mgr ? { id, name, phone, minor: id === 'u5' } : { id, name }) };
+}
+// Vazife çizelgesi: perşembe Medrese dersi (Çay 2 kişi + Lahika), cuma Merkez grubunun ev dersi (Lahika)
+function cizelgeMock(mem) {
+  const mgr = mem.role === 'baskan' || mem.duty_manager;
+  const sl = (id, duty_id, user_id, extra = {}) => ({ id, duty_id, user_id, name: nm[user_id], status: 'atandi', mine: user_id === 'u1', cakisma: null, ...extra });
+  const ders = (d, slots) => ({ date: d, kind: 'ders', ref: 'l1', title: 'Medrese dersi', start: '20:00', slots });
+  const ev = (d, host, slots) => ({ date: d, kind: 'ev', ref: 'd4', slot: 'h' + d, title: 'Ev dersi · Merkez', group: 'Merkez', group_id: 'g1', host_id: host, host: nm[host], start: '20:30', slots });
+  return { today, from: today, to: addD(today, 34), is_baskan: mem.role === 'baskan', is_manager: mgr,
+    duties: [
+      { id: 'd1', name: 'Çay ve ikram', per_day: 2, lesson_id: 'l1', lesson: 'Medrese dersi', ev: [], i_manage: mgr },
+      { id: 'd3', name: 'Lahika okuma', per_day: 1, lesson_id: 'l1', lesson: 'Medrese dersi', ev: [{ id: 'd4', name: 'Ev dersi · Merkez', group: 'Merkez', group_id: 'g1' }], i_manage: mgr }],
+    members: mgr ? people.map(([id, name]) => ({ id, name, group_id: ['u1', 'u2', 'u3', 'u4'].includes(id) ? 'g1' : null, minor: id === 'u5' })) : null,
+    events: [
+      ders(thu, [sl('c1', 'd1', 'u1'), sl('c2', 'd1', 'u3'), sl('c3', 'd3', 'u2')]),
+      ev(fri, 'u2', [sl('c4', 'd3', 'u4')]),
+      ders(addD(thu, 7), [sl('c5', 'd1', 'u4'), sl('c6', 'd1', 'u5'), sl('c7', 'd3', 'u0')]),
+      ev(addD(fri, 7), 'u3', [sl('c8', 'd3', 'u1')]),
+      ders(addD(thu, 14), [sl('c9', 'd1', 'u2'), sl('c10', 'd3', 'u3', { cakisma: 'Temizlik' })]),
+      ev(addD(fri, 14), 'u4', []),
+      ders(addD(thu, 21), []),
+    ].sort((a, b) => a.date.localeCompare(b.date)) };
 }
 const summary = { today, week_start: ws, days_elapsed: 1, daily_target: 25, week: [18, 0, 0, 0, 0, 0, 0], today_pages: 18, quran_today: 0, streak: 12, longest: 31, total_pages: 1284,
   current: { book_id: 'b1', book: 'Sözler', section_id: 's23', section: 'Yirmi Üçüncü Söz' },
@@ -110,7 +132,7 @@ const lessonEvent = (mem, id, date) => { const mgr = mem.role === 'baskan'; retu
   start: '20:00', end: '21:45', program: [{ t: "Kur'an-ı Kerim tilaveti", m: 15 }, { t: 'Risale-i Nur dersi', m: 45 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Müzakere ve soru-cevap', m: 20 }, { t: 'Tesbihat ve dua', m: 10 }],
   exception: null, place: { address: 'Merkez Medrese, Yunus Emre Mah. Gül Sk. No: 5', detail: '2. kat salon', lat: 39.77, lng: 30.52 }, rsvp_on: true, rsvp_deadline: '17:00', rsvp_closed: false,
   is_member: true, can_manage: mgr, is_baskan: mgr, can_record: mgr && date <= today, recorder: 'Ömer Taş',
-  reading: { text: 'Sözler · Üçüncü Söz · 2. sayfa', book_id: 'b1', section_id: 's2', page: 2 },
+  reading: { text: 'Sözler · Üçüncü Söz · 2. sayfa', book_id: 'b1', section_id: 's2', page: 2 }, cizelge: true,
   duties: [{ duty: 'Çay ve ikram', names: 'Ahmet Demir, Hasan Kaya' }],
   rsvp: { mine: null, coming: 14, guests: 3, not_coming: 2, list: mgr ? [{ id: 'u2', name: 'Hasan Kaya', status: 'geliyor', guests: 1 }, { id: 'u3', name: 'Ömer Taş', status: 'geliyor', guests: 0 }, { id: 'u4', name: 'Bekir Tunç', status: 'gelmiyor', guests: 0 }] : null },
   members: mgr ? people.map(([id, name]) => ({ id, name })) : null, log: null,
@@ -179,6 +201,11 @@ async function setup(page, mem) {
     if (p.endsWith('/rpc/my_summary')) return json(summary);
     if (p.endsWith('/rpc/admin_overview')) return json(overview);
     if (p.endsWith('/rpc/duty_overview')) return json(dutyOverview(mem));
+    if (p.endsWith('/rpc/vazife_cizelgesi')) return json(globalThis.__czBos ? { ...cizelgeMock(mem), duties: [], events: [] } : cizelgeMock(mem));
+    if (p.endsWith('/rpc/vazife_cizelge_olustur')) { const b = JSON.parse(route.request().postData()); return json({ created: 4, short: 1, events: 5, dry: b.p_dry, plan: b.p_duty === 'd3'
+      ? [{ date: addD(thu, 14), yer: 'Medrese dersi', name: 'Yunus Arslan' }, { date: addD(fri, 14), yer: 'Ev dersi · Merkez', name: 'Ahmet Demir' }, { date: addD(thu, 21), yer: 'Medrese dersi', name: 'Bekir Tunç' }, { date: addD(fri, 21), yer: 'Ev dersi · Merkez', eksik: 1 }]
+      : [{ date: addD(thu, 14), yer: 'Medrese dersi', name: 'Ahmet Demir' }, { date: addD(thu, 21), yer: 'Medrese dersi', name: 'Ömer Taş' }, { date: addD(thu, 21), yer: 'Medrese dersi', name: 'Hasan Kaya' }, { date: addD(thu, 28), yer: 'Medrese dersi', name: 'Yusuf Demir' }] }); }
+    if (p.endsWith('/rpc/vazife_ata') || p.endsWith('/rpc/vazife_bagla')) return json(null);
     if (p.endsWith('/rpc/duty_event')) return json(evEvent(JSON.parse(route.request().postData()).p_slot, mem));
     if (p.endsWith('/rpc/event_list')) return json(eventList);
     if (p.endsWith('/rpc/event_view')) return json(eventView(mem, globalThis.__live));
@@ -371,7 +398,7 @@ await shot('15-ana-360', memTalebe, '#/', { w: 360, h: 760 });
 await shot('16-gelen', memTalebe, '#/gelen');
 await shot('18-vazife-sorumlu', memSorumlu, '#/vazife', { full: true });
 await shot('19-vazife-talebe', memTalebe, '#/vazife', { full: true });
-await shot('20-sirayla-dagit', memSorumlu, '#/vazife', { h: 1100, act: async (p) => { await p.click('text=Sırayla dağıt'); await p.waitForTimeout(200); await p.click('.wk-pick >> text=Per'); await p.click('text=Tümünü seç'); await p.waitForTimeout(200); } });
+await shot('20-sirayla-dagit', memBaskan, '#/vazife', { mode: 'yonetim', h: 1100, act: async (p) => { await p.click('text=Sırayla dağıt'); await p.waitForTimeout(200); await p.click('.wk-pick >> text=Per'); await p.click('text=Tümünü seç'); await p.waitForTimeout(200); } });
 await shot('21-degisim-iste', memTalebe, '#/vazife', { act: async (p) => { await p.click('button:has-text("Değişim iste")'); await p.waitForTimeout(300); } });
 await shot('22-vazife-tanim', memBaskan, '#/y/vazifeler', { mode: 'yonetim' });
 await shot('23-vazife-duzenle', memBaskan, '#/y/vazifeler', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('text=Çay ve ikram'); await p.waitForTimeout(300); } });
@@ -389,6 +416,20 @@ await shot('34-takvim-ev', memTalebe, '#/vazife', { act: async (p) => { await p.
 await shot('35-program', memTalebe, '#/program', { full: true });
 await shot('36-ana-bu-hafta', memTalebe, '#/', { act: async (p) => { await p.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Senin için bu hafta'); window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 200); }); await p.waitForTimeout(200); } });
 await shot('37-medrese-dersi', memTalebe, '#/ders/l1/' + tue, { full: true });
+await shot('300-cizelge', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', full: true });
+await shot('300b-cizelge-ust', memBaskan, '#/vazife/cizelge', { mode: 'yonetim' });
+await shot('301-cizelge-olustur', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('text=Çizelge oluştur'); await p.waitForTimeout(300); } });
+await shot('302-cizelge-onizle', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('text=Çizelge oluştur'); await p.waitForTimeout(300); await p.click('.sheet .chip >> nth=1'); await p.click('text=Önizle'); await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.sheet'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200); } });
+await shot('303-cizelge-ata', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-gun.ev .cz-bos'); await p.waitForTimeout(400); } });
+await shot('304-cizelge-degistir', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-ad >> nth=0'); await p.waitForTimeout(400); } });
+await shot('305-cizelge-talebe', memTalebe, '#/vazife/cizelge', { full: true });
+await shot('306-cizelge-koyu', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', store: { nt_theme: 'dark' } });
+await shot('307-vazife-tanim-bagla', memBaskan, '#/y/vazifeler', { mode: 'yonetim', act: async (p) => { await p.click('text=Lahika okuma'); await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.sheet'); s.scrollTop = 420; }); await p.waitForTimeout(200); } });
+await shot('308-vazifeler-giris', memBaskan, '#/vazife', { mode: 'yonetim' });
+await shot('309-ev-vazifeler', memTalebe, '#/ev/s11', { act: async (p) => { await p.evaluate(() => document.querySelector('.cz-gun, .h2 + .row-between')?.scrollIntoView({ block: 'center' })); await p.evaluate(() => { const h = [...document.querySelectorAll('.h2')].find((x) => x.textContent.includes('vazifeleri')); h?.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(200); } });
+globalThis.__czBos = true;
+await shot('310-cizelge-bos', memBaskan, '#/vazife/cizelge', { mode: 'yonetim' });
+globalThis.__czBos = false;
 await shot('37b-medrese-yonetici', memBaskan, '#/ders/l1/' + tue, { full: true, mode: 'yonetim' });
 await shot('37c-ders-yonetici-ust', memBaskan, '#/ders/l1/' + thu, { mode: 'yonetim' });
 await shot('37d-ders-akis', memBaskan, '#/ders/l1/' + thu, { mode: 'yonetim', act: async (p) => { await p.evaluate(() => document.querySelector('.tl')?.scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -70)); await p.waitForTimeout(200); } });
@@ -425,6 +466,23 @@ await shot('58-etkinlik-kayit', memTalebe, '#/etkinlik/' + EID, { h: 1300, act: 
 await shot('59-anket', memTalebe, '#/anket/' + PID, { full: true, act: async (p) => { await p.click('text=19–20 Nisan · Cumartesi–Pazar'); await p.click('text=Şehir dışı okuma gezisi'); } });
 await shot('60-anket-sonuc', memBaskan, '#/anket/' + PID, { mode: 'yonetim', full: true });
 await shot('61-etkinlik-olustur', memBaskan, '#/y/etkinlik/yeni', { mode: 'yonetim', full: true });
+const akisDoldur = async (p, n) => { await p.click('text=Akış ekle'); for (let i = 0; i < n; i++) await p.click('text=Akışa bölüm ekle');
+  const ad = p.locator('.prog-row .pa-ad'); const names = ['Sabah namazı', 'Tesbihat', 'Kahvaltı', 'Risale-i Nur dersi', 'Çay arası', 'Müzakere', 'Öğle namazı', 'Öğle yemeği', 'Dinlenme', 'İkindi namazı', 'Kur’an tilaveti', 'Okuma saati', 'Akşam namazı', 'Akşam yemeği', 'Yatsı namazı'];
+  for (let i = 1; i <= n; i++) await ad.nth(i).fill(names[(i - 1) % names.length]); };
+await shot('61b-etkinlik-akis-cok', memBaskan, '#/y/etkinlik/yeni', { mode: 'yonetim', act: async (p) => { await akisDoldur(p, 15); await p.evaluate(() => document.querySelectorAll('.prog-row')[10].scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
+await shot('61c-etkinlik-akis-tasi', memBaskan, '#/y/etkinlik/yeni', { mode: 'yonetim', act: async (p) => { await akisDoldur(p, 4); await p.locator('.prog-row').nth(3).locator('.pa-yukari').click(); await p.locator('.prog-row').nth(2).locator('.pa-yukari').click(); await p.waitForTimeout(200);
+  const t = await p.locator('.prog-row .pa-ad').evaluateAll((l) => l.map((x) => x.value)); if (t[1] !== 'Kahvaltı') throw new Error('taşıma: ' + t.join(' | ')); 
+  const f = await p.evaluate(() => document.activeElement?.closest('.prog-row')?.querySelector('.pa-ad')?.value); if (f !== 'Kahvaltı') throw new Error('odak: ' + f);
+  await p.locator('.prog-row').nth(1).locator('[aria-label$="altına bölüm ekle"]').click(); await p.waitForTimeout(200);
+  const od = await p.evaluate(() => document.activeElement?.getAttribute('aria-label')); if (od !== '3. bölümün adı') throw new Error('ekle odak: ' + od);
+  await p.keyboard.type('Ara verilir'); await p.waitForTimeout(150);
+
+  const t2 = await p.locator('.prog-row .pa-ad').evaluateAll((l) => l.map((x) => x.value)); if (t2[2] !== 'Ara verilir') throw new Error('araya ekle: ' + t2.join(' | '));
+  await p.evaluate(() => document.querySelector('.prog-row').scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -160)); await p.waitForTimeout(200); } });
+await shot('61d-etkinlik-akis-kopya', memBaskan, '#/y/etkinlik/yeni', { mode: 'yonetim', act: async (p) => { await akisDoldur(p, 3); await p.click('.chip >> text=2. gün'); await p.waitForTimeout(150); await p.evaluate(() => document.querySelector('#eds').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
+await shot('61e-etkinlik-akis-kopyalandi', memBaskan, '#/y/etkinlik/yeni', { mode: 'yonetim', act: async (p) => { await akisDoldur(p, 3); await p.click('.chip >> text=2. gün'); await p.click('text=1. günün akışını kopyala'); await p.waitForTimeout(150);
+  const n = await p.locator('.prog-row').count(); if (n !== 4) throw new Error('kopya: ' + n); await p.evaluate(() => document.querySelector('#eds').scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -120)); await p.waitForTimeout(200); } });
+await shot('61f-ders-akis-tasi', memBaskan, '#/y/program', { mode: 'yonetim', act: async (p) => { await p.click('.fi >> text=Medrese dersi'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('.sheet .prog-row')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); } });
 await shot('62-etkinlik-yonetim', memBaskan, '#/y/etkinlik/' + EID, { mode: 'yonetim', full: true });
 await shot('63-arac', memBaskan, '#/y/etkinlik/' + EID + '/arac', { mode: 'yonetim', full: true });
 await shot('64-odeme', memBaskan, '#/y/etkinlik/' + EID + '/odeme', { mode: 'yonetim', full: true });

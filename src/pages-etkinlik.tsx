@@ -10,7 +10,8 @@ import { Timeline, ProgramEditor, cleanProgram } from './pages-ev';
 import { PlaceCard } from './pages-program';
 import { Yorumlar } from './pages-sohbet';
 
-type Item = { t: string; m: number };
+type Item = { t: string; m: number; k?: string };
+const EV_MAX = 40; // etkinlikte bir günün en çok bölüm sayısı (sunucu: event_program_ok)
 const KIND: Record<string, string> = { kamp: 'Okuma kampı', gezi: 'Şehir dışı gezi', sehir: 'Şehir içi program', diger: 'Etkinlik' };
 const dayCount = (a: string, b: string) => Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000) + 1;
 const nowHM = () => new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -436,10 +437,20 @@ export function EtkinlikForm({ id, pollId, copyId }: { id?: string; pollId?: str
         {days[Math.min(day, nDays - 1)] && (() => { const i = Math.min(day, nDays - 1), d = days[i]; return (<>
           <label className="lbl" htmlFor="eds">{i + 1}. gün başlangıç · {fmtDate(addDays(f.start, i), { weekday: 'long', day: 'numeric', month: 'long' })}</label>
           <input id="eds" type="time" className="inp" value={d.start} onChange={(x) => setDayData(i, { start: x.target.value })} />
-          {d.items.length ? <ProgramEditor start={d.start} list={d.items} setList={(l) => setDayData(i, { items: l })} />
-            : <button className="add-slot" onClick={() => setDayData(i, { items: [{ t: 'Risale-i Nur dersi', m: 60 }] })}><LuPlus size={14} /> Akış ekle</button>}
+          {d.items.length ? <ProgramEditor start={d.start} list={d.items} setList={(l) => setDayData(i, { items: l })} max={EV_MAX} maxLen={60} maxMin={600} allowEmpty />
+            : (() => {
+              // Boş gün: sıfırdan başla ya da en yakın dolu günün akışını kopyala
+              const src = [...days.slice(0, i)].reverse().findIndex((x) => x.items.length);
+              const k = src < 0 ? -1 : i - 1 - src;
+              return (
+                <div className="row-gap wrap">
+                  <button className="add-slot" onClick={() => setDayData(i, { items: [{ t: 'Risale-i Nur dersi', m: 60 }] })}><LuPlus size={14} /> Akış ekle</button>
+                  {k >= 0 && <button className="add-slot" onClick={() => setDayData(i, { start: days[k].start, items: days[k].items.map((x: Item) => ({ t: x.t, m: x.m })) })}><LuCopy size={14} /> {k + 1}. günün akışını kopyala</button>}
+                </div>
+              );
+            })()}
         </>); })()}
-        <span className="muted small">Namaz vakitlerini akışa kendin ekle (örnek: “Öğle namazı · 20 dk”).</span>
+        <span className="muted small">Bir güne en çok {EV_MAX} bölüm eklenir; oklarla sırayı değiştir. Namaz vakitlerini akışa kendin ekle (örnek: “Öğle namazı · 20 dk”).</span>
       </section>
       {status === 'acik' ? <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save('acik')}>Kaydet</button> : (<>
         <button className="btn btn-lg" disabled={!ok || busy} onClick={() => save('acik')}><LuSparkles size={16} /> Yayınla, kaydı aç</button>
