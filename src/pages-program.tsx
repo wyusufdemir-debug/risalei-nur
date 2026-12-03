@@ -5,13 +5,14 @@ import { LuChevronRight, LuUsers, LuHandHeart, LuNavigation, LuCopy, LuMapPin, L
   LuCalendarX, LuSettings2, LuListChecks, LuLocateFixed, LuHouse, LuGraduationCap, LuMessageCircle, LuSparkles, LuBellRing } from 'react-icons/lu';
 import { db, fmtDate, fmtNum, navLink, mapShareLink, DAYS, Place } from './lib';
 import { useApp } from './ctx';
-import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToast, go, back } from './ui';
+import { Header, Sheet, Stepper, Seg, Progress, useAsync, Loading, Empty, useToast, go, back, Star } from './ui';
 import { longDate, whenText, addDays, PersonPicker } from './pages-vazife';
 import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { HatimRow } from './pages-hatim';
 import { Yorumlar } from './pages-sohbet';
-import { useHatims, KC, GUN, isoDow, useKulliyat, textFor, useHesapsiz } from './core';
+import { useHatims, GUN, isoDow, useKulliyat, textFor, useHesapsiz } from './core';
+import { diniGunler, dayKey } from './vakit';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number; k?: string };
@@ -26,37 +27,85 @@ const dayHead = (iso: string, today: string) => {
   return iso === today ? 'Bugün · ' + f : iso === addDays(today, 1) ? 'Yarın · ' + f : f;
 };
 
-// ---------- Akış satırları ----------
-function FeedRow({ it }: { it: any }) {
+// ---------- Önümüzdeki günler (3 Aralık sabah, grup yöneticisi "daha kompakt ve nizami" istedi) ----------
+// Haftalara bölünmüş tek kart; her gün solda tarih rozeti, sağda o günün satırları (saat · ad · alt bilgi · durum).
+// Gün içinde gün boyu/gün içi olanlar önce, sonra saat sırası. Kandil ve dinî günler o günün üstünde altın satır.
+const AY_K = ['OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ', 'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA'];
+const GUN_K3 = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const isoGun = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
+const haftaBasi = (iso: string) => addDays(iso, -((isoGun(iso) + 6) % 7));
+const saatMi = (t?: string) => !!t && /^\d{1,2}:\d{2}$/.test(t);
+// "Ev dersi · MEZUNLAR GRUBU (Perşembe)" → "Ev dersi · MEZUNLAR GRUBU" (gün zaten rozette)
+const kisaBaslik = (t: string) => (/^Ev dersi · /.test(t) ? t.replace(/\s*\([^)]*\)\s*$/, '') : t);
+
+function useDiniGunler(from: string, to: string) {
+  return useMemo(() => {
+    const m = new Map<string, string[]>();
+    if (!from || !to) return m;
+    const y0 = Number(from.slice(0, 4)), y1 = Number(to.slice(0, 4));
+    for (let y = y0; y <= y1; y++) for (const g of diniGunler(y)) {
+      const k = dayKey(g.start), e = g.end ? dayKey(g.end) : k;
+      for (let d = k; d <= e; d = addDays(d, 1)) if (d >= from && d <= to) m.set(d, [...(m.get(d) || []), g.name]);
+    }
+    return m;
+  }, [from, to]);
+}
+
+function AjandaSatir({ it }: { it: any }) {
   return (
-    <button className={'fi' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
-      <i className="fi-bar" style={{ background: KC[it.kind] || 'var(--line)' }} aria-hidden="true" />
-      <span className="fi-time">{it.time}</span>
-      <span className="row-t"><b>{it.title}</b>{it.sub && <span className="muted small">{it.sub}</span>}</span>
-      {it.tag && <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span>}
+    <button className={'ag-o' + (it.cancelled ? ' off' : '')} onClick={() => go(it.href)}>
+      <span className={'ag-saat' + (saatMi(it.time) ? '' : ' yazi')}>{it.time}</span>
+      <span className="ag-t"><b>{kisaBaslik(it.title)}</b>{it.sub && <span>{it.sub}</span>}</span>
+      {it.tag ? <span className={'tag ' + (it.tone || 'none')}>{it.tag}</span> : <LuChevronRight size={15} aria-hidden="true" />}
     </button>
   );
 }
 
-function Feed({ items, today }: { items: any[]; today: string }) {
-  const groups = useMemo(() => {
-    const m = new Map<string, any[]>();
-    for (const it of items) { const k = it.date > addDays(today, 13) ? 'ileri' : it.date; if (!m.has(k)) m.set(k, []); m.get(k)!.push(it); }
-    return [...m.entries()];
-  }, [items, today]);
+function Ajanda({ items, today, gunSay }: { items: any[]; today: string; gunSay: number }) {
+  const son = items.reduce((a, x) => (x.date > a ? x.date : a), addDays(today, Math.max(6, gunSay - 1)));
+  const dini = useDiniGunler(today, son);
+  const haftalar = useMemo(() => {
+    const gunler = new Map<string, any[]>();
+    for (const it of items) { if (!gunler.has(it.date)) gunler.set(it.date, []); gunler.get(it.date)!.push(it); }
+    for (const d of dini.keys()) if (!gunler.has(d)) gunler.set(d, []);
+    const sira = (x: any) => (saatMi(x.time) ? x.time.padStart(5, '0') : '00:00');
+    const liste = [...gunler.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([d, l]) => [d, [...l].sort((a, b) => sira(a).localeCompare(sira(b)))] as [string, any[]]);
+    const bu = haftaBasi(today), gelecek = addDays(bu, 7);
+    const h = new Map<string, [string, any[]][]>();
+    for (const g of liste) { const k = g[0] < gelecek ? 'Bu hafta' : g[0] < addDays(gelecek, 7) ? 'Gelecek hafta' : 'Daha ileride'; if (!h.has(k)) h.set(k, []); h.get(k)!.push(g); }
+    return [...h.entries()];
+  }, [items, dini, today]);
   return (
-    <div className="stack">
-      {groups.map(([k, list]) => (
-        <section key={k} className="stack-s">
-          <h3 className={'day-g' + (k === today ? ' now' : '')}>{k === 'ileri' ? 'Daha ileride' : dayHead(k, today)}</h3>
-          <div className="card fi-list">{list.map((it, i) => <FeedRow key={i} it={k === 'ileri' ? { ...it, time: fmtDate(it.date, { day: 'numeric', month: 'short' }) } : it} />)}</div>
+    <div className="stack-s">
+      {haftalar.map(([ad, gunler]) => (
+        <section key={ad} className="stack-s" aria-label={ad}>
+          <h3 className="day-g">{ad}</h3>
+          <div className="card ag-kart">
+            {gunler.map(([d, l]) => {
+              const bugun = d === today, yarin = d === addDays(today, 1);
+              const dg = dini.get(d);
+              return (
+                <div key={d} className={'ag-gun' + (bugun ? ' bugun' : '')}>
+                  <div className="ag-tarih" aria-label={fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' })}>
+                    <span className="ag-rozet"><b>{Number(d.slice(8, 10))}</b><small>{AY_K[Number(d.slice(5, 7)) - 1]}</small></span>
+                    <span className="ag-gk">{bugun ? 'Bugün' : yarin ? 'Yarın' : GUN_K3[isoGun(d)]}</span>
+                  </div>
+                  <div className="ag-olaylar">
+                    {dg && <span className="ag-dini"><Star size={11} /> {dg.join(' · ')}</span>}
+                    {l.map((it, i) => <AjandaSatir key={i} it={it} />)}
+                    {!l.length && !dg && <span className="muted small ag-bos">Program yok</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       ))}
     </div>
   );
 }
 
-// Ana sayfa: "Senin için bu hafta"
 // ---------- Program (talebe) ----------
 export function Program() {
   const { mem, bump, isBaskan } = useApp();
@@ -72,28 +121,28 @@ export function Program() {
     <div className="page">
       <Header title="Program" sub={mem.group_name || mem.vakif_name}
         right={isBaskan ? <button className="icon-btn" aria-label="Programı yönet" onClick={() => go('/y/program')}><LuSettings2 size={18} /></button> : undefined} />
-      <div className="grid2 hubs">
-        <button className="card hub" onClick={() => go('/dershane')}>
-          <span className="row-ic"><LuUsers size={18} /></span>
-          <b>Dershanemiz</b>
-          <span className="muted small">{d ? `${fmtNum(d.pages)} / ${fmtNum(d.target)} sayfa` : 'Bu hafta birlikte'}</span>
-          {d && <Progress pct={(d.pages / Math.max(1, d.target)) * 100} />}
+      <div className="card fi-list pg-ust">
+        <button className="fi" onClick={() => go('/dershane')}>
+          <span className="row-ic"><LuUsers size={16} /></span>
+          <span className="row-t"><b>Dershanemiz</b><span className="muted small">{d ? `Bu hafta ${fmtNum(d.pages)} / ${fmtNum(d.target)} sayfa` : 'Bu hafta birlikte'}</span>
+            {d && <Progress pct={(d.pages / Math.max(1, d.target)) * 100} />}</span>
+          <LuChevronRight size={16} />
         </button>
         {showDuty && (
-          <button className="card hub" onClick={() => go('/vazife')}>
-            <span className="row-ic gold"><LuHandHeart size={18} /></span>
-            <b>Vazifelerim</b>
-            <span className={pending ? 'warn-t' : 'muted small'}>{pending ? `${pending} bekleyen` : 'Takvim ve sıra'}</span>
+          <button className="fi" onClick={() => go('/vazife')}>
+            <span className="row-ic gold"><LuHandHeart size={16} /></span>
+            <span className="row-t"><b>Vazifelerim</b><span className={pending ? 'warn-t small' : 'muted small'}>{pending ? `${pending} bekleyen` : 'Takvim ve sıra'}</span></span>
+            <LuChevronRight size={16} />
           </button>
         )}
-        <EventsCard o={ev.data} />
+        <EventsCard o={ev.data} satir />
+        {hatims.slice(0, 2).map((h: any) => <HatimRow key={h.id} h={h} ikon />)}
       </div>
-      {hatims.length > 0 && <div className="card fi-list">{hatims.slice(0, 2).map((h: any) => <HatimRow key={h.id} h={h} />)}</div>}
       <h2 className="h2">Önümüzdeki günler</h2>
       {!f ? <Loading error={q.error} retry={q.reload} /> : f.items.length === 0 ? (
         <Empty title="Önümüzdeki günlerde program yok" text={isBaskan ? 'Medrese dersini ve sohbetleri Program yönetiminden ekleyebilirsin.' : 'Ders ve vazifeler belirlendiğinde burada görünür.'}
           action={isBaskan ? <button className="btn" onClick={() => go('/y/program/yeni')}><LuPlus size={15} /> Ders ekle</button> : undefined} />
-      ) : <Feed items={f.items} today={f.today} />}
+      ) : <Ajanda items={f.items} today={f.today} gunSay={21} />}
       <div className="infobox"><span>“Allah’ın rahmeti cemaat ile beraberdir.” <small>(Hadis-i şerif)</small></span></div>
     </div>
   );

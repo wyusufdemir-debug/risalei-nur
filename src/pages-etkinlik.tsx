@@ -652,10 +652,18 @@ export function useEvents() {
   const { bump } = useApp();
   return useAsync(() => db.eventList().catch(() => null), [bump]);
 }
-export function EventsCard({ o }: { o: any }) {
+export function EventsCard({ o, satir }: { o: any; satir?: boolean }) {
   const up = (o?.events || []).filter((e: any) => e.end >= o.today && e.status === 'acik');
   const polls = (o?.polls || []).filter((p: any) => p.status === 'acik' && p.deadline >= o.today && !p.voted);
   const sub = [up[0] ? `${up[0].title}${up.length > 1 ? ` +${up.length - 1}` : ''}` : '', polls.length ? `${polls.length} anket` : ''].filter(Boolean).join(' · ');
+  // Program'daki liste kartında satır olarak (3 Aralık sabah)
+  if (satir) return (
+    <button className="fi" onClick={() => go('/etkinlik')}>
+      <span className="row-ic blue"><LuTent size={16} /></span>
+      <span className="row-t"><b>Etkinlikler</b><span className={polls.length ? 'warn-t small' : 'muted small'}>{sub || 'Kamp, gezi, anket'}</span></span>
+      <LuChevronRight size={16} />
+    </button>
+  );
   return (
     <button className="card hub" onClick={() => go('/etkinlik')}>
       <span className="row-ic blue"><LuTent size={18} /></span>

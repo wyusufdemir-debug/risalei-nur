@@ -312,14 +312,14 @@ export function HatimAc({ id }: { id?: string }) {
 }
 
 // Program sekmesi ve yönetim için hatim satırı
-export function HatimRow({ h, admin }: { h: any; admin?: boolean }) {
+export function HatimRow({ h, admin, ikon }: { h: any; admin?: boolean; ikon?: boolean }) {
   const mine = (h.mine || []).find((c: any) => !c.done);
   const sub = admin
     ? `Son gün ${fmtDate(h.end, { day: 'numeric', month: 'long' })} · ${h.free} cüz boşta${h.behind ? ` · ${h.behind} geride` : ''}`
     : mine ? `${mine.pages}/${CUZ} sayfa · ${dayLeft(h.days_left)}` : h.status !== 'acik' ? (h.status === 'bitti' ? 'Tamamlandı, elhamdülillah' : 'Kapandı') : h.free > 0 && h.can_take ? `${h.free} cüz boşta, dokun al` : `${h.done}/30 cüz tamamlandı`;
   return (
     <button className="fi" onClick={() => go(admin ? `/y/hatim/${h.id}` : `/hatim/${h.id}`)}>
-      <i className="fi-bar" style={{ background: '#5FAE87' }} aria-hidden="true" />
+      {ikon ? <span className="row-ic"><LuBookOpen size={16} /></span> : <i className="fi-bar" style={{ background: '#5FAE87' }} aria-hidden="true" />}
       <span className="row-t"><b>{admin ? `${h.done}/30 cüz tamamlandı` : `Kur'an hatmi${mine ? ` · ${mine.n}. cüz` : ''}`}</b><span className="muted small">{admin ? h.title + ' · ' : ''}{sub}</span></span>
       <LuChevronRight size={16} />
     </button>

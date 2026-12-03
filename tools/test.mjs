@@ -146,6 +146,8 @@ const feed = (mem) => ({ today, counts: { duties_pending: 2, lessons: 2 }, items
   { date: tue, time: '20:00', kind: 'ders', title: 'Medrese dersi', sub: 'Merkez Medrese · Çay ve ikram sende · Mektubat · Yirmi Dokuzuncu Mektup', tag: 'Nöbet', tone: 'gold', href: '/ders/l1/' + tue },
   { date: thu, time: '20:00', kind: 'ders', title: 'Medrese dersi', sub: 'Bu tarihte ders yok · Kandil programı dershanede', tag: 'Ders yok', tone: 'none', href: '/ders/l1/' + thu, cancelled: true },
   { date: thu, time: 'Gün içi', kind: 'vazife', title: 'Çay ve ikram', sub: 'Vazife · birlikte: Hasan Kaya', tag: 'Yeni', tone: 'gold', href: '/vazife' },
+  { date: addD(today, 4), time: '20:30', kind: 'ders', title: 'Ev dersi · MEZUNLAR GRUBU (Perşembe)', sub: 'Ev sahibi: Numan Öztekin', tag: 'Gelemiyorsun', tone: 'none', href: '/ev/s12' },
+  { date: addD(today, 8), time: 'Gün boyu', kind: 'etkinlik', title: 'Sav Okuma Programı', sub: '11 Aralık Cuma – 13 Aralık Pazar · Aa', tag: 'Kaydın onaylı', tone: 'ok', href: '/etkinlik' },
   { date: addD(today, 16), time: '14:00', kind: 'ders', title: 'Gençlik sohbeti', sub: 'Üniversite Dershanesi', tag: '', tone: 'none', href: '/ders/l2/' + addD(today, 16) }] });
 const lessonEvent = (mem, id, date) => { const mgr = mem.role === 'baskan'; return { id, name: 'Medrese dersi', kind: 'medrese', date, today, active: true, valid: true, weekdays: [2, 4], freq: 'hafta', default_start: '20:00',
   start: '20:00', end: '21:45', program: [{ t: "Kur'an-ı Kerim tilaveti", m: 15 }, { t: 'Risale-i Nur dersi', m: 45 }, { t: 'Çay ve ikram', m: 15 }, { t: 'Müzakere ve soru-cevap', m: 20 }, { t: 'Tesbihat ve dua', m: 10 }],
