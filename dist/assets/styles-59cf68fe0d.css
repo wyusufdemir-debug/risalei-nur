@@ -1538,5 +1538,7 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .cz-ad2 small { display: inline-flex; align-items: center; gap: 4px; font-size: .6875rem; font-weight: 700; color: var(--gold-t2); }
 .cz-bos2 { flex-direction: row; align-items: center; gap: 4px; border-style: dashed; color: var(--green); background: transparent; }
 .cz-bos2.off { color: var(--muted); font-weight: 500; }
+/* Dolu güne bir kişi daha (kandil gibi kalabalık günler; 3 Aralık) */
+.cz-bos2.ekle { width: 36px; padding: 0; justify-content: center; }
 /* Ev dersi zamanı: akıştan hesaplanan bitiş (3 Aralık) */
 .inp.inp-oto { display: flex; align-items: center; background: var(--green-l); border-color: transparent; color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }

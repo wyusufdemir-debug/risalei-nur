@@ -463,6 +463,22 @@ await shot('300b-cizelge-ust', memBaskan, '#/vazife/cizelge', { mode: 'yonetim' 
 await shot('301-cizelge-olustur', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('text=Çizelge oluştur'); await p.waitForTimeout(300); } });
 await shot('302-cizelge-onizle', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('text=Çizelge oluştur'); await p.waitForTimeout(300); await p.click('.sheet .chip >> nth=1'); await p.click('text=Önizle'); await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.sheet'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200); } });
 await shot('303-cizelge-ata', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-gun2.ev .cz-bos2'); await p.waitForTimeout(400); } });
+// Dolu güne birden fazla kardeş (kandil; 3 Aralık): "+" → çoklu seçim → "2 kardeşe ver"
+await shot('303b-cizelge-coklu', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => {
+  await p.click('.cz-bos2.ekle >> nth=0'); await p.waitForTimeout(400);
+  const acik = p.locator('.sheet .pick-row:not([disabled])');
+  await acik.nth(0).click(); await acik.nth(1).click();
+  const b = p.locator('.sheet .btn-lg'); const t = await b.textContent();
+  if (!/2 kardeşe ver/.test(t || '')) throw new Error('coklu düğme: ' + t);
+} });
+await shot('303c-cizelge-coklu-verildi', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => {
+  await p.click('.cz-bos2.ekle >> nth=0'); await p.waitForTimeout(400);
+  const acik = p.locator('.sheet .pick-row:not([disabled])');
+  await acik.nth(0).click(); await acik.nth(1).click();
+  await p.click('.sheet .btn-lg'); await p.waitForTimeout(600);
+  const tx = await p.locator('.toast').first().textContent();
+  if (!/2 kardeşe vazife verildi/.test(tx || '')) throw new Error('toast: ' + tx);
+} });
 await shot('304-cizelge-degistir', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-ad2 >> nth=0'); await p.waitForTimeout(400); } });
 await shot('305-cizelge-talebe', memTalebe, '#/vazife/cizelge', { full: true });
 await shot('305b-cizelge-suzgec', memBaskan, '#/vazife/cizelge', { mode: 'yonetim', act: async (p) => { await p.click('.cz-suz .chip >> nth=1'); await p.waitForTimeout(300); } });

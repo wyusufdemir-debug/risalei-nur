@@ -21,6 +21,24 @@ const hsToast = (members: any[], user: string, vazife: string, date: string) => 
     ? { text: `Vazife verildi. ${ad} uygulamayı kullanmıyor; WhatsApp'la haber ver.`, ms: 8000, action: { label: 'WhatsApp', run: () => { window.open(waLink(m.phone, remindText(ad, vazife, date)), '_blank'); } } }
     : { text: `Vazife verildi. ${ad} uygulamayı kullanmıyor ve telefonu kayıtlı değil; kendisine sen haber ver.`, ms: 7000 };
 };
+// Birden fazla kardeşe sırayla verir (kandil gibi kalabalık günler; 3 Aralık). Verilemeyenler adıyla ve sebebiyle döner.
+async function topluVer(users: string[], members: any[], ver: (u: string) => Promise<any>) {
+  const ok: string[] = [], hata: string[] = [];
+  for (const u of users) {
+    try { await ver(u); ok.push(u); }
+    catch (e: any) { hata.push(`${(members || []).find((m: any) => m.id === u)?.name || 'Kardeş'}: ${e.message}`); }
+  }
+  return { ok, hata };
+}
+const topluToast = (r: { ok: string[]; hata: string[] }, hs: Set<string>, members: any[], vazife: string, date: string) => {
+  if (r.ok.length === 1 && !r.hata.length && hs.has(r.ok[0])) return hsToast(members, r.ok[0], vazife, date);
+  const hsN = r.ok.filter((u) => hs.has(u)).length, appN = r.ok.length - hsN;
+  const t: string[] = [];
+  if (r.ok.length) t.push(`${r.ok.length === 1 ? 'Vazife verildi' : `${r.ok.length} kardeşe vazife verildi`}${appN ? '; bildirim gitti' : ''}.`);
+  if (hsN) t.push(`Uygulamasız ${hsN} kardeşe sen haber ver.`);
+  if (r.hata.length) t.push(`Verilemedi: ${r.hata.join(' · ')}`);
+  return { text: t.join(' '), ms: r.hata.length || hsN ? 9000 : 4000 };
+};
 const remindText = (name: string, duty: string, date: string) =>
   `Selamün aleyküm ${first(name)} kardeşim. ${longDate(date)} günü ${duty} vazifen var. Allah kolaylık versin, hizmetin kabul olsun.`;
 
@@ -303,14 +321,15 @@ export function PersonPicker({ members, value, set, multi, disabled, note }: { m
   const hs = useHesapsiz();
   const list = members.filter((m) => m.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
   const sel = new Set(multi ? (value as string[]) : [value as string]);
-  const all = multi && members.length > 0 && members.every((m) => sel.has(m.id));
+  const acik = members.filter((m) => !disabled?.has(m.id)); // "Tümünü seç" seçilemeyenleri almaz
+  const all = multi && acik.length > 0 && acik.every((m) => sel.has(m.id));
   return (
     <div className="stack-s">
       {members.length > 6 && <div className="search"><LuSearch size={16} /><input aria-label="Kardeş ara" placeholder="İsimle ara" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
       {multi && (
         <div className="row-between">
           <span className="muted small">{(value as string[]).length} kardeş seçili</span>
-          <button className="link" onClick={() => set(all ? [] : members.map((m) => m.id))}>{all ? 'Seçimi temizle' : 'Tümünü seç'}</button>
+          <button className="link" onClick={() => set(all ? [] : acik.map((m) => m.id))}>{all ? 'Seçimi temizle' : 'Tümünü seç'}</button>
         </div>
       )}
       <div className={'pick' + (multi ? '' : ' single')} role="group" aria-label="Kardeşler">
@@ -341,14 +360,18 @@ function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; dat
   const managed = o.duties.filter((d: any) => d.i_manage && !d.group_id);
   const [duty, setDuty] = useState<string>(preset.duty || managed[0]?.id);
   const [date, setDate] = useState<string>(preset.date || o.today);
-  const [user, setUser] = useState('');
+  const [users, setUsers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const taken = new Set<string>(o.slots.filter((s: any) => s.duty_id === duty && s.date === date).map((s: any) => s.user_id));
   const hs = useHesapsiz();
+  useEffect(() => { setUsers((u) => u.filter((x) => !taken.has(x))); }, [duty, date]);
   const save = async () => {
     setBusy(true);
-    try { await db.dutyAssign(duty, date, user); toast(hs.has(user) ? hsToast(o.members, user, managed.find((d: any) => d.id === duty)?.name || 'Vazife', date) : { text: 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
-    catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+    try {
+      const r = await topluVer(users, o.members, (u) => db.dutyAssign(duty, date, u));
+      toast(topluToast(r, hs, o.members, managed.find((d: any) => d.id === duty)?.name || 'Vazife', date));
+      if (r.ok.length) done();
+    } finally { setBusy(false); }
   };
   return (
     <div className="stack">
@@ -357,9 +380,10 @@ function AssignSheet({ o, preset, done }: { o: any; preset: { duty?: string; dat
       <label className="lbl" htmlFor="vtar">Tarih</label>
       <input id="vtar" type="date" className="inp" min={o.today} value={date} onChange={(e) => setDate(e.target.value)} />
       {date && <span className="muted small">{longDate(date)} · {whenText(date, o.today)}</span>}
-      <span className="lbl">Kardeş</span>
-      <PersonPicker members={o.members || []} value={user} set={setUser} disabled={taken} />
-      <button className="btn btn-lg" disabled={!user || !date || !duty || busy} onClick={save}>Vazifeyi ver</button>
+      <span className="lbl">Kardeş(ler)</span>
+      <span className="muted small">Kalabalık günlerde birden fazla kardeş seçebilirsin.</span>
+      <PersonPicker members={o.members || []} value={users} set={setUsers} disabled={taken} note="zaten bu vazifede" multi />
+      <button className="btn btn-lg" disabled={!users.length || !date || !duty || busy} onClick={save}>{users.length > 1 ? `${users.length} kardeşe ver` : 'Vazifeyi ver'}</button>
     </div>
   );
 }
@@ -743,6 +767,7 @@ function CzGun({ ev, c, duties, onTap }: { ev: any; c: any; duties: any[]; onTap
               {Array.from({ length: bos }).map((_, i) => can
                 ? <button key={i} className="cz-bos2" onClick={() => onTap(du, null)}><LuPlus size={14} /> Ata</button>
                 : <span key={i} className="cz-bos2 off">boş</span>)}
+              {can && bos === 0 && <button className="cz-bos2 ekle" aria-label={`${du.name} için bir kardeş daha ekle`} title="Kardeş ekle" onClick={() => onTap(du, null)}><LuPlus size={16} /></button>}
             </span>
           </div>
         );
@@ -810,21 +835,32 @@ function CizelgeOlustur({ c, done }: { c: any; done: () => void }) {
 
 function CzAta({ c, ev, duty, slot, done }: { c: any; ev: any; duty: any; slot: any | null; done: () => void }) {
   const toast = useToast();
+  // Kişiye dokunulduysa değiştir/çıkar (tek kişi); boş yer ya da "+" ise birden fazla kardeş seçilebilir (kandiller kalabalık olur)
   const [user, setUser] = useState<string>(slot?.user_id || '');
+  const [users, setUsers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const aday = (c.members || []).filter((m: any) => ev.kind === 'ders' || m.group_id === ev.group_id);
   // O gün çizelgede başka vazifesi görünenler (sunucu ayrıca bütün vazifelere bakar)
   const mesgul = new Map<string, string>();
   for (const e of c.events.filter((x: any) => x.date === ev.date)) {
     if (e.kind === 'ev' && e.host_id) mesgul.set(e.host_id, 'o gün ev sahibi');
-    for (const s of e.slots) if (s.id !== slot?.id) mesgul.set(s.user_id, `o gün ${c.duties.find((x: any) => x.id === s.duty_id)?.name || 'vazifeli'}`);
+    for (const s of e.slots) if (s.id !== slot?.id) mesgul.set(s.user_id, s.duty_id === duty.id ? 'zaten bu vazifede' : `o gün ${c.duties.find((x: any) => x.id === s.duty_id)?.name || 'vazifeli'}`);
   }
   const dis = new Set([...mesgul.keys()].filter((id) => id !== slot?.user_id));
   const hs = useHesapsiz();
+  const simdi = ev.slots.filter((s: any) => s.duty_id === duty.id).length;
   const save = async () => {
     setBusy(true);
-    try { await db.vazifeAta(duty.id, ev.date, ev.kind === 'ev' ? ev.ref : null, user, slot?.id || null); toast(hs.has(user) ? hsToast(c.members, user, duty.name, ev.date) : { text: slot ? 'Değiştirildi; ikisine de bildirim gitti.' : 'Vazife verildi; kardeşimize bildirim gitti.' }); done(); }
+    try { await db.vazifeAta(duty.id, ev.date, ev.kind === 'ev' ? ev.ref : null, user, slot.id); toast(hs.has(user) ? hsToast(c.members, user, duty.name, ev.date) : { text: 'Değiştirildi; ikisine de bildirim gitti.' }); done(); }
     catch (e: any) { toast({ text: e.message }); } finally { setBusy(false); }
+  };
+  const ver = async () => {
+    setBusy(true);
+    try {
+      const r = await topluVer(users, c.members, (u) => db.vazifeAta(duty.id, ev.date, ev.kind === 'ev' ? ev.ref : null, u, null));
+      toast(topluToast(r, hs, c.members, duty.name, ev.date));
+      if (r.ok.length) done();
+    } finally { setBusy(false); }
   };
   const cikar = async () => {
     setBusy(true);
@@ -835,9 +871,15 @@ function CzAta({ c, ev, duty, slot, done }: { c: any; ev: any; duty: any; slot: 
     <div className="stack">
       <span className="muted small">{longDate(ev.date)} · {evAdi(ev)}{ev.kind === 'ev' ? ` · ev sahibi ${ev.host}` : ''}</span>
       {ev.kind === 'ev' && <span className="muted small">Ev dersindeki vazife o grubun kardeşlerine verilir.</span>}
-      <PersonPicker members={aday} value={user} set={setUser} disabled={dis} note={(id) => mesgul.get(id) || ''} />
-      <button className="btn btn-lg" disabled={!user || user === slot?.user_id || busy} onClick={save}>{slot ? 'Bu kardeşe ver' : 'Vazifeyi ver'}</button>
-      {slot && <button className="btn btn-ghost" disabled={busy} onClick={cikar}><LuTrash2 size={15} /> {slot.name} vazifeden çıkarılsın</button>}
+      {slot ? (<>
+        <PersonPicker members={aday} value={user} set={setUser} disabled={dis} note={(id) => mesgul.get(id) || ''} />
+        <button className="btn btn-lg" disabled={!user || user === slot.user_id || busy} onClick={save}>Bu kardeşe ver</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={cikar}><LuTrash2 size={15} /> {slot.name} vazifeden çıkarılsın</button>
+      </>) : (<>
+        <span className="muted small">{simdi ? `Bu gün ${simdi} kardeş var. ` : ''}Kandil gibi kalabalık günlerde birden fazla kardeş seçebilirsin.</span>
+        <PersonPicker members={aday} value={users} set={setUsers} disabled={dis} note={(id) => mesgul.get(id) || ''} multi />
+        <button className="btn btn-lg" disabled={!users.length || busy} onClick={ver}>{users.length > 1 ? `${users.length} kardeşe ver` : 'Vazifeyi ver'}</button>
+      </>)}
     </div>
   );
 }
