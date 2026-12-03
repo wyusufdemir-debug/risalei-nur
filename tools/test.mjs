@@ -111,13 +111,18 @@ const books = [{ id: 'b1', name: 'Sözler', ord: 1, sections: Array.from({ lengt
   { id: 'b2', name: 'Mektubat', ord: 2, sections: [] }, { id: 'b3', name: "Lem'alar", ord: 3, sections: [] },
   { id: 'b10', name: 'Barla Lâhikası', ord: 10, sections: [] }, { id: 'b11', name: 'Kastamonu Lâhikası', ord: 11, sections: [] }, { id: 'b12', name: 'Emirdağ Lâhikası', ord: 12, sections: [] }];
 const members = [
-  { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 20, today: 0, week: 0, pct: 0, last_pct: 49, last_read: null, streak: 0, idle: true },
+  { id: 'u2', name: 'Hasan Kaya', phone: '05551230002', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 20, today: 0, week: 0, pct: 0, last_pct: 49, last_read: addD(today, -5), streak: 0, idle: true, gun: 5 },
+  { id: 'u8', name: 'Bekir Tunç', phone: '05551230008', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: true, gun: 4 },
   { id: 'u3', name: 'Ömer Taş', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 15, today: 10, week: 10, pct: 67, last_pct: 90, last_read: today, streak: 4, idle: false },
-  { id: 'u1', name: 'Ahmet Demir', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 25, today: 18, week: 18, pct: 72, last_pct: 99, last_read: today, streak: 12, idle: false },
+  { id: 'u1', name: 'Ahmet Demir', phone: '05551230001', group_id: 'g1', group: 'Merkez', role: 'talebe', daily_target: 25, today: 18, week: 18, pct: 72, last_pct: 99, last_read: today, streak: 12, idle: false, gun: 0 },
   { id: 'u0', name: 'Yusuf Demir', group_id: null, group: null, role: 'baskan', daily_target: 30, today: 35, week: 35, pct: 100, last_pct: 100, last_read: today, streak: 40, idle: false },
   { id: 'u5', name: 'Yunus Arslan', group_id: 'g2', group: 'Üniversite', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: false, okuma: false },
   { id: 'u7', name: 'Osman Kılıç', group_id: 'g2', group: 'Üniversite', role: 'talebe', daily_target: 10, today: 0, week: 0, pct: 0, last_pct: 0, last_read: null, streak: 0, idle: false, okuma: false }];
-const overview = { week_start: ws, days_elapsed: 1, today, is_baskan: true, members, groups: [], count: 4, takipsiz: 2, pct: 60, last_pct: 85, on_track: 1, entered: 3, pages: 63, pending: 3 };
+const gecen = Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(ws + 'T12:00:00Z')) / 864e5) + 1;
+const overview = { week_start: ws, days_elapsed: gecen, today, is_baskan: true, members, count: 5, takipsiz: 2, pct: 60, last_pct: 85, on_track: 1, entered: 3, pages: 303, pending: 3,
+  groups: [{ id: 'g1', name: 'Merkez', members: 4, pct: 35, pages: 28 }, { id: null, name: null, members: 1, pct: 100, pages: 35 }],
+  gunler: Array.from({ length: 7 }, (_, i) => { const d = addD(ws, i); return { d, sayfa: d <= today ? [40, 85, 20, 63, 30, 55, 10][i] : 0, kisi: d <= today ? [2, 4, 1, 3, 2, 3, 1][i] : 0 }; }),
+  kayit_eksik: [{ id: 'l1', name: 'Medrese dersi', d: addD(today, -1) }] };
 // Uygulamasız kardeşlerin haftalık okuma girişi (asama26)
 const okumaGirisi = () => {
   const ws = addD(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7));
@@ -653,6 +658,18 @@ await shot('144-rapor-koyu', memBaskan, '#/y/rapor', { mode: 'yonetim', dark: tr
 await shot('145-rapor-360', memBaskan, '#/y/rapor', { mode: 'yonetim', w: 360, h: 760, full: true });
 await shot('146-panel-rapor', memBaskan, '#/y', { mode: 'yonetim' });
 await shot('147-rehber-panel', memLead, '#/y', { mode: 'yonetim', full: true });
+// Panel yeni düzen (3 Aralık gece): dar ekran, gün çubuğuna dokununca sayı, gruba dokununca rapor o grupla açılır
+await shot('147b-panel-dar', memBaskan, '#/y', { mode: 'yonetim', full: true, w: 360 });
+await shot('147c-panel-cubuk', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => {
+  await p.locator('.pn-c').nth(1).click(); await p.waitForTimeout(300);
+  const t = await p.locator('.toast').first().textContent(); if (!/Salı .*85 sayfa · 4 kardeş/.test(t || '')) throw new Error('çubuk: ' + t);
+  const n = await p.locator('.pn-is').count(); if (n < 4) throw new Error('yapılacaklar: ' + n);
+} });
+await shot('147d-panel-grup-rapor', memBaskan, '#/y', { mode: 'yonetim', act: async (p) => {
+  await p.locator('.pn-grup').first().click(); await p.waitForTimeout(600);
+  const g = await p.evaluate(() => JSON.parse(sessionStorage.getItem('nt_rapor') || '{}').group); if (g !== 'g1') throw new Error('rapor grubu: ' + g);
+  if (!p.url().includes('/y/rapor')) throw new Error('rapora gitmedi');
+} });
 await shot('148-rehber-rapor', memLead, '#/y/rapor', { mode: 'yonetim', full: true });
 await shot('149-rehber-talebeler', memLead, '#/y/talebeler', { mode: 'yonetim' });
 await shot('150-mesajlar', memTalebe, '#/sohbet', { full: true });

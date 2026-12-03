@@ -452,6 +452,8 @@ export const profilEksik = (mem: any) => !!mem && mem.status === 'active' && 'ph
 
 // Hâl-hatır mesajı (WhatsApp): Panel, kişi detayı ve okuma raporu aynı metni kullanır (3 Aralık, grup yöneticisinin metni)
 export const halText = (_ad?: string) => 'Selamünaleyküm kardeşim; nasılsın, iyi misin inşallah?\nOkumalarında bu aralar aksamalar ve eksiklikler görüyorum, bir sıkıntın yoktur inşallah.\nGünlük okumaya vakit ayırmaya gayret edelim. Rabbim istifadeni artırsın.';
+// Panel › Bu haftanın gayretlileri › Tebrik et (3 Aralık gece)
+export const tebrikText = (seri: number) => `Selamünaleyküm kardeşim; ${seri >= 3 ? `${seri} gündür her gün okumaya devam ediyorsun` : 'bu haftaki okuma hedefini tutturdun'}, maşallah.\nRabbim gayretini daim etsin, istifadeni artırsın. Senin gayretin bize de şevk veriyor.`;
 export const waLink = (phone: string | null | undefined, text: string) => {
   let p = (phone || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '90' + p.slice(1); if (p.length === 10) p = '90' + p;
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;

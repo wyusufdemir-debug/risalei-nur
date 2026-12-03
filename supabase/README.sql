@@ -69,3 +69,7 @@
 -- asama28_hedef_belirle.sql (3 Aralık gece uygulandı): profiles.hedef_belirlendi (kardeşin hedefi kendisinin seçtiği an), hedef_zorunlu
 --          (varsayılan true; uygulandığı an var olan bütün profillerde false). hedef_belirle(n): bir kez, onaysız, 1–500; sonrası hedef önerisiyle.
 --          my_membership 'hedef_belirlendi' (bool) ve 'hedef_zorunlu' döner.
+
+-- asama29_panel (3 Aralık gece): admin_overview yeni alanlar — members[].hesapsiz/joined/gun, idle eşiği 3 gün (eskiden 7),
+--   gunler (haftanın 7 günü {d, sayfa, kisi}, okuma takibindekiler), kayit_eksik (son 7 günde bitmiş, kaydı girilmemiş dersler;
+--   grup yöneticisi hepsini, diğerleri kayıt sorumlusu olduklarını görür). Ekran: pages-admin.tsx Panel, HaftaCubuk.

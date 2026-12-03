@@ -1,33 +1,65 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck, LuUserRoundPlus, LuNotebookPen, LuChevronLeft, LuLink, LuPencilLine, LuChevronDown } from 'react-icons/lu';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck, LuUserRoundPlus, LuNotebookPen, LuChevronLeft, LuLink, LuPencilLine, LuChevronDown, LuUserCheck, LuArrowLeftRight, LuHeartHandshake, LuInfo } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { MesajBtn, useHesapsiz } from './core';
-import { db, fmtNum, fmtDate, relDay, waLink, halText, shareText, CITIES, telGoster, telGecerli, adDuzelt } from './lib';
+import { db, fmtNum, fmtDate, waLink, halText, tebrikText, shareText, CITIES, telGoster, telGecerli, adDuzelt } from './lib';
 import { useApp } from './ctx';
 import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn, Star } from './ui';
 
 const tone = (p: number) => (p >= 100 ? 'var(--green)' : p >= 60 ? 'var(--gold)' : 'var(--red)');
 const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${mem.invite_code} · Davet kodu: ${mem.invite_code}`;
 
+// Vakıf / grup paneli (3 Aralık gece yeni düzen, grup yöneticisi "hepsini yap" dedi; asama29):
+// Yapılacaklar tek kartta · haftalık kart (sayfa, hedefe ulaşma, 7 gün çubukları) · 4 kısayol · okumayı aksatanlar (3+ gün)
+// · gruplara göre (yalnız 2+ grup) · bu haftanın gayretlileri (seri 3+ gün ya da haftalık hedef). Davet kodu kartı kalktı (Talebeler başlığında).
+const GUN_K = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const GUN_U = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const GRUPSUZ_ID = '00000000-0000-0000-0000-000000000000';
+const AKSATAN_GUN = 3;
+type Is = { ic: any; t: string; sub?: string; n?: number; run: () => void };
+
 export function Panel() {
-  const { mem, isBaskan, bump } = useApp();
+  const { mem, isBaskan, bump, uid } = useApp();
   const q = useAsync(() => db.overview(null), [bump]);
   const feed = useAsync(() => db.programFeed(1).catch(() => null), [bump]);
   const oneri = useAsync(() => (isBaskan ? db.oneriSayac().catch(() => 0) : Promise.resolve(0)), [bump, isBaskan]);
   const { sum } = useSummary();
-  const toast = useToast();
+  const [tumu, setTumu] = useState(false);
+  const [bilgi, setBilgi] = useState(false);
   const o = q.data;
   if (!o) return <Loading error={q.error} retry={q.reload} />;
-  const idle = o.members.filter((m: any) => m.idle);
+  const takip: any[] = o.members.filter((m: any) => m.okuma !== false);
+  const aksatan = takip.filter((m) => m.idle && !m.hesapsiz).sort((a, b) => b.gun - a.gun || a.name.localeCompare(b.name, 'tr'));
+  const hsGir = takip.filter((m) => m.hesapsiz && m.gun >= AKSATAN_GUN);
+  const gayretli = takip.filter((m) => m.streak >= 3 || (m.pct >= 100 && m.week > 0))
+    .sort((a, b) => b.streak - a.streak || b.week - a.week || a.name.localeCompare(b.name, 'tr')).slice(0, 3);
   const dutyPending = sum?.duty_pending || 0;
-  const waiting = (isBaskan ? o.pending : 0) + dutyPending;
   const todays = (feed.data?.items || []).filter((i: any) => i.date === feed.data.today && i.kind === 'ders' && !i.cancelled);
   const groups = [...o.groups].sort((a: any, b: any) => (a.name ? (b.name ? a.name.localeCompare(b.name, 'tr') : -1) : 1));
+  const cokGrup = groups.length > 1;
+  const eksik: any[] = o.kayit_eksik || [];
+  const aksatanaGit = () => document.getElementById('aksatan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const isler: Is[] = [];
+  if (isBaskan && o.pending) isler.push({ ic: LuUserCheck, t: 'Onay bekleyen istek', sub: 'Katılım ve hedef önerileri', n: o.pending, run: () => go('/y/onaylar') });
+  if (dutyPending) isler.push({ ic: LuArrowLeftRight, t: 'Vazife değişimi kararını bekliyor', n: dutyPending, run: () => go('/vazife') });
+  for (const e of eksik.slice(0, 2)) isler.push({ ic: LuNotebookPen, t: `${e.name} kaydı girilmedi`, sub: `${e.d === o.today ? 'Bugün' : fmtDate(e.d, { day: 'numeric', month: 'long', weekday: 'long' })} · nerede kaldınız, kimler geldi?`, run: () => go(`/ders/${e.id}/${e.d}`) });
+  if (eksik.length > 2) isler.push({ ic: LuNotebookPen, t: `${eksik.length - 2} ders kaydı daha girilmedi`, run: () => go(isBaskan ? '/y/program' : '/program') });
+  if (aksatan.length) isler.push({ ic: LuHeartHandshake, t: `${aksatan.length} kardeşin hâl-hatırını sor`, sub: `${AKSATAN_GUN} gün ve daha uzun süredir okuma girmedi`, run: aksatanaGit });
+  if (hsGir.length) isler.push({ ic: LuNotebookPen, t: `Uygulamasız ${hsGir.length} kardeşin okumasını gir`, run: () => go('/y/okuma-girisi') });
+  if (isBaskan && (oneri.data || 0) > 0) isler.push({ ic: LuLightbulb, t: 'Kardeşlerden yeni öneri', n: oneri.data, run: () => go('/y/oneriler') });
+  const raporGrup = (gid: string | null) => {
+    try { const x = JSON.parse(sessionStorage.getItem('nt_rapor') || 'null') || {}; sessionStorage.setItem('nt_rapor', JSON.stringify({ sort: 'az', ...x, k: x.k || '10', group: gid || GRUPSUZ_ID })); } catch { /* yok say */ }
+    go('/y/rapor');
+  };
+  const gunIdx = Math.max(0, Math.min(6, (o.days_elapsed || 1) - 1));
+  const aralik = gunIdx === 0 ? GUN_U[0] : `${GUN_K[0]}–${GUN_K[gunIdx]}`;
+  const durum = (m: any) => !m.last_read ? `henüz okuma girmedi · katılalı ${m.gun} gün` : `${m.gun} gündür okumadı${m.week === 0 ? ' · bu hafta hiç' : ''}`;
+  const gosterilen = tumu ? aksatan : aksatan.slice(0, 5);
   return (
     <div className="page">
       <header className="hello">
-        <div><span className="muted">{mem.vakif_name}</span><h1>{isBaskan ? 'Vakıf paneli' : 'Grup paneli'}</h1></div>
+        <div><h1>{isBaskan ? 'Vakıf paneli' : 'Grup paneli'}</h1><span className="muted pn-vakif">{mem.vakif_name}</span></div>
         <div className="row-gap hello-r">
           <ModeBtn />
           <MesajBtn />
@@ -37,82 +69,118 @@ export function Panel() {
       </header>
 
       <ModeHint />
-      {waiting > 0 && (
-        <button className="band gold" onClick={() => go(isBaskan && o.pending ? '/y/onaylar' : '/vazife')}>
-          <span>Kararını bekleyenler<small className="band-sub">{[isBaskan && o.pending ? `${o.pending} katılım ve hedef` : '', dutyPending ? `${dutyPending} vazife değişimi` : ''].filter(Boolean).join(' · ')}</small></span>
-          <b className="count">{waiting}</b><LuChevronRight size={16} />
-        </button>
-      )}
-
       {todays.map((it: any, i: number) => (
         <button key={i} className="band" onClick={() => go(it.href)}><LuHouse size={16} /><span>Bugün {it.time} · <b>{it.title}</b>{it.sub ? ` · ${it.sub}` : ''}</span><LuChevronRight size={16} /></button>
       ))}
 
-      {isBaskan && (oneri.data || 0) > 0 && (
-        <button className="band" onClick={() => go('/y/oneriler')}><LuLightbulb size={16} /><span>Kardeşlerden {oneri.data} yeni öneri var</span><b className="count">{oneri.data}</b><LuChevronRight size={16} /></button>
-      )}
-
-      {isBaskan && <SetupChecklist />}
-
-      <section className="hero col">
-        <div className="row-between"><span>Bu hafta hedef tutturma</span><span className="small">geçen hafta %{o.last_pct}</span></div>
-        <b className="hero-num">%{o.pct}</b>
-        <div className="grid2 tight">
-          <div><b>{o.on_track} / {o.count}</b><span>hedefinde gidiyor</span></div>
-          <div><b>{o.entered} / {o.count}</b><span>bu hafta okuma girdi</span></div>
-        </div>
-        <span className="small">Bu hafta {fmtNum(o.pages)} sayfa okundu · süren hafta, bugüne kadarki hedefe göre hesaplanır.</span>
-        {o.takipsiz > 0 && <span className="small">Okuma takibindeki {o.count} kardeş sayıldı; {o.takipsiz} kardeş takip dışında.</span>}
-      </section>
-
-      <button className="card row-card" onClick={() => go('/y/rapor')}>
-        <span className="row-ic"><LuChartColumn size={18} /></span>
-        <span className="row-t"><b>OKUMA RAPORU</b><span className="muted small">Kim ne kadar, hangi gün tam, kısmi ya da hiç okumadı</span></span>
-        <LuChevronRight size={18} />
-      </button>
-
-      {groups.length > 0 && (
-        <section className="card stack">
-          <div className="row-between"><h2 className="h2">Gruplara göre</h2>{isBaskan && <button className="link" onClick={() => go('/y/gruplar')}>Grupları yönet</button>}</div>
-          {groups.map((g: any) => (
-            <div key={g.id || 'none'} className="stack-s">
-              <div className="row-between"><b>{g.name || 'Grubu olmayanlar'}</b><span className="muted small">%{g.pct}</span></div>
-              <Progress pct={g.pct} tone={tone(g.pct)} />
-              <span className="muted small">{g.members} talebe · bu hafta {fmtNum(g.pages)} sayfa</span>
-            </div>
+      {isler.length > 0 && (
+        <section className="card pn-liste pn-isler" aria-label="Yapılacaklar">
+          <div className="pn-lb"><b>Yapılacaklar</b><span className="pn-say">{isler.length}</span></div>
+          {isler.map((x, i) => (
+            <button key={i} className="pn-is" onClick={x.run}>
+              <x.ic size={18} aria-hidden="true" />
+              <span className="pn-ist"><b>{x.t}</b>{x.sub && <span>{x.sub}</span>}</span>
+              {x.n ? <b className="count">{x.n}</b> : null}
+              <LuChevronRight size={16} aria-hidden="true" />
+            </button>
           ))}
         </section>
       )}
 
-      <section className="card stack">
-        <div><h2 className="h2">Hâl-hatır sorulacaklar</h2><span className="muted small">7 günden uzun süredir okuma girmeyenler</span></div>
-        {idle.length === 0 ? <p className="muted">Herkes yolunda, elhamdülillah.</p> : idle.map((m: any) => (
-          <div key={m.id} className="row-between">
-            <button className="link-row" onClick={() => go(`/y/talebe/${m.id}`)}><b>{m.name}</b><span className="muted small">{m.last_read ? `son okuma ${relDay(m.last_read)}` : 'henüz okuma girmedi'}{m.group ? ' · ' + m.group : ''}</span></button>
-            {m.phone ? <a className="btn btn-ghost sm" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer"><LuMessageCircle size={15} /> Hâl-hatır sor</a> : <HalButton id={m.id} name={m.name} />}
-          </div>
-        ))}
+      {isBaskan && <SetupChecklist />}
+
+      <section className="hero col pn-hafta">
+        <div className="pn-ust"><span>Bu hafta · {aralik}</span><span>geçen hafta %{o.last_pct}</span></div>
+        <div className="pn-bas">
+          <b className="hero-num">{fmtNum(o.pages)}<small> sayfa</small></b>
+          <button className="pn-oran" aria-expanded={bilgi} onClick={() => setBilgi(!bilgi)}>hedefe ulaşma <b>%{o.pct}</b> <LuInfo size={14} aria-hidden="true" /></button>
+        </div>
+        {bilgi && <span className="small pn-bilgi">Her kardeşin bu haftaki okumasının, bugüne kadarki günlük hedeflerinin toplamına oranı; vakfın ortalaması. Geçen hafta tam haftaya göre.</span>}
+        {(o.gunler || []).length === 7 && <HaftaCubuk gunler={o.gunler} today={o.today} />}
+        <div className="grid2 tight">
+          <div><b>{o.on_track} / {o.count}</b><span>hedefinde</span></div>
+          <div><b>{o.entered} / {o.count}</b><span>bu hafta okudu</span></div>
+        </div>
+        {o.takipsiz > 0 && <span className="small pn-dip">{o.count} kardeş takipte · {o.takipsiz} takip dışı</span>}
       </section>
 
-      {isBaskan && (
-        <section className="card row-between">
-          <div><span className="muted small">Davet kodu</span><b className="code">{mem.invite_code}</b></div>
-          <button className="btn" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuShare2 size={15} /> Davet et</button>
+      <div className="pn-kisa">
+        <button className="ana" onClick={() => go('/y/rapor')}><LuChartColumn size={18} /><span>OKUMA RAPORU</span></button>
+        <button onClick={() => go('/y/okuma-girisi')}><LuNotebookPen size={18} /><span>Okuma girişi</span></button>
+        {isBaskan
+          ? <button onClick={() => go('/y/duyuru')}><LuMegaphone size={18} /><span>Duyuru yaz</span></button>
+          : <button onClick={() => go('/y/talebeler')}><LuUsers size={18} /><span>Talebeler</span></button>}
+        <button onClick={() => go('/vazife/cizelge')}><LuCalendarDays size={18} /><span>Vazife çizelgesi</span></button>
+      </div>
+
+      <section className="card pn-liste" id="aksatan" aria-label="Okumayı aksatanlar">
+        <div className="pn-lb"><h2 className="h2">Okumayı aksatanlar</h2>{aksatan.length > 0 && <span className="pn-say">{aksatan.length}</span>}<span className="muted small pn-esik">{AKSATAN_GUN}+ gün</span></div>
+        {aksatan.length === 0
+          ? <p className="muted small pn-bos">{AKSATAN_GUN} günden uzun süredir okumayan yok, elhamdülillah.</p>
+          : gosterilen.map((m: any) => (
+            <div key={m.id} className="pn-kisi">
+              <span className="tl-av" aria-hidden="true">{basHarf(m.name)}</span>
+              <button className="pn-kt" onClick={() => go(`/y/talebe/${m.id}`)}><b>{m.name}</b><span>{durum(m)}{cokGrup && m.group ? ` · ${kisaGrup(m.group)}` : ''}</span></button>
+              {m.phone
+                ? <a className="icon-btn pn-wa" href={waLink(m.phone, halText(m.name))} target="_blank" rel="noreferrer" aria-label={`${m.name}: hâl-hatır sor`} title="Hâl-hatır sor"><LuMessageCircle size={18} /></a>
+                : <span className="muted small">telefon yok</span>}
+            </div>
+          ))}
+        {aksatan.length > 5 && <button className="pn-daha" onClick={() => setTumu(!tumu)}>{tumu ? 'Daha az göster' : `${aksatan.length - 5} kişi daha`}</button>}
+      </section>
+
+      {cokGrup && (
+        <section className="card pn-liste" aria-label="Gruplara göre">
+          <div className="pn-lb"><h2 className="h2">Gruplara göre</h2>{isBaskan && <button className="link" onClick={() => go('/y/gruplar')}>Grupları yönet</button>}</div>
+          {groups.map((g: any) => {
+            const hedefte = takip.filter((m) => (m.group_id || null) === (g.id || null) && m.pct >= 100).length;
+            return (
+              <button key={g.id || 'none'} className="pn-grup" onClick={() => raporGrup(g.id)}>
+                <span className="pn-gust"><b>{g.name ? kisaGrup(g.name) : 'Grubu olmayanlar'}</b><span>{hedefte}/{g.members} hedefte · %{g.pct}</span></span>
+                <Progress pct={g.pct} tone={tone(g.pct)} />
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {gayretli.length > 0 && (
+        <section className="card pn-liste" aria-label="Bu haftanın gayretlileri">
+          <div className="pn-lb"><h2 className="h2">Bu haftanın gayretlileri</h2></div>
+          {gayretli.map((m: any) => (
+            <div key={m.id} className="pn-kisi">
+              <span className="tl-av altin" aria-hidden="true">{basHarf(m.name)}</span>
+              <button className="pn-kt" onClick={() => go(`/y/talebe/${m.id}`)}><b>{m.name}{m.id === uid ? ' (sen)' : ''}</b><span>{m.streak >= 3 ? `${m.streak} gündür her gün okuyor` : 'bu haftaki hedefini tuttu'} · bu hafta {fmtNum(m.week)} sayfa</span></button>
+              {m.phone && m.id !== uid && <a className="btn btn-ghost sm" href={waLink(m.phone, tebrikText(m.streak))} target="_blank" rel="noreferrer">Tebrik et</a>}
+            </div>
+          ))}
         </section>
       )}
     </div>
   );
 }
 
-function HalButton({ id, name }: { id: string; name: string }) {
-  const [busy, setBusy] = useState(false);
+// Haftanın 7 günü: o günün Risale sayfası (okuma takibindekiler). Dokununca o günün sayısı ve okuyan kişi.
+function HaftaCubuk({ gunler, today }: { gunler: { d: string; sayfa: number; kisi: number }[]; today: string }) {
   const toast = useToast();
+  const max = Math.max(1, ...gunler.map((g) => g.sayfa));
+  const ozet = gunler.filter((g) => g.d <= today).map((g, i) => `${GUN_U[i]} ${g.sayfa} sayfa`).join(', ');
   return (
-    <button className="btn btn-ghost sm" disabled={busy} onClick={async () => {
-      setBusy(true);
-      try { const d = await db.memberDetail(id); if (!d.phone) toast({ text: 'Telefonu kayıtlı değil' }); else window.open(waLink(d.phone, halText(name)), '_blank'); } catch (e: any) { toast({ text: e.message }); }
-      setBusy(false);
-    }}><LuMessageCircle size={15} /> Hâl-hatır</button>
+    <div className="pn-cubuk" role="group" aria-label={`Günlere göre okuma: ${ozet}`}>
+      {gunler.map((g, i) => {
+        const gelecek = g.d > today, bugun = g.d === today;
+        const h = gelecek ? 2 : g.sayfa ? Math.max(4, Math.round((g.sayfa / max) * 44)) : 2;
+        return (
+          <button key={g.d} className={'pn-c' + (bugun ? ' bugun' : '') + (gelecek ? ' gelecek' : '')} disabled={gelecek}
+            aria-label={`${GUN_U[i]}: ${gelecek ? 'henüz gelmedi' : `${g.sayfa} sayfa, ${g.kisi} kardeş okudu`}`}
+            onClick={() => toast({ text: `${GUN_U[i]} ${fmtDate(g.d, { day: 'numeric', month: 'long' })}: ${fmtNum(g.sayfa)} sayfa · ${g.kisi} kardeş okudu${bugun ? ' (gün sürüyor)' : ''}` })}>
+            <span className="pn-cs">{!gelecek && g.sayfa ? fmtNum(g.sayfa) : ''}</span>
+            <i style={{ height: h }} />
+            <span className="pn-cg">{bugun ? 'Bugün' : GUN_K[i]}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
