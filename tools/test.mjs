@@ -783,7 +783,17 @@ await shot('262-hedef-kart-koyu-360', { ...memTalebe, hedef_belirlendi: false },
 // Uygulamasız kardeş (asama26)
 globalThis.__hs = ['u5', 'u7', 'u9']; globalThis.__gruplar = true;
 await shot('240-talebeler-hs', memBaskan, '#/y/talebeler', { mode: 'yonetim' });
-await shot('241-hs-ekle', memBaskan, '#/y/talebeler', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('text=Uygulamasız ekle'); await p.waitForTimeout(300); await p.fill('#hs-ad', 'ali çelik'); await p.fill('#hs-tel', '05551230077'); await p.waitForTimeout(200); } });
+await shot('241-hs-ekle', memBaskan, '#/y/talebeler', { mode: 'yonetim', h: 1000, act: async (p) => { await p.click('[aria-label="Uygulamasız kardeş ekle"]'); await p.waitForTimeout(300); await p.fill('#hs-ad', 'ali çelik'); await p.fill('#hs-tel', '05551230077'); await p.waitForTimeout(200); } });
+// Talebeler yeni düzen (3 Aralık gece): dar ekran, grup menüsü, durum süzgeci, kişiden dönünce süzgeç korunur
+await shot('240b-talebeler-dar', memBaskan, '#/y/talebeler', { mode: 'yonetim', w: 360 });
+await shot('240c-talebeler-grup', memBaskan, '#/y/talebeler', { mode: 'yonetim', act: async (p) => { await p.selectOption('.tl-suz select', 'g2'); await p.waitForTimeout(200); const n = await p.locator('.tl-row').count(); if (n !== 2) throw new Error('grup süzgeci: ' + n); } });
+await shot('240d-talebeler-tur', memBaskan, '#/y/talebeler', { mode: 'yonetim', act: async (p) => {
+  await p.click('.tl-tur >> text=Telefonu yok'); await p.waitForTimeout(200);
+  const n = await p.locator('.tl-row').count(); if (n !== 2) throw new Error('telefonu yok: ' + n);
+  await p.locator('.tl-row').first().click(); await p.waitForTimeout(500); await p.goBack(); await p.waitForTimeout(700);
+  const m = await p.locator('.tl-row').count(); if (m !== 2) throw new Error('dönüşte süzgeç kayboldu: ' + m);
+} });
+await shot('240e-talebeler-ara-tel', memBaskan, '#/y/talebeler', { mode: 'yonetim', act: async (p) => { await p.fill('.tl-suz input', '1230009'); await p.waitForTimeout(200); const t = await p.locator('.tl-row').first().textContent(); if (!/Mehmet Kaya/.test(t || '')) throw new Error('telefonla arama: ' + t); } });
 await shot('242-okuma-girisi', memBaskan, '#/y/okuma-girisi', { mode: 'yonetim', full: true });
 await shot('243-okuma-girisi-yaz', memBaskan, '#/y/okuma-girisi', { mode: 'yonetim', act: async (p) => { await p.locator('.og-kisi').nth(1).locator('input').nth(1).fill('7'); await p.locator('.og-kisi').nth(0).locator('input:not([disabled])').last().fill('15'); await p.waitForTimeout(200); } });
 await shot('244-hs-detay', memBaskan, '#/y/talebe/u9', { mode: 'yonetim', full: true });

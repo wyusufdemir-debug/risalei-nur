@@ -1542,3 +1542,31 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .cz-bos2.ekle { width: 36px; padding: 0; justify-content: center; }
 /* Ev dersi zamanı: akıştan hesaplanan bitiş (3 Aralık) */
 .inp.inp-oto { display: flex; align-items: center; background: var(--green-l); border-color: transparent; color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Talebeler (3 Aralık gece): başlıkta simgeler, arama + grup menüsü, durum süzgeci, gruplara ayrılmış sıkı liste */
+.hdr > .icon-btn, .hdr > .btn { flex: none; }
+.tl-davet { gap: 6px; padding: 0 12px; white-space: nowrap; }
+@media (max-width: 389px) { .tl-davet { width: 40px; padding: 0; justify-content: center; } .tl-davet span { display: none; } }
+.tl-suz { display: flex; gap: 8px; align-items: stretch; }
+.tl-suz .search { flex: 1 1 50%; min-width: 0; }
+.tl-suz .search input { min-width: 0; width: 100%; }
+.tl-suz .rp-grup { flex: 1 1 50%; }
+.tl-sil { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: -8px; border: none; background: transparent; color: var(--muted); border-radius: 50%; }
+.tl-tur .chip { gap: 6px; }
+.tl-n { font-size: .75rem; font-weight: 700; opacity: .75; }
+.tl-bolum { display: flex; flex-direction: column; gap: 6px; }
+.tl-gh { display: flex; align-items: center; gap: 6px; margin: 4px 4px 0; font-family: inherit; font-size: .75rem; font-weight: 700; letter-spacing: .03em; color: var(--muted); }
+.tl-gh span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-gh small { font-size: .75rem; font-weight: 700; }
+.tl-kart { padding: 0; overflow: hidden; }
+.tl-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: none; background: transparent; color: var(--text); text-align: left; }
+.tl-row + .tl-row { border-top: 1px solid var(--line); }
+.tl-row:active { background: var(--line2); }
+.tl-row > svg { flex: none; color: var(--muted); }
+.tl-av { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--green-l); color: var(--green); font-size: .8125rem; font-weight: 700; letter-spacing: .02em; }
+.tl-row.hs .tl-av { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); }
+.tl-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tl-t > b { display: flex; align-items: center; min-width: 0; font-size: .9375rem; }
+.tl-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tl-t > b .hs-pill { flex: none; }
+.tl-not { font-size: .75rem; color: var(--muted); }
+.tl-t .gorev-pills { margin-top: 3px; }

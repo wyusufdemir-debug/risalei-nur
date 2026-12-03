@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
-import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuUserPlus, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck, LuUserRoundPlus, LuNotebookPen, LuChevronLeft, LuLink, LuPencilLine } from 'react-icons/lu';
+import { useEffect, useMemo, useState } from 'react';
+import { LuChevronRight, LuShare2, LuMessageCircle, LuSearch, LuMegaphone, LuUsers, LuBookOpen, LuPlus, LuTrash2, LuRefreshCw, LuCheck, LuX, LuHandHeart, LuShuffle, LuSettings, LuHouse, LuCalendarDays, LuGraduationCap, LuTent, LuVote, LuChartColumn, LuLightbulb, LuPhone, LuBookOpenCheck, LuUserRoundPlus, LuNotebookPen, LuChevronLeft, LuLink, LuPencilLine, LuChevronDown } from 'react-icons/lu';
 import { useSummary } from './pages-talebe';
 import { SetupChecklist, ModeBtn, ModeHint } from './pages-kolay';
 import { MesajBtn, useHesapsiz } from './core';
 import { db, fmtNum, fmtDate, relDay, waLink, halText, shareText, CITIES, telGoster, telGecerli, adDuzelt } from './lib';
 import { useApp } from './ctx';
-import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn } from './ui';
+import { Header, Progress, Empty, Stepper, Seg, useAsync, Loading, useToast, go, Sheet, LookBtn, Star } from './ui';
 
 const tone = (p: number) => (p >= 100 ? 'var(--green)' : p >= 60 ? 'var(--gold)' : 'var(--red)');
 const inviteText = (mem: any) => `Selamün aleyküm. Nur Takip'te ${mem.vakif_name} vakfımıza katılmak için: ${location.origin}${location.pathname}?kod=${mem.invite_code} · Davet kodu: ${mem.invite_code}`;
@@ -116,65 +116,129 @@ function HalButton({ id, name }: { id: string; name: string }) {
   );
 }
 
+// Talebeler (3 Aralık gece, grup yöneticisi istedi): başlıkta Davet et + Uygulamasız ekle + Okuma girişi (simge),
+// arama ile grup açılır menüsü yan yana, durum süzgeci, gruplara ayrılmış sıkı liste; seçim ve kaydırma yeri kişiden dönünce korunur.
+const TL_KEY = 'nt_talebeler', TL_Y = 'nt_talebeler_y';
+type TlSuz = { g: string; k: string; q: string };
+const TL_TUR: [string, string, (m: any) => boolean][] = [
+  ['hs', 'Uygulamasız', (m) => !!m.hesapsiz],
+  ['tel', 'Telefonu yok', (m) => !m.phone],
+  ['gorev', 'Görevli', (m) => m.role === 'baskan' || !!m.rehber || !!m.etkinlik || (m.vazife || []).length > 0 || (m.ders || []).length > 0],
+  ['takip', 'Okuma takibi yok', (m) => m.okuma === false],
+  ['kucuk', '18 yaş altı', (m) => !!m.is_minor],
+];
+const basHarf = (ad: string) => { const p = ad.trim().split(/\s+/); return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toLocaleUpperCase('tr'); };
+const rakam = (s: string) => s.replace(/\D/g, '');
+
 export function Members() {
   const { mem, isBaskan, bump, uid, refresh } = useApp();
-  const [group, setGroup] = useState<string>('');
+  const [suz, setSuzRaw] = useState<TlSuz>(() => { try { return { g: '', k: '', q: '', ...JSON.parse(sessionStorage.getItem(TL_KEY) || '{}') }; } catch { return { g: '', k: '', q: '' }; } });
+  const setSuz = (p: Partial<TlSuz>) => setSuzRaw((s) => { const n = { ...s, ...p }; try { sessionStorage.setItem(TL_KEY, JSON.stringify(n)); } catch { /* yok say */ } return n; });
   const [ekle, setEkle] = useState(false);
-  const [qtext, setQ] = useState('');
   const q = useAsync(() => db.uyeListesi(), [bump]);
   const groups = useAsync(() => db.groups(), [bump]);
   const toast = useToast();
   const all: any[] = q.data || [];
-  const list = useMemo(() => all
-    .filter((m: any) => !group || (group === '-' ? !m.group_id : m.group_id === group))
-    .filter((m: any) => m.name.toLocaleLowerCase('tr').includes(qtext.toLocaleLowerCase('tr')))
-    .sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr')), [all, group, qtext]);
+  // Gruplar kişi listesinden çıkar (rehber yalnız kendi grubunu görür; grup listesi geç gelse de bölümler doğru olur), sıra grup listesinden
+  const gruplar = useMemo(() => {
+    const sira = new Map<string, number>((groups.data || []).map((x: any, i: number) => [x.id, i]));
+    const m = new Map<string, { id: string; name: string; n: number }>();
+    for (const k of all) if (k.group_id) { const e = m.get(k.group_id) || { id: k.group_id, name: k.group || 'Grup', n: 0 }; e.n++; m.set(k.group_id, e); }
+    return [...m.values()].sort((a, b) => (sira.get(a.id) ?? 999) - (sira.get(b.id) ?? 999) || a.name.localeCompare(b.name, 'tr'));
+  }, [groups.data, all]);
   const grupsuz = all.filter((m: any) => !m.group_id).length;
-  const kapsam = (groups.data || []).filter((g: any) => isBaskan || g.lead_id === uid);
+  const g = suz.g === '-' ? (grupsuz ? '-' : '') : gruplar.some((x: any) => x.id === suz.g) ? suz.g : '';
+  const grupta = all.filter((m: any) => !g || (g === '-' ? !m.group_id : m.group_id === g));
+  const turlar = TL_TUR.map(([id, ad, f]) => ({ id, ad, f, n: grupta.filter(f).length })).filter((t) => t.n > 0);
+  const tur = turlar.find((t) => t.id === suz.k);
+  const ara = suz.q.trim().toLocaleLowerCase('tr'), araNo = rakam(suz.q);
+  const list = useMemo(() => grupta
+    .filter((m: any) => !tur || tur.f(m))
+    .filter((m: any) => !ara || m.name.toLocaleLowerCase('tr').includes(ara) || (araNo.length >= 3 && rakam(m.phone || '').includes(araNo)))
+    .sort((a: any, b: any) => a.name.localeCompare(b.name, 'tr')), [grupta, tur, ara, araNo]);
+  // Gruplara ayır (menüdeki sırayla); grubu olmayanlar en sonda
+  const bolumler = useMemo(() => {
+    const b = gruplar.map((x: any) => ({ id: x.id, ad: x.name, kisi: list.filter((m: any) => m.group_id === x.id) }));
+    b.push({ id: '-', ad: 'Grubu olmayanlar', kisi: list.filter((m: any) => !m.group_id || !gruplar.some((x: any) => x.id === m.group_id)) });
+    return b.filter((x) => x.kisi.length);
+  }, [gruplar, list]);
+  const kapsam = (groups.data || []).filter((x: any) => isBaskan || x.lead_id === uid);
+  // Kişiden geri dönünce kaldığı yere kaydır
+  useEffect(() => {
+    if (!q.data) return;
+    const y = Number(sessionStorage.getItem(TL_Y) || 0);
+    if (y > 0) { sessionStorage.removeItem(TL_Y); requestAnimationFrame(() => window.scrollTo(0, y)); }
+  }, [!!q.data]);
+  const ac = (id: string) => { try { sessionStorage.setItem(TL_Y, String(Math.round(window.scrollY))); } catch { /* yok say */ } go(`/y/talebe/${id}`); };
+  const davet = async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); };
+  const suzlu = !!(g || tur || ara);
   return (
     <div className="page">
       <Header title="Talebeler" sub={q.data ? `${all.length} kardeş` : ''}
-        right={isBaskan ? <button className="btn sm" onClick={async () => { const r = await shareText(inviteText(mem)); if (r === 'copied') toast({ text: 'Davet metni kopyalandı' }); }}><LuUserPlus size={15} /> Davet et</button> : undefined} />
+        right={<>
+          {isBaskan && <button className="btn sm tl-davet" onClick={davet} aria-label="Davet et"><LuShare2 size={15} /><span>Davet et</span></button>}
+          <button className="icon-btn" onClick={() => setEkle(true)} aria-label="Uygulamasız kardeş ekle" title="Uygulamasız kardeş ekle"><LuUserRoundPlus size={18} /></button>
+          <button className="icon-btn" onClick={() => go('/y/okuma-girisi')} aria-label="Okuma girişi" title="Okuma girişi"><LuNotebookPen size={18} /></button>
+        </>} />
       <button className="band" onClick={() => go('/y/rapor')}><LuChartColumn size={16} /><span>Kim ne kadar okudu? Okuma raporu</span><LuChevronRight size={16} /></button>
-      <div className="grid2 duo">
-        <button className="btn btn-ghost" onClick={() => setEkle(true)}><LuUserRoundPlus size={15} /> Uygulamasız ekle</button>
-        <button className="btn btn-ghost" onClick={() => go('/y/okuma-girisi')}><LuNotebookPen size={15} /> Okuma girişi</button>
-      </div>
       <Sheet open={ekle} onClose={() => setEkle(false)} title="Uygulamasız kardeş ekle">
         {ekle && <UygulamasizForm groups={kapsam} done={(id) => { setEkle(false); q.reload(); refresh(); if (id) go(`/y/talebe/${id}`); }} />}
       </Sheet>
-      <div className="search"><LuSearch size={16} /><input aria-label="Ara" placeholder="İsimle ara" value={qtext} onChange={(e) => setQ(e.target.value)} /></div>
-      {(groups.data || []).length > 0 && (
-        <div className="chips scroll">
-          <button className={'chip' + (!group ? ' on' : '')} onClick={() => setGroup('')}>Tümü</button>
-          {groups.data!.map((g: any) => <button key={g.id} className={'chip' + (group === g.id ? ' on' : '')} onClick={() => setGroup(g.id)}>{g.name}</button>)}
-          {isBaskan && grupsuz > 0 && <button className={'chip' + (group === '-' ? ' on' : '')} onClick={() => setGroup('-')}>Grubu yok ({grupsuz})</button>}
+      <div className="tl-suz">
+        <div className="search"><LuSearch size={16} /><input aria-label="İsim ya da telefonla ara" placeholder="İsimle ara" value={suz.q} onChange={(e) => setSuz({ q: e.target.value })} />
+          {suz.q && <button className="tl-sil" aria-label="Aramayı temizle" onClick={() => setSuz({ q: '' })}><LuX size={15} /></button>}
+        </div>
+        {(gruplar.length > 1 || (isBaskan && grupsuz > 0)) && (
+          <label className="rp-grup">
+            <select aria-label="Grup" value={g} onChange={(e) => setSuz({ g: e.target.value })}>
+              <option value="">Bütün gruplar · {all.length}</option>
+              {gruplar.map((x: any) => <option key={x.id} value={x.id}>{x.name} · {x.n}</option>)}
+              {grupsuz > 0 && <option value="-">Grubu olmayanlar · {grupsuz}</option>}
+            </select>
+            <LuChevronDown size={16} aria-hidden="true" />
+          </label>
+        )}
+      </div>
+      {turlar.length > 0 && (
+        <div className="chips scroll tl-tur" role="group" aria-label="Durum">
+          <button className={'chip' + (!tur ? ' on' : '')} aria-pressed={!tur} onClick={() => setSuz({ k: '' })}>Hepsi</button>
+          {turlar.map((t) => <button key={t.id} className={'chip' + (tur?.id === t.id ? ' on' : '')} aria-pressed={tur?.id === t.id} onClick={() => setSuz({ k: tur?.id === t.id ? '' : t.id })}>{t.ad} <span className="tl-n">{t.n}</span></button>)}
         </div>
       )}
       {!q.data ? <Loading error={q.error} retry={q.reload} /> : list.length === 0 ? (
-        <Empty title={all.length ? 'Bu aramada kimse yok' : 'Henüz talebe yok'} text={all.length ? '' : 'Davet kodunu paylaş; katılım istekleri Onaylar ekranına düşer.'} />
-      ) : (
-        <div className="list">
-          {list.map((m: any) => (
-            <button key={m.id} className="card member" onClick={() => go(`/y/talebe/${m.id}`)}>
-              <span className="row-t">
-                <b>{m.name}{m.hesapsiz && <span className="hs-pill">uygulamasız</span>}</b>
-                <span className="muted small">{m.group || 'Grubu yok'}{m.is_minor ? ' · 18 yaş altı' : ''}{m.okuma === false ? ' · okuma takibi yok' : ''}</span>
-                <Gorevler m={m} />
-              </span>
-              <LuChevronRight size={18} />
-            </button>
-          ))}
-        </div>
-      )}
+        <Empty title={all.length ? 'Bu süzgeçte kimse yok' : 'Henüz talebe yok'} text={all.length ? '' : 'Davet kodunu paylaş; katılım istekleri Onaylar ekranına düşer.'}
+          action={all.length && suzlu ? <button className="btn btn-ghost" onClick={() => setSuz({ g: '', k: '', q: '' })}>Süzgeci temizle</button> : undefined} />
+      ) : bolumler.map((b) => (
+        <section key={b.id} className="tl-bolum" aria-label={b.ad}>
+          <h2 className="tl-gh"><Star size={10} /><span>{b.ad}</span><small>{b.kisi.length}</small></h2>
+          <div className="card tl-kart">
+            {b.kisi.map((m: any) => {
+              const not = [m.is_minor && '18 yaş altı', m.okuma === false && 'okuma takibi yok', m.hesapsiz && !m.phone && 'telefon yok'].filter(Boolean).join(' · ');
+              return (
+                <button key={m.id} className={'tl-row' + (m.hesapsiz ? ' hs' : '')} onClick={() => ac(m.id)}>
+                  <span className="tl-av" aria-hidden="true">{basHarf(m.name)}</span>
+                  <span className="tl-t">
+                    <b><span className="tl-ad">{m.name}{m.id === uid ? ' (sen)' : ''}</span>{m.hesapsiz && <span className="hs-pill">uygulamasız</span>}</b>
+                    {not && <span className="tl-not">{not}</span>}
+                    <Gorevler m={m} />
+                  </span>
+                  <LuChevronRight size={16} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
 
+// Rehber rozetinde grup adının parantezli gün eki atılır: "MEZUNLAR GRUBU (Perşembe)" → "MEZUNLAR GRUBU"
+const kisaGrup = (s: string) => s.split(',').map((x) => x.replace(/\s*\([^)]*\)\s*$/, '').trim()).join(', ');
 function Gorevler({ m }: { m: any }) {
   const g: string[] = [];
   if (m.role === 'baskan') g.push('Grup yöneticisi');
-  if (m.rehber) g.push('Rehber · ' + m.rehber);
+  if (m.rehber) g.push('Rehber · ' + kisaGrup(m.rehber));
   if (m.etkinlik) g.push('Etkinlik sorumlusu');
   (m.vazife || []).forEach((v: string) => g.push(v.startsWith('Ev dersi') ? 'Ev dersi sorumlusu' : v + ' sorumlusu'));
   (m.ders || []).forEach((d: string) => g.push(d + ' kaydı'));
