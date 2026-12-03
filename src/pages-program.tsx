@@ -11,8 +11,7 @@ import { Timeline, ProgramEditor, programOk, cleanProgram } from './pages-ev';
 import { useSummary, useBooks } from './pages-talebe';
 import { HatimRow } from './pages-hatim';
 import { Yorumlar } from './pages-sohbet';
-import { useHatims, GUN, isoDow, useKulliyat, textFor, useHesapsiz } from './core';
-import { diniGunler, dayKey } from './vakit';
+import { useHatims, GUN, isoDow, useKulliyat, textFor, useHesapsiz, useDiniGunler } from './core';
 import { useEvents, EventsCard } from './pages-etkinlik';
 
 type Item = { t: string; m: number; k?: string };
@@ -37,19 +36,6 @@ const haftaBasi = (iso: string) => addDays(iso, -((isoGun(iso) + 6) % 7));
 const saatMi = (t?: string) => !!t && /^\d{1,2}:\d{2}$/.test(t);
 // "Ev dersi · MEZUNLAR GRUBU (Perşembe)" → "Ev dersi · MEZUNLAR GRUBU" (gün zaten rozette)
 const kisaBaslik = (t: string) => (/^Ev dersi · /.test(t) ? t.replace(/\s*\([^)]*\)\s*$/, '') : t);
-
-function useDiniGunler(from: string, to: string) {
-  return useMemo(() => {
-    const m = new Map<string, string[]>();
-    if (!from || !to) return m;
-    const y0 = Number(from.slice(0, 4)), y1 = Number(to.slice(0, 4));
-    for (let y = y0; y <= y1; y++) for (const g of diniGunler(y)) {
-      const k = dayKey(g.start), e = g.end ? dayKey(g.end) : k;
-      for (let d = k; d <= e; d = addDays(d, 1)) if (d >= from && d <= to) m.set(d, [...(m.get(d) || []), g.name]);
-    }
-    return m;
-  }, [from, to]);
-}
 
 function AjandaSatir({ it }: { it: any }) {
   return (

@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuArrowLeftRight, LuPlus, LuShuffle, LuTrash2, LuMessageCircle, LuChevronRight, LuSearch, LuPencil, LuCalendarDays, LuBookOpen } from 'react-icons/lu';
 import { db, fmtDate, waLink, shareText } from './lib';
 import { useApp } from './ctx';
-import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back } from './ui';
+import { Header, Empty, Sheet, Stepper, useAsync, Loading, useToast, go, back, Star } from './ui';
 import { ProgramForm } from './pages-ev';
-import { addDays, isoDow, diffDays, longDate, whenText, useHesapsiz } from './core';
+import { addDays, isoDow, diffDays, longDate, whenText, useHesapsiz, useDiniGunler } from './core';
 export { addDays, longDate, whenText };
 import { LuHouse, LuClock, LuUsers, LuMapPin, LuCircleCheck, LuHeart, LuChevronDown, LuChevronUp, LuTableProperties, LuTriangleAlert, LuShare2, LuGraduationCap, LuEye } from 'react-icons/lu';
 
@@ -666,7 +666,8 @@ function DutyForm({ o, v, done }: { o: any; v: any; done: () => void }) {
 // Kural sunucuda: aynı gün bir kardeşe tek vazife (ev dersi sahipliği de vazife sayılır). Ev dersindeki vazife o grubun kardeşlerine.
 type CzSh = null | { kind: 'olustur' } | { kind: 'ata'; ev: any; duty: any; slot: any | null };
 const dutiesFor = (c: any, ev: any) => c.duties.filter((d: any) => ev.kind === 'ders' ? d.lesson_id === ev.ref : d.ev.some((x: any) => x.id === ev.ref));
-const evAdi = (ev: any) => ev.kind === 'ev' ? `${ev.group || ev.title} ev dersi` : ev.title;
+// Ev dersinde grup adının "(gün)" eki atılır; gün zaten tarih rozetinde (3 Aralık)
+const evAdi = (ev: any) => ev.kind === 'ev' ? `${(ev.group || ev.title || '').replace(/\s*\([^)]*\)\s*$/, '')} ev dersi` : ev.title;
 
 export function Cizelge() {
   const { bump, refresh, isBaskan } = useApp();
@@ -677,6 +678,8 @@ export function Cizelge() {
   const [vz, setVzRaw] = useState<string>(() => { try { return sessionStorage.getItem('nt_cz_vz') || ''; } catch { return ''; } });
   const setVz = (v: string) => { setVzRaw(v); try { sessionStorage.setItem('nt_cz_vz', v); } catch { /* yok say */ } };
   const c = q.data;
+  // Kandil ve dinî günler (erken dönüşten önce: kanca sırası sabit kalsın)
+  const dini = useDiniGunler(c?.today || '', ((c?.events || []) as any[]).reduce((m: string, e: any) => (e.date > m ? e.date : m), ''));
   if (!c) return <div className="page"><Header title="Vazife çizelgesi" onBack={() => back('/vazife')} /><Loading error={q.error} retry={q.reload} /></div>;
   const done = () => { setSh(null); q.reload(); refresh(); };
   const yonet = c.duties.filter((d: any) => d.i_manage);
@@ -687,6 +690,7 @@ export function Cizelge() {
     const L = [`*${secili ? c.duties.find((d: any) => d.id === secili).name + ' çizelgesi' : 'Vazife çizelgesi'}*`];
     for (const ev of olaylar) {
       L.push('', `*${fmtDate(ev.date, { day: 'numeric', month: 'long', weekday: 'long' })}* · ${evAdi(ev)}${ev.kind === 'ev' && ev.host ? ` (${ev.host})` : ''}${ev.start ? ' · ' + ev.start : ''}`);
+      if (dini.get(ev.date)) L.push(`_${dini.get(ev.date)!.join(' · ')}_`);
       for (const du of vzOf(ev)) L.push(`• ${du.name}: ${ev.slots.filter((s: any) => s.duty_id === du.id).map((s: any) => s.name).join(', ') || '—'}`);
     }
     L.push('', 'Hizmetiniz kabul olsun.');
@@ -718,7 +722,7 @@ export function Cizelge() {
       {olaylar.length === 0 ? (
         <Empty title="Bu aralıkta ders günü yok" text="Ev dersi günleri, ev dersi sırası oluşturulunca burada görünür." />
       ) : <div className="cz-liste">{olaylar.map((ev: any) => (
-        <CzGun key={ev.date + ev.kind + ev.ref} ev={ev} c={c} duties={vzOf(ev)} onTap={(duty, slot) => setSh({ kind: 'ata', ev, duty, slot })} />
+        <CzGun key={ev.date + ev.kind + ev.ref} ev={ev} c={c} duties={vzOf(ev)} dini={dini.get(ev.date)} onTap={(duty, slot) => setSh({ kind: 'ata', ev, duty, slot })} />
       ))}</div>}
       {days < 119 && <button className="btn btn-ghost" onClick={() => setDays(days + 28)}><LuCalendarDays size={15} /> Sonraki 4 haftayı da göster</button>}
       <p className="muted small cz-kural">Aynı gün bir kardeşe tek vazife verilir; ev dersi kimdeyse o gün başka vazife almaz.</p>
@@ -734,7 +738,7 @@ export function Cizelge() {
   );
 }
 
-function CzGun({ ev, c, duties, onTap }: { ev: any; c: any; duties: any[]; onTap: (duty: any, slot: any | null) => void }) {
+function CzGun({ ev, c, duties, dini, onTap }: { ev: any; c: any; duties: any[]; dini?: string[]; onTap: (duty: any, slot: any | null) => void }) {
   const [y, m, d] = ev.date.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   const past = ev.date < c.today, bugun = ev.date === c.today;
@@ -749,6 +753,7 @@ function CzGun({ ev, c, duties, onTap }: { ev: any; c: any; duties: any[]; onTap
           <span className="muted small">{meta}</span>
         </div>
       </div>
+      {dini && <span className="ag-dini cz-dini"><Star size={11} /> {dini.join(' · ')}</span>}
       {duties.map((du: any) => {
         const ss = ev.slots.filter((s: any) => s.duty_id === du.id);
         const bos = Math.max(0, du.per_day - ss.length);

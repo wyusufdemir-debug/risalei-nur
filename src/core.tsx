@@ -1,8 +1,8 @@
 // Çekirdek ortak parçalar: ana sayfa ilk açılışta yalnızca bunlara ihtiyaç duyar.
 // Ağır ekranlar (program, vazife, hatim, etkinlik, yönetim) ihtiyaç anında ayrı dosyadan yüklenir.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuMessagesSquare, LuChevronRight, LuMoonStar, LuChevronDown, LuMapPin, LuSlidersHorizontal, LuCalendarDays, LuMoon, LuCompass, LuSparkle, LuCloudMoon, LuSunrise, LuSun, LuSunDim, LuSunset } from 'react-icons/lu';
-import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText, durumMetni } from './vakit';
+import { getYer, nextPrayer, left, hm, KNAME, KINDS, Kind, Yer, dayOf, hijriText, dText, durumMetni, diniGunler, dayKey } from './vakit';
 import { HayatAgaci, stageOf, lowerTr, STAGE_NAMES } from './agac';
 import { canli } from './canli';
 import { db, store, fmtDate, trToday, getSession } from './lib';
@@ -11,6 +11,18 @@ import { go, useLook, Stepper, Star } from './ui';
 
 // ---------- Tarih ----------
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Kandil ve dinî günler: tarih (YYYY-AA-GG) → adlar; Program ajandası ve Vazife çizelgesi kullanır (3 Aralık)
+export function useDiniGunler(from: string, to: string) {
+  return useMemo(() => {
+    const m = new Map<string, string[]>();
+    if (!from || !to || to < from) return m;
+    for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) for (const g of diniGunler(y)) {
+      const k = dayKey(g.start), e = g.end ? dayKey(g.end) : k;
+      for (let d = k; d <= e; d = addDays(d, 1)) if (d >= from && d <= to) m.set(d, [...(m.get(d) || []), g.name]);
+    }
+    return m;
+  }, [from, to]);
+}
 export const diffDays = (a: string, b: string) => Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000);
 export const isoDow = (iso: string) => { const d = new Date(iso + 'T12:00:00Z').getUTCDay(); return d === 0 ? 7 : d; };
 export const longDate = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'long', weekday: 'long' });
