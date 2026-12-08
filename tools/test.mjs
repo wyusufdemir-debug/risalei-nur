@@ -428,13 +428,18 @@ await shot('05b-son-gunler-tamamla', memTalebe, '#/', { act: async (p) => {
   const t = await p.locator('.toast').first().textContent(); if (!/15 sayfa eklendi.*hedefin tamam/.test(t || '')) throw new Error('son gün: ' + t);
 } });
 await shot('05c-son-gunler-arti', memTalebe, '#/', { act: async (p) => {
-  await p.locator('.hero .sg-ekle').nth(2).click(); await p.waitForTimeout(400);
-  const on = await p.locator('.sheet .chips .chip.on').textContent(); if (/Bugün|Dün/.test(on || '')) throw new Error('pencere o günle açılmadı: ' + on);
-  if (await p.locator('.sheet >> text=Dinledim').count()) throw new Error('Dinledim hâlâ var');
-  const sec = await p.locator('.sheet .sg-r.secili').count(); if (sec !== 1) throw new Error('seçili gün: ' + sec);
-  const v = await p.locator('.sheet .stepper b').first().textContent(); if (!/25/.test(v || '')) throw new Error('sayfa kalanla başlamadı: ' + v);
+  await p.locator('.hero .sg-ekle').nth(2).click(); await p.waitForTimeout(300);
+  await p.fill('.hero .sg-inp', '12'); await p.click('.hero .sg-yaz button[type=submit]'); await p.waitForTimeout(500);
+  const t = await p.locator('.toast').first().textContent(); if (!/12 sayfa eklendi/.test(t || '')) throw new Error('satırda sayı: ' + t);
 } });
-await shot('06-kaydet', memTalebe, '#/', { act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.click('.sheet >> text=+10'); await p.click('.sheet button:has-text("Kaydet")'); await p.waitForTimeout(500); } });
+await shot('05d-pencere-satir', memTalebe, '#/', { act: async (p) => {
+  await p.click('.fab'); await p.waitForTimeout(300);
+  if (await p.locator('.sheet >> text=Dinledim').count()) throw new Error('Dinledim hâlâ var');
+  if (await p.locator('.sheet >> text=Ne zaman').count()) throw new Error('Ne zaman hâlâ var');
+  const ilk = await p.locator('.sheet .sg-r .sg-gun b').first().textContent(); if (ilk !== 'Bugün') throw new Error('ilk satır: ' + ilk);
+  await p.locator('.sheet .sg-ekle').first().click(); await p.waitForTimeout(200);
+} });
+await shot('06-kaydet', memTalebe, '#/', { act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.locator('.sheet .sg-ok').first().click(); await p.waitForTimeout(500); const t = await p.locator('.toast').first().textContent(); if (!/Bugün: 7 sayfa eklendi/.test(t || '')) throw new Error('bugün: ' + t); } });
 await shot('07-kutuphane', memTalebe, '#/kulliyat', { full: true, store: { nt_oku_pos: { '1/1': 1, '1/2': 1, '1/3': 0.5, '9/2': 0.4 }, nt_oku_last: { b: 1, s: 3 } } });
 await shot('07a-kutuphane-ilk', memTalebe, '#/kulliyat');
 await shot('07b-raf-risale', memTalebe, '#/kulliyat', { store: { nt_oku_pos: { '1/1': 1, '1/2': 1, '1/3': 0.5, '9/2': 0.4 } }, act: async (p) => { await p.click('.kt-raf.risale'); await p.waitForTimeout(300); } });
