@@ -1655,3 +1655,29 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .ag-bos { padding: 14px 0; }
 /* Vazife çizelgesinde kandil/dinî gün (3 Aralık sabah) */
 .cz-dini { margin: 0 0 4px; }
+/* Son günlerin hedefi (9 Aralık gece): ana sayfa hedef kartında (koyu) ve Okuma ekle penceresinde */
+.sg { display: flex; flex-direction: column; gap: 4px; }
+.sg-bas { font-size: .75rem; font-weight: 800; letter-spacing: .03em; color: var(--muted); }
+.sg-r { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 36px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 10px; border-radius: 12px; background: var(--line2); }
+.sg-r.secili { box-shadow: inset 0 0 0 2px var(--green); }
+.sg-gun { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.sg-gun b { font-size: .875rem; font-weight: 800; }
+.sg-gun small { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.sg-dur { display: inline-flex; align-items: center; gap: 3px; font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.sg-r.tamam .sg-dur { color: var(--green); }
+.sg-ok { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--gold); color: #3D2A05; font-size: .8125rem; font-weight: 800; white-space: nowrap; }
+.sg-ok small { font-weight: 800; color: #6B4E12; }
+.sg-ok:disabled { opacity: .6; }
+.sg-ok-t { font-size: .75rem; font-weight: 700; color: var(--green); padding: 0 6px; }
+.sg-ekle { display: grid; place-items: center; width: 36px; height: 36px; border: 1px dashed var(--line); border-radius: 10px; background: transparent; color: var(--green); }
+.sg-tum { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--line2); color: var(--green); font-size: .8125rem; font-weight: 700; text-align: left; }
+.sg-tum span { flex: 1; min-width: 0; }
+.sg-tum small { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.sg.koyu .sg-bas { color: #CFE8DA; }
+.sg.koyu .sg-r, .sg-tum.koyu { background: rgba(255,255,255,.08); }
+.sg.koyu .sg-gun b { color: #fff; }
+.sg.koyu .sg-gun small, .sg.koyu .sg-dur { color: #CFE8DA; }
+.sg.koyu .sg-r.tamam .sg-dur, .sg.koyu .sg-ok-t { color: #9FD8BE; }
+.sg.koyu .sg-ekle { border-color: rgba(255,255,255,.32); color: #fff; }
+.sg-tum.koyu { color: #9FD8BE; }
+.sg-tum.koyu small { color: #CFE8DA; }

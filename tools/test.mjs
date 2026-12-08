@@ -101,7 +101,7 @@ function cizelgeMock(mem) {
       ders(addD(thu, 21), []),
     ].sort((a, b) => a.date.localeCompare(b.date)) };
 }
-const summary = { today, week_start: ws, days_elapsed: 1, daily_target: 25, week: [18, 0, 0, 0, 0, 0, 0], today_pages: 18, quran_today: 0, streak: 12, longest: 31, total_pages: 1284,
+const summary = { son_gunler: [{ d: addD(today, -1), sayfa: 25, hedef: 25 }, { d: addD(today, -2), sayfa: 10, hedef: 25 }, { d: addD(today, -3), sayfa: 0, hedef: 25 }], today, week_start: ws, days_elapsed: 1, daily_target: 25, week: [18, 0, 0, 0, 0, 0, 0], today_pages: 18, quran_today: 0, streak: 12, longest: 31, total_pages: 1284,
   current: { book_id: 'b1', book: 'Sözler', section_id: 's23', section: 'Yirmi Üçüncü Söz' },
   dershane: { scope: 'vakif', name: 'Merkez Medrese', days: [412, 0, 0, 0, 0, 0, 0], pages: 412, target: 9100, daily_target: 1300, contributors: 17, members: 52 },
   quote: { text: 'Yaratan Rabbinin adıyla oku.', source: 'Alak, 1' }, unread: 2, pending: 3, duty_pending: 1 };
@@ -422,6 +422,18 @@ await shot('02-katil', { ...memTalebe, status: 'none', full_name: 'ahmet' }, '',
 await shot('03-kurulum', { ...memTalebe, status: 'none' }, '#/kurulum');
 await shot('04-ana', memTalebe, '#/', { full: true });
 await shot('05-okuma-ekle', memTalebe, '#/', { act: async (p) => { await p.click('.fab'); await p.waitForTimeout(300); } });
+// Son günlerin hedefi (9 Aralık): ana sayfada tek dokunuşla geçmiş günü tamamla; + ile pencere o günle açılır; pencerede "Nasıl" yok
+await shot('05b-son-gunler-tamamla', memTalebe, '#/', { act: async (p) => {
+  await p.locator('.hero .sg-ok').first().click(); await p.waitForTimeout(500);
+  const t = await p.locator('.toast').first().textContent(); if (!/15 sayfa eklendi.*hedefin tamam/.test(t || '')) throw new Error('son gün: ' + t);
+} });
+await shot('05c-son-gunler-arti', memTalebe, '#/', { act: async (p) => {
+  await p.locator('.hero .sg-ekle').nth(2).click(); await p.waitForTimeout(400);
+  const on = await p.locator('.sheet .chips .chip.on').textContent(); if (/Bugün|Dün/.test(on || '')) throw new Error('pencere o günle açılmadı: ' + on);
+  if (await p.locator('.sheet >> text=Dinledim').count()) throw new Error('Dinledim hâlâ var');
+  const sec = await p.locator('.sheet .sg-r.secili').count(); if (sec !== 1) throw new Error('seçili gün: ' + sec);
+  const v = await p.locator('.sheet .stepper b').first().textContent(); if (!/25/.test(v || '')) throw new Error('sayfa kalanla başlamadı: ' + v);
+} });
 await shot('06-kaydet', memTalebe, '#/', { act: async (p) => { await p.click('.fab'); await p.waitForTimeout(200); await p.click('.sheet >> text=+10'); await p.click('.sheet button:has-text("Kaydet")'); await p.waitForTimeout(500); } });
 await shot('07-kutuphane', memTalebe, '#/kulliyat', { full: true, store: { nt_oku_pos: { '1/1': 1, '1/2': 1, '1/3': 0.5, '9/2': 0.4 }, nt_oku_last: { b: 1, s: 3 } } });
 await shot('07a-kutuphane-ilk', memTalebe, '#/kulliyat');

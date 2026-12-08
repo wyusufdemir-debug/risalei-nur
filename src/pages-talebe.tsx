@@ -22,7 +22,7 @@ export function useSummary() {
 const firstName = (n: string) => (n || '').trim().split(/\s+/)[0] || 'Kardeşim';
 
 export function Home() {
-  const { mem, uid, queued, online, refresh } = useApp();
+  const { mem, uid, queued, online, refresh, openAdd } = useApp();
   const { sum, err } = useSummary();
   const toast = useToast();
   const kidx = useKulliyat();
@@ -91,6 +91,7 @@ export function Home() {
             placeholder={left === 0 ? 'Fazladan okuduğun sayfa' : 'Kaç sayfa okudun?'} value={adet} onChange={(e) => setAdet(e.target.value.replace(/\D/g, '').slice(0, 4))} />
           <button className="hd-ekle" type="submit" disabled={busy || !adet}><LuPlus size={16} /> Ekle</button>
         </form>
+        <SonGunler gunler={sum.son_gunler} koyu onSec={(b) => openAdd({ back: b })} />
         <button className="hero-link" onClick={() => go(readHref || (sum.current?.book_id ? `/kulliyat/${sum.current.book_id}` : '/oku'))}>
           <LuBookOpen size={14} /><span>{cur ? `${readHref ? 'Kaldığın yerden oku' : 'Kaldığın yer'}: ${cur}` : 'Kütüphaneyi aç, okumaya başla'}</span><LuChevronRight size={14} />
         </button>
@@ -160,6 +161,61 @@ function KutuphaneKart({ kidx }: { kidx: any }) {
 }
 const cheerOnce = (k: string, day: string) => { const key = `nt_cheer_${k}_${day}`; let v = store.get(key); if (!v) { v = cheer(k); store.set(key, v); } return v; };
 
+// ---------- Son günlerin hedefi (9 Aralık gece, grup yöneticisi istedi; asama30) ----------
+// Dünden geriye en çok 3 gün (vakfın geriye dönük gün ayarı kadar): o günkü hedef tamam değilse tek dokunuşla "Okudum +kalan",
+// "+" ile o güne fazladan ya da farklı sayı (ana sayfada Okuma ekle penceresini o günle açar, pencerede o günü seçer).
+// Hepsi tamamsa tek satır. Veri my_summary.son_gunler {d, sayfa, hedef}; kayıt sonrası bumpCache yerelde günceller.
+const GUN_KISA = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const AY_KISA = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+type SonGun = { d: string; sayfa: number; hedef: number };
+export function SonGunler({ gunler, koyu, secili, onSec, onDone }: { gunler?: SonGun[]; koyu?: boolean; secili?: number; onSec: (back: number, kalan: number) => void; onDone?: () => void }) {
+  const { mem, uid, refresh } = useApp();
+  const toast = useToast();
+  const [busy, setBusy] = useState('');
+  const liste = (gunler || []).filter((g) => g.hedef > 0);
+  if (!liste.length) return null;
+  const bugun = trToday(0);
+  const geri = (d: string) => Math.round((Date.parse(bugun + 'T12:00:00Z') - Date.parse(d + 'T12:00:00Z')) / 864e5);
+  const ad = (d: string) => (geri(d) === 1 ? 'Dün' : GUN_KISA[new Date(d + 'T12:00:00Z').getUTCDay()]);
+  const tarih = (d: string) => `${Number(d.slice(8, 10))} ${AY_KISA[Number(d.slice(5, 7)) - 1]}`;
+  const tamamlar = async (g: SonGun, n: number) => {
+    if (busy) return;
+    setBusy(g.d);
+    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: g.d, pages: n, kind: 'okudum', content: 'risale', book_id: null, section_id: null };
+    try {
+      const how = await db.addReading(row); bumpCache(row); refresh(); onDone?.();
+      const uzun = fmtDate(g.d, { weekday: 'long', day: 'numeric', month: 'long' });
+      toast({ text: `${uzun}: ${n} sayfa eklendi${how === 'queued' ? ' (cihazda bekliyor)' : ''} · o günkü hedefin tamam. ${cheer('hedef')}`, ms: 5000,
+        action: { label: 'Geri al', run: async () => { await db.undoReading(row.id); unbumpCache(row); refresh(); } } });
+    } catch (e: any) { toast({ text: e.message }); }
+    setBusy('');
+  };
+  const eksik = liste.filter((g) => g.sayfa < g.hedef);
+  if (!eksik.length) return (
+    <button className={'sg-tum' + (koyu ? ' koyu' : '')} onClick={() => onSec(geri(liste[0].d), 0)}>
+      <LuCheck size={15} aria-hidden="true" /><span>Son {liste.length} günün hedefi tamam, maşallah</span><small>Fazladan ekle</small><LuPlus size={15} aria-hidden="true" />
+    </button>
+  );
+  return (
+    <div className={'sg' + (koyu ? ' koyu' : '')} role="group" aria-label="Son günlerin hedefi">
+      <span className="sg-bas">Son günler</span>
+      {liste.map((g) => {
+        const kalan = Math.max(0, g.hedef - g.sayfa), b = geri(g.d);
+        return (
+          <div key={g.d} className={'sg-r' + (kalan === 0 ? ' tamam' : '') + (secili === b ? ' secili' : '')}>
+            <span className="sg-gun"><b>{ad(g.d)}</b><small>{tarih(g.d)}</small></span>
+            <span className="sg-dur">{kalan === 0 && <LuCheck size={13} aria-hidden="true" />}{g.sayfa}/{g.hedef}</span>
+            {kalan > 0
+              ? <button className="sg-ok" disabled={!!busy} onClick={() => tamamlar(g, kalan)} aria-label={`${ad(g.d)} ${tarih(g.d)}: o günkü hedefimi okudum, ${kalan} sayfa ekle`}><LuCheck size={15} /> Okudum <small>+{kalan}</small></button>
+              : <span className="sg-ok-t">tamam</span>}
+            <button className="sg-ekle" onClick={() => onSec(b, kalan)} aria-label={`${ad(g.d)} ${tarih(g.d)}: başka sayı yaz`} title="Başka sayı yaz"><LuPlus size={16} /></button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ---------- Okuma ekle ----------
 export function useBooks() {
   const [books, setBooks] = useState<any[]>(() => store.get('nt_cache_books') || []);
@@ -174,15 +230,20 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
   const books = useBooks();
   const cached = store.get('nt_cache_sum');
   const [content, setContent] = useState<'risale' | 'kuran'>('risale');
-  const [kind, setKind] = useState<'okudum' | 'dinledim' | 'derste'>('okudum');
   // Kitap/bölüm seçimi yok: yalnız külliyat sayfasından "Bu bölüme okuma ekle" ile gelirse yazılır
   const book = preset?.book_id || '', section = preset?.section_id || '';
-  const [pages, setPages] = useState(10);
-  const [back, setBack] = useState(0);
+  // Geçmiş bir günle açıldıysa (ana sayfadaki Son günler › +) sayfa o günün kalanıyla başlar
+  const [pages, setPages] = useState(() => {
+    const b = preset?.back || 0; if (!b) return 10;
+    const g = (cached?.son_gunler || []).find((x: any) => x.d === trToday(b));
+    return g && g.hedef > g.sayfa ? g.hedef - g.sayfa : 10;
+  });
+  const maxBack0 = Math.min(7, mem.backfill_days ?? 3);
+  const [back, setBack] = useState(() => Math.max(0, Math.min(maxBack0, preset?.back || 0)));
   const [busy, setBusy] = useState(false);
   const bk = book ? books.find((b) => b.id === book) : null;
   const yer = bk ? bk.name + (section ? ' · ' + ((bk.sections || []).find((x: any) => x.id === section)?.title || '') : '') : '';
-  const maxBack = Math.min(7, mem.backfill_days ?? 3);
+  const maxBack = maxBack0;
   const { online } = useApp();
   const cz = activeCuz(useHatims());
   const toCuz = content === 'kuran' && cz && online && back === 0;
@@ -199,15 +260,17 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
       } catch (e: any) { toast({ text: e.message }); }
       setBusy(false); return;
     }
-    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(back), pages, kind: content === 'kuran' ? 'okudum' : kind, content,
+    const row: ReadingRow = { id: uuid(), vakif_id: mem.vakif_id, user_id: uid, read_on: trToday(back), pages, kind: 'okudum', content,
       book_id: content === 'risale' && book ? book : null, section_id: content === 'risale' && section ? section : null };
     try {
-      const before = cached?.today_pages ?? 0;
+      const gecmis = back > 0 ? (cached?.son_gunler || []).find((g: any) => g.d === row.read_on) : null;
+      const before = back > 0 ? (gecmis?.sayfa ?? 0) : (cached?.today_pages ?? 0);
+      const hedef = back > 0 ? (gecmis?.hedef ?? mem.daily_target) : mem.daily_target;
       const how = await db.addReading(row);
       if (row.content === 'risale' && row.book_id) db.setCurrent(uid, row.book_id, row.section_id).catch(() => {});
       bumpCache(row);
       refresh(); onClose();
-      const reached = row.content === 'risale' && back === 0 && before < mem.daily_target && before + pages >= mem.daily_target;
+      const reached = row.content === 'risale' && (back === 0 || gecmis) && before < hedef && before + pages >= hedef;
       toast({ text: (how === 'queued' ? 'Cihaza kaydedildi · ' : '') + (reached ? cheer('hedef') : cheer('okuma')), ms: 5000,
         action: { label: 'Geri al', run: async () => { await db.undoReading(row.id); unbumpCache(row); refresh(); } } });
     } catch (e: any) { toast({ text: e.message }); }
@@ -219,7 +282,7 @@ export function AddReading({ preset, onClose }: { preset: AddPreset; onClose: ()
       <Seg label="Okuma türü" items={[['risale', 'Risale-i Nur'], ['kuran', "Kur'an-ı Kerim"]]} value={content} set={setContent} />
       {content === 'risale' ? (
         <>
-          <Seg label="Nasıl" items={[['okudum', 'Okudum'], ['dinledim', 'Dinledim'], ['derste', 'Derste']]} value={kind} set={setKind} />
+          {mem.okuma_takibi !== false && <SonGunler gunler={cached?.son_gunler} secili={back} onSec={(b, kalan) => { setBack(b); if (kalan > 0) setPages(kalan); }} onDone={onClose} />}
           {yer && <div className="okbox small"><LuBookOpen size={16} /><span><b>{yer.replace(/ · $/, '')}</b> için kaydedilir.</span></div>}
         </>
       ) : cz ? <div className="okbox small"><span>Hatimdeki <b>{cz.cuz.n}. cüzüne</b> yazılır ({cz.cuz.pages}/{CUZ} sayfa){back > 0 ? '; geçmiş güne girilen okuma cüze yazılmaz' : ''}. Günlük Risale hedefine sayılmaz.</span></div>
@@ -245,6 +308,7 @@ export function bumpCache(r: ReadingRow, sign = 1) {
   const s = store.get('nt_cache_sum'); if (!s || r.content !== 'risale') return;
   if (r.read_on >= s.week_start) { const i = dayIndex(r.read_on); s.week[i] += sign * r.pages; s.dershane.days[i] += sign * r.pages; s.dershane.pages += sign * r.pages; }
   if (r.read_on === s.today) s.today_pages += sign * r.pages;
+  for (const g of s.son_gunler || []) if (g.d === r.read_on) g.sayfa += sign * r.pages;
   s.total_pages += sign * r.pages;
   store.set('nt_cache_sum', s);
 }

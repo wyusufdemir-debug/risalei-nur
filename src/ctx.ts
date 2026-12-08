@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type AddPreset = { book_id?: string | null; section_id?: string | null } | null;
+export type AddPreset = { book_id?: string | null; section_id?: string | null; back?: number } | null;
 export type AppState = {
   mem: any;
   uid: string;

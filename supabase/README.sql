@@ -73,3 +73,6 @@
 -- asama29_panel (3 Aralık gece): admin_overview yeni alanlar — members[].hesapsiz/joined/gun, idle eşiği 3 gün (eskiden 7),
 --   gunler (haftanın 7 günü {d, sayfa, kisi}, okuma takibindekiler), kayit_eksik (son 7 günde bitmiş, kaydı girilmemiş dersler;
 --   grup yöneticisi hepsini, diğerleri kayıt sorumlusu olduklarını görür). Ekran: pages-admin.tsx Panel, HaftaCubuk.
+
+-- asama30_son_gunler (9 Aralık gece): my_summary 'son_gunler' = dünden geriye en çok 3 gün (backfill_days'i aşmaz,
+--   katılmadan önceki günler yok) [{d, sayfa, hedef = hedef_on(me, d)}]. Ekran: pages-talebe.tsx SonGunler (ana sayfa hedef kartı + Okuma ekle).
