@@ -5,6 +5,12 @@ import { useToast } from './ui';
 import { usePush } from './pages-kolay';
 import { HedefSecici } from './core';
 
+// Giriş ekranının üstünde Risâle-i Nûr fotoğrafı + Zübeyir Gündüzalp'in sözü (9 Aralık gece, grup yöneticisi istedi;
+// görseli grup yöneticisi verdi: kırmızı-altın kitap yığını `public/giris-yigin.webp`, 385×415, düşük çözünürlüklü olduğu için koyu yeşil örtü ve hafif yumuşatmayla zemin).
+function GirisUst() {
+  return <div className="g-ust" aria-hidden="true" />;
+}
+
 function Brand() {
   return (
     <div className="brand">
@@ -40,8 +46,10 @@ export function Login() {
   };
 
   return (
-    <main className="auth">
+    <main className="auth giris">
+      <GirisUst />
       <Brand />
+      <blockquote className="g-soz">“Okumak bir şeydir, ama her şey o bir şeyden çıkıyor.”<cite>Zübeyir Gündüzalp</cite></blockquote>
       <section className="card stack">
         {google && !sent && (
           <>

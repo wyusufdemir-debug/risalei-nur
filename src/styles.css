@@ -1688,3 +1688,13 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .sg.koyu .sg-inp { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; }
 .sg.koyu .sg-inp::placeholder { color: rgba(228,242,234,.72); }
 .sg.koyu .sg-inp:focus { outline-color: var(--gold); }
+/* Giriş ekranı (9 Aralık gece): üstte Risâle-i Nûr fotoğrafı (koyu yeşil örtü), beyaz marka, Zübeyir Gündüzalp'in sözü */
+.auth.giris { position: relative; overflow: hidden; }
+.auth.giris > :not(.g-ust) { position: relative; z-index: 1; }
+.g-ust { position: absolute; left: 0; right: 0; top: 0; height: 400px; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 56px 56px; }
+.g-ust::before { content: ''; position: absolute; inset: -12px; background: url('../giris-yigin.webp') center 45% / cover no-repeat; filter: blur(1.2px) saturate(1.1); }
+.g-ust::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 52, 39, .62) 0%, rgba(14, 52, 39, .48) 45%, rgba(14, 52, 39, .80) 100%); }
+.auth.giris .brand h1 { color: #fff; }
+.auth.giris .brand p { color: #E4F2EA; }
+.g-soz { margin: -4px 8px 6px; padding: 0; text-align: center; font-family: var(--serif); font-style: italic; font-size: 1.0625rem; line-height: 1.4; color: #F3E3B5; }
+.g-soz cite { display: block; margin-top: 4px; font-family: inherit; font-style: normal; font-size: .75rem; font-weight: 700; letter-spacing: .06em; color: #CFE8DA; }
