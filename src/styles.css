@@ -1700,3 +1700,8 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .g-soz cite { display: block; margin-top: 4px; font-family: inherit; font-style: normal; font-size: .75rem; font-weight: 700; letter-spacing: .06em; color: #CFE8DA; }
 /* Giriş: şifreyle giriş bağlantısı (Play inceleme hesabı), Gizlilik ile aynı ağırlıkta */
 .auth.giris .g-sifre { font: inherit; font-weight: 400; text-decoration: underline; padding: 8px 4px; min-height: 36px; }
+/* İlk açılış: bildirim izni (BildirimIlk) */
+.auth .bi-ic { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto; color: var(--gold, #b8902f); background: color-mix(in srgb, var(--gold, #b8902f) 14%, transparent); clip-path: var(--star-clip, none); }
+.auth .bi-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.auth .bi-liste li { display: flex; align-items: center; gap: 10px; font-size: .95rem; }
+.auth .bi-liste li svg { color: var(--green, #1f6b4f); flex: none; }

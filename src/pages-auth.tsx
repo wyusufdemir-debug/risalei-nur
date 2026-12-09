@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { LuMail, LuShare2, LuCheck, LuBookOpen, LuBellRing } from 'react-icons/lu';
+import { LuMail, LuShare2, LuCheck, LuBookOpen, LuBellRing, LuCalendarClock, LuMegaphone, LuMoonStar, LuHandHeart } from 'react-icons/lu';
 import { auth, db, getSession, googleEnabled, CITIES, shareText, store, adDuzelt, adTamam, telDuzelt, telGecerli, telGoster } from './lib';
-import { useToast } from './ui';
+import { useToast, Spinner } from './ui';
 import { usePush } from './pages-kolay';
 import { HedefSecici } from './core';
 
@@ -350,6 +350,53 @@ export function HedefIlk({ mem, reload }: { mem: any; reload: () => void }) {
         <span className="muted small">Sonra değiştirmek istersen Profil'den hedef önerisi gönderebilirsin.</span>
       </section>
       <div className="auth-foot"><button className="link muted" onClick={() => auth.signOut()}>Çıkış</button></div>
+    </main>
+  );
+}
+
+// Kurulu uygulamanın (Play / ana ekran) ilk açılışında bir kez: bildirim izni (telefonun izin penceresi
+// ancak bir dokunuşla açılabilir; kendiliğinden soramayız). Atlanırsa ana sayfadaki "Bildirimleri aç" kartı kalır.
+export function BildirimIlk({ done }: { done: () => void }) {
+  const p = usePush();
+  const [busy, setBusy] = useState(false);
+  const [red, setRed] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const bitir = () => { store.set('nt_bildirim_ilk', true); done(); };
+  useEffect(() => { if (p.state === 'on' || p.state === 'unsupported') bitir(); }, [p.state]);
+  async function ac() {
+    setBusy(true); setErr(null);
+    try { const r = await p.enable(); if (r === 'ok') bitir(); else setRed(true); }
+    catch (x: any) { setErr(x.message); }
+    setBusy(false);
+  }
+  if (p.state === 'loading') return <div className="center-full"><Spinner /></div>;
+  return (
+    <main className="auth">
+      <Brand />
+      <section className="card stack">
+        <span className="bi-ic" aria-hidden><LuBellRing size={26} /></span>
+        <h2 className="h2">Hatırlatmalar telefonuna gelsin</h2>
+        {!red && p.state !== 'denied' ? (
+          <>
+            <p className="note">Bildirimleri açarsan hiçbir dersi, vazifeyi ve duyuruyu kaçırmazsın. Gece 22:30 ile sabah 07:00 arası sessizdir; istediğin zaman Profil › Bildirimler'den kapatırsın.</p>
+            <ul className="bi-liste">
+              <li><LuCalendarClock size={16} /> Ders ve ev dersi hatırlatması</li>
+              <li><LuHandHeart size={16} /> Vazifen yaklaşınca haber</li>
+              <li><LuMegaphone size={16} /> Vakfın duyuruları ve mesajlar</li>
+              <li><LuMoonStar size={16} /> İstersen namaz vakti bildirimi</li>
+            </ul>
+            <button className="btn btn-lg" disabled={busy} onClick={ac}><LuBellRing size={16} /> Bildirimleri aç</button>
+            <p className="muted small center">Telefon bir izin penceresi açacak; "İzin ver"e dokun.</p>
+            <button className="link muted" onClick={bitir}>Şimdi değil</button>
+          </>
+        ) : (
+          <>
+            <p className="note">Bildirim izni kapalı kaldı. Açmak istersen telefonun <b>Ayarlar › Uygulamalar › Nur Takip › Bildirimler</b> bölümünden izin verebilirsin; sonra Profil › Bildirimler'den aç.</p>
+            <button className="btn btn-lg" onClick={bitir}>Devam et</button>
+          </>
+        )}
+        {err && <p className="err" role="alert">{err}</p>}
+      </section>
     </main>
   );
 }

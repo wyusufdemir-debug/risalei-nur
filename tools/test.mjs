@@ -806,6 +806,7 @@ await shot('217-ana-takipsiz', memTakipsiz, '#/', { full: true, store: { nt_oku_
 await shot('218-profil-takipsiz', memTakipsiz, '#/profil', { full: true });
 await shot('219-ana-takipsiz-ilk', memTakipsiz, '#/', {});
 // Onay bekleyen ekranı: onaylanınca bildirim al (asama24)
+await shot('221-bildirim-ilk', memTalebe, '#/', { init: () => { try { sessionStorage.setItem('nt_twa', '1'); Object.defineProperty(Notification, 'permission', { get: () => 'default' }); } catch {} } });
 await shot('220-onay-bekleniyor', memBekleyen, '#/', { init: () => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }); } catch {} } });
 await shot('221-onay-bekleniyor-izinsiz', memBekleyen, '#/', {});
 // Denetim: ana ekranların tam boy görüntüleri (talebe ve grup yöneticisi)

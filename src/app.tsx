@@ -4,6 +4,7 @@ import { LuLibraryBig, LuPlus, LuUsers, LuUser, LuChartColumn, LuCalendarDays, L
 import { auth, db, getSession, onAuth, queue, store, profilEksik } from './lib';
 import { AppCtx, AddPreset } from './ctx';
 import { durumYenile } from './core';
+import { isStandalone } from './pages-kolay';
 import { ToastHost, useRoute, go, Sheet, Spinner, useToast, applyLook, MihrabIcon } from './ui';
 import { Home, AddReading, FihristListe, Fihrist, Dershane, Inbox, Profile, Target } from './pages-talebe';
 
@@ -22,7 +23,7 @@ const rapor_ = () => import('./pages-rapor');
 const sohbet_ = () => import('./pages-sohbet');
 const oneri_ = () => import('./pages-oneri');
 const Oneri = later(oneri_, 'Oneri'), OneriYonetim = later(oneri_, 'OneriYonetim');
-const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending'), Tamamla = later(auth_, 'Tamamla'), HedefIlk = later(auth_, 'HedefIlk');
+const Login = later(auth_, 'Login'), Join = later(auth_, 'Join'), Setup = later(auth_, 'Setup'), Pending = later(auth_, 'Pending'), Tamamla = later(auth_, 'Tamamla'), HedefIlk = later(auth_, 'HedefIlk'), BildirimIlk = later(auth_, 'BildirimIlk');
 const Panel = later(admin, 'Panel'), Members = later(admin, 'Members'), MemberDetail = later(admin, 'MemberDetail'), Approvals = later(admin, 'Approvals');
 const OkumaTakibi = later(admin, 'OkumaTakibi'), OkumaGirisi = later(admin, 'OkumaGirisi'), EtkinlikSorumlulari = later(admin, 'EtkinlikSorumlulari'), Groups = later(admin, 'Groups'), Announce = later(admin, 'Announce'), Settings = later(admin, 'Settings'), CreateMenu = later(admin, 'CreateMenu');
 const Vazifeler = later(vazife, 'Vazifeler'), Cizelge = later(vazife, 'Cizelge'), VazifeTanim = later(vazife, 'VazifeTanim'), EvDersi = later(ev, 'EvDersi'), EvSira = later(ev, 'EvSira');
@@ -57,6 +58,8 @@ function Member({ uid }: { uid: string }) {
   const route = useRoute();
   const reloadMem = useCallback(async () => { try { setMem(await db.membership()); setErr(null); } catch (e: any) { setErr(e.message); } }, []);
   useEffect(() => { reloadMem(); }, []);
+  // Kurulu uygulamanın ilk açılışında bir kez bildirim izni (Play'deki Android uygulaması ya da ana ekrana eklenmiş)
+  const [bIlk, setBIlk] = useState<boolean>(() => { try { return isStandalone() && 'Notification' in window && 'PushManager' in window && Notification.permission !== 'denied' && !store.get('nt_bildirim_ilk'); } catch { return false; } });
   // Durum çubuğundaki sıradaki vakit bildirimi (asama25): uygulama açıkken güncel tut
   useEffect(() => { durumYenile(); const iv = setInterval(() => durumYenile(), 60000); const v = () => { if (document.visibilityState === 'visible') durumYenile(); };
     document.addEventListener('visibilitychange', v); return () => { clearInterval(iv); document.removeEventListener('visibilitychange', v); }; }, []);
@@ -66,6 +69,7 @@ function Member({ uid }: { uid: string }) {
   if (profilEksik(mem)) return <Suspense fallback={<div className="center-full"><Spinner /></div>}><Tamamla mem={mem} reload={reloadMem} /></Suspense>;
   // Yeni kardeş günlük okuma hedefini ilk açılışta bir kez kendisi seçer (asama28); eskiler için ana sayfada kart
   if (mem.okuma_takibi !== false && mem.hedef_belirlendi === false && mem.hedef_zorunlu === true) return <Suspense fallback={<div className="center-full"><Spinner /></div>}><HedefIlk mem={mem} reload={reloadMem} /></Suspense>;
+  if (bIlk) return <Suspense fallback={<div className="center-full"><Spinner /></div>}><BildirimIlk done={() => setBIlk(false)} /></Suspense>;
   return <Shell mem={mem} uid={uid} reloadMem={reloadMem} />;
 }
 
