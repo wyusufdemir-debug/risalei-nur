@@ -161,27 +161,52 @@ async function swReg(): Promise<ServiceWorkerRegistration | null> {
   return (await navigator.serviceWorker.getRegistration()) || null;
 }
 let synced = false;
+// Aboneliği kur ve sunucuya yaz (aynı anda birden çok çağrı tek işte birleşir)
+let aboneIs: Promise<void> | null = null;
+function abone(): Promise<void> {
+  if (aboneIs) return aboneIs;
+  aboneIs = (async () => {
+    const reg = (await swReg()) || (await navigator.serviceWorker.register('sw.js'));
+    const key = await db.pushPublicKey();
+    if (!key) throw new Error('Bildirim sunucusu hazır değil; biraz sonra tekrar dene.');
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
+    const j: any = sub.toJSON();
+    await db.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth);
+    synced = true;
+  })().finally(() => { aboneIs = null; });
+  return aboneIs;
+}
+const izinVar = () => { try { return Notification.permission; } catch { return 'default' as NotificationPermission; } };
 export function usePush() {
   const [state, setState] = useState<PushState>('loading');
   const check = async () => {
     const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     if (!supported) return setState(isIOS() && !isStandalone() ? 'install' : 'unsupported');
-    if (Notification.permission === 'denied') return setState('denied');
+    if (izinVar() === 'denied') return setState('denied');
     const reg = await swReg();
     const sub = await reg?.pushManager.getSubscription().catch(() => null);
     if (sub && !synced) { synced = true; const j: any = sub.toJSON(); db.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth).catch(() => {}); }
-    setState(sub ? 'on' : 'off');
+    if (sub) return setState('on');
+    // İzin daha önce verilmiş ama abonelik yoksa (ör. Chrome'un alttaki izin kutusundan sonradan verildi) sessizce kur
+    if (izinVar() === 'granted') { try { await abone(); return setState('on'); } catch { /* aşağıda kapalı kalır */ } }
+    setState('off');
   };
-  useEffect(() => { check(); }, []);
+  useEffect(() => {
+    check();
+    // Chrome 155+ (Android): izin kutusu ekranı kilitlemez, süresi dolunca requestPermission 'default' döner;
+    // kişi sonradan izin verirse burada yakalayıp aboneliği kurarız
+    let st: any = null;
+    try { (navigator as any).permissions?.query({ name: 'notifications' }).then((s: any) => { st = s; s.onchange = () => { if (s.state === 'granted') abone().then(() => setState('on')).catch(() => {}); else if (s.state === 'denied') setState('denied'); }; }).catch(() => {}); } catch { /* yok */ }
+    const gor = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', gor);
+    return () => { if (st) st.onchange = null; document.removeEventListener('visibilitychange', gor); };
+  }, []);
   const enable = async () => {
-    const perm = await Notification.requestPermission();
+    let perm = await Notification.requestPermission();
+    // İzin kutusu kapanmadan 'default' dönebilir: bir süre bekle, verilirse devam et
+    for (let i = 0; perm === 'default' && i < 60; i++) { await new Promise((r) => setTimeout(r, 500)); perm = izinVar(); }
     if (perm !== 'granted') { setState(perm === 'denied' ? 'denied' : 'off'); return 'izin'; }
-    const reg = (await swReg()) || (await navigator.serviceWorker.register('sw.js'));
-    const key = await db.pushPublicKey();
-    if (!key) throw new Error('Bildirim sunucusu hazır değil; biraz sonra tekrar dene.');
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
-    const j: any = sub.toJSON();
-    await db.pushSubscribe(j.endpoint, j.keys.p256dh, j.keys.auth);
+    await abone();
     setState('on'); return 'ok';
   };
   const disable = async () => {
@@ -234,12 +259,13 @@ export function NotifyCard() {
   const p = usePush();
   const ins = useInstall();
   const [hide, setHide] = useState<boolean>(() => !!store.get('nt_push_hide'));
+  const [busy, setBusy] = useState(false);
   if (hide || p.state !== 'off' || (ins.ios && !ins.installed)) return null;
   return (
     <section className="card install-card">
       <span className="row-ic gold"><LuBellRing size={18} /></span>
       <span className="row-t"><b>Bildirimleri aç</b><span className="muted small">Ders, vazife ve hatim hatırlatmaları telefonuna gelsin.</span></span>
-      <button className="btn sm" onClick={async () => { try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Bildirimler açıldı.' : 'İzin verilmedi; Profil › Bildirimler’den tekrar açabilirsin.' }); } catch (e: any) { toast({ text: e.message }); } }}>Aç</button>
+      <button className="btn sm" disabled={busy} onClick={async () => { setBusy(true); toast({ text: 'Açılan izin kutusunda “İzin ver”e dokun.' }); try { const r = await p.enable(); toast({ text: r === 'ok' ? 'Bildirimler açıldı.' : 'İzin verilmedi. Telefonun Ayarlar › Uygulamalar › Nur Takip › Bildirimler bölümünden açıp tekrar dene.' }); } catch (e: any) { toast({ text: e.message }); } setBusy(false); }}>{busy ? '…' : 'Aç'}</button>
       <button className="icon-btn sm" aria-label="Kartı kapat" onClick={() => { store.set('nt_push_hide', true); setHide(true); }}><LuX size={15} /></button>
     </section>
   );
