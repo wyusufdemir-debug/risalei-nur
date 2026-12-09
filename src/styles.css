@@ -1698,3 +1698,5 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .auth.giris .brand p { color: #E4F2EA; }
 .g-soz { margin: -4px 8px 6px; padding: 0; text-align: center; font-family: var(--serif); font-style: italic; font-size: 1.0625rem; line-height: 1.4; color: #F3E3B5; }
 .g-soz cite { display: block; margin-top: 4px; font-family: inherit; font-style: normal; font-size: .75rem; font-weight: 700; letter-spacing: .06em; color: #CFE8DA; }
+/* Giriş: şifreyle giriş bağlantısı (Play inceleme hesabı), Gizlilik ile aynı ağırlıkta */
+.auth.giris .g-sifre { font: inherit; font-weight: 400; text-decoration: underline; padding: 8px 4px; min-height: 36px; }

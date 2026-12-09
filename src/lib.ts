@@ -55,6 +55,7 @@ function trMessage(raw: string, status: number): string {
   if ((m.includes('invalid') && m.includes('otp')) || m.includes('token has expired or is invalid') || m.includes('otp_expired'))
     return 'Bu kod geçersiz ya da kullanılmış. E-postadaki bağlantıya dokunduysan kod geçersiz olur; en son gelen e-postayı kullan ya da “Yeniden gönder”e bas.';
   if (m.includes('expired')) return 'Kodun süresi geçmiş; yeni kod iste.';
+  if (m.includes('invalid login credentials')) return 'E-posta ya da şifre yanlış.';
   if (m.includes('database error saving new user')) return 'Bu e-posta adresiyle daha önce e-postayla kayıt başlatılmış. Google yerine e-postayla giriş yap; sorun sürerse grup yöneticine haber ver.';
   if (m.includes('provider is not enabled')) return 'Google girişi henüz açılmadı; e-postayla gir.';
   if (m.includes('row-level security')) return 'Bu işlem için yetkin yok ya da tarih sınırı geçti.';
@@ -140,6 +141,11 @@ export const auth = {
       try { r = await raw('/auth/v1/verify', { method: 'POST', auth: false, body: JSON.stringify({ type: 'magiclink', email, token }) }); }
       catch (e) { syncFromStorage(); if (session) return; throw e; } // bağlantıyla başka pencerede giriş yapılmışsa onu kullan
     }
+    setSession(toSession(r));
+  },
+  // Şifreyle giriş: yalnız Google Play inceleme hesabı gibi şifresi panelden verilmiş hesaplar için
+  async password(email: string, password: string) {
+    const r = await raw('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: JSON.stringify({ email, password }) });
     setSession(toSession(r));
   },
   google() {

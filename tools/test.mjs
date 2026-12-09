@@ -420,6 +420,7 @@ fs.mkdirSync('shots', { recursive: true });
 await shot('01-giris', null, '');
 await shot('01b-giris-koyu', null, '', { dark: true });
 await shot('01c-giris-uzun', null, '', { w: 412, h: 915 });
+await shot('01d-giris-sifre', null, '', { act: async (p) => { await p.getByText('Şifreyle giriş').click(); await p.waitForTimeout(200); } });
 await shot('02-katil', { ...memTalebe, status: 'none', full_name: 'ahmet' }, '', { act: async (p) => { await p.fill('#kod', '482915'); await p.click('text=Devam'); await p.waitForTimeout(300); } });
 await shot('03-kurulum', { ...memTalebe, status: 'none' }, '#/kurulum');
 await shot('04-ana', memTalebe, '#/', { full: true });

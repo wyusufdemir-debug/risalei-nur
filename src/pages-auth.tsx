@@ -29,6 +29,8 @@ export function Login() {
   const [err, setErr] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [google, setGoogle] = useState<boolean>(() => !!store.get('nt_google'));
+  const [sifreli, setSifreli] = useState(false);
+  const [pw, setPw] = useState('');
   useEffect(() => { googleEnabled().then((g) => { setGoogle(g); store.set('nt_google', g); }); }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
@@ -45,12 +47,32 @@ export function Login() {
     setBusy(false);
   };
 
+  const sifreGir = async () => {
+    const e = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(e) || !pw) { setErr('E-posta ve şifreyi yaz.'); return; }
+    setBusy(true); setErr(null);
+    try { await auth.password(e, pw); } catch (x: any) { setErr(x.message); }
+    setBusy(false);
+  };
+
   return (
     <main className="auth giris">
       <GirisUst />
       <Brand />
       <blockquote className="g-soz">“Okumak bir şeydir, ama her şey o bir şeyden çıkıyor.”<cite>Zübeyir Gündüzalp</cite></blockquote>
       <section className="card stack">
+        {sifreli ? (
+          <>
+            <label className="lbl" htmlFor="email">E-posta</label>
+            <input id="email" className="inp" type="email" inputMode="email" autoComplete="username"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label className="lbl" htmlFor="pw">Şifre</label>
+            <input id="pw" className="inp" type="password" autoComplete="current-password"
+              value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && sifreGir()} />
+            <button className="btn btn-lg" disabled={busy} onClick={sifreGir}>Giriş yap</button>
+            <button className="link" onClick={() => { setSifreli(false); setPw(''); setErr(null); }}>Geri dön</button>
+          </>
+        ) : <>
         {google && !sent && (
           <>
             <button className="btn btn-lg btn-light" onClick={() => auth.google()}>
@@ -82,9 +104,10 @@ export function Login() {
             <p className="note">E-posta gelmediyse “Gereksiz” klasörüne bak.</p>
           </>
         )}
+        </>}
         {err && <p className="err" role="alert">{err}</p>}
       </section>
-      <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik</a></p>
+      <p className="note center"><a href="gizlilik.html" target="_blank" rel="noreferrer">Gizlilik</a>{!sifreli && !sent && <> · <button className="link muted g-sifre" onClick={() => { setSifreli(true); setErr(null); }}>Şifreyle giriş</button></>}</p>
     </main>
   );
 }
