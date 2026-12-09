@@ -202,11 +202,14 @@ export function usePush() {
     return () => { if (st) st.onchange = null; document.removeEventListener('visibilitychange', gor); };
   }, []);
   const enable = async () => {
+    const t0 = Date.now();
     let perm = await Notification.requestPermission();
+    store.set('nt_push_son', { ilk: perm, ms: Date.now() - t0, at: new Date().toISOString() });
     // İzin kutusu kapanmadan 'default' dönebilir: bir süre bekle, verilirse devam et
     for (let i = 0; perm === 'default' && i < 60; i++) { await new Promise((r) => setTimeout(r, 500)); perm = izinVar(); }
+    store.set('nt_push_son', { ...(store.get('nt_push_son') || {}), son: perm });
     if (perm !== 'granted') { setState(perm === 'denied' ? 'denied' : 'off'); return 'izin'; }
-    await abone();
+    try { await abone(); } catch (e: any) { store.set('nt_push_son', { ...(store.get('nt_push_son') || {}), hata: String(e?.message || e).slice(0, 120) }); throw e; }
     setState('on'); return 'ok';
   };
   const disable = async () => {
@@ -242,6 +245,7 @@ export function NotifySettings() {
       ) : p.state === 'denied' ? (
         <span className="warn-t">Bildirim izni kapalı. Telefonun Ayarlar › Bildirimler bölümünden Nur Takip’e (ya da tarayıcına) izin ver, sonra buraya dön.</span>
       ) : p.state === 'unsupported' ? <span className="muted small">Bu tarayıcı telefona bildirimi desteklemiyor; Chrome ya da Safari ile dene.</span> : null}
+      {p.state !== 'on' && p.state !== 'loading' && <BildirimTani />}
       {prefs.data && p.state === 'on' && (
         <>
           <label className="check"><input type="checkbox" checked={prefs.data.daily} onChange={(e) => setPref('daily', e.target.checked)} /> <span>Akşam 20:30 okuma hatırlatması<small className="muted block">Yalnızca günlük hedefin dolmadıysa gelir</small></span></label>
@@ -251,6 +255,22 @@ export function NotifySettings() {
       <Sheet open={guide} onClose={() => setGuide(false)} title="Telefona kur"><InstallGuide done={() => setGuide(false)} /></Sheet>
     </section>
   );
+}
+
+// Bildirim açılmıyorsa sorunu görmek için küçük teşhis satırı (ekran görüntüsüyle bize iletilir)
+function BildirimTani() {
+  const [t, setT] = useState('');
+  useEffect(() => { (async () => {
+    const parca: string[] = [];
+    try { parca.push('izin ' + Notification.permission); } catch { parca.push('izin yok'); }
+    try { const q = await (navigator as any).permissions?.query({ name: 'notifications' }); parca.push('sorgu ' + (q?.state ?? '-')); } catch { parca.push('sorgu hata'); }
+    parca.push(isTwa() ? 'play' : isStandalone() ? 'ana ekran' : 'tarayıcı');
+    try { const r = await navigator.serviceWorker?.getRegistration(); parca.push('sw ' + (r ? (r.active ? 'aktif' : 'bekliyor') : 'yok')); const sub = await r?.pushManager?.getSubscription(); parca.push('abone ' + (sub ? 'var' : 'yok')); } catch { parca.push('sw hata'); }
+    const m = navigator.userAgent.match(/(Chrome|SamsungBrowser|Firefox)\/(\d+)/); if (m) parca.push(m[1] + ' ' + m[2]);
+    const son = store.get('nt_push_son'); if (son) parca.push(`son deneme: ${son.ilk}${son.son && son.son !== son.ilk ? '→' + son.son : ''} ${son.ms} ms${son.hata ? ' · ' + son.hata : ''}`);
+    setT(parca.join(' · '));
+  })(); }, []);
+  return t ? <span className="muted small" style={{ fontSize: 12, wordBreak: 'break-word' }}>Teşhis: {t}</span> : null;
 }
 
 // Ana sayfada bir kez: bildirimleri aç
