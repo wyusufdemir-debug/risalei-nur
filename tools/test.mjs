@@ -219,11 +219,12 @@ async function setup(page, mem) {
     if (m !== 'GET') posts.push({ p, body: route.request().postData() });
     if (p.endsWith('/functions/v1/kuran')) {
       const q = u.searchParams; const kr = (n) => JSON.parse(fs.readFileSync(`public/kulliyat/kuran/${n}.json`, 'utf8'));
-      if (q.get('liste')) return json({ sureler: [[1, 'Fâtiha', 'الفاتحة', 7, 1, 1], [2, 'Bakara', 'البقرة', 286, 1, 2], [3, 'Âl-i İmrân', 'آل عمران', 200, 3, 50], [36, 'Yâsîn', 'يس', 83, 22, 440], [112, 'İhlâs', 'الإخلاص', 4, 30, 604], [113, 'Felak', 'الفلق', 5, 30, 604], [114, 'Nâs', 'الناس', 6, 30, 604]]
+      if (q.get('mealler')) return json({ kaynak: 'acikkuran', varsayilan: 7, mealler: [{ id: 7, ad: 'Diyanet İşleri', aciklama: '' }, { id: 105, ad: 'Erhan Aktaş', aciklama: '' }] });
+      if (q.get('liste')) return json({ kaynak: 'acikkuran', sureler: [[1, 'Fâtiha', 'الفاتحة', 7, 1, 1], [2, 'Bakara', 'البقرة', 286, 1, 2], [3, 'Âl-i İmrân', 'آل عمران', 200, 3, 50], [36, 'Yâsîn', 'يس', 83, 22, 440], [112, 'İhlâs', 'الإخلاص', 4, 30, 604], [113, 'Felak', 'الفلق', 5, 30, 604], [114, 'Nâs', 'الناس', 6, 30, 604]]
         .map(([id, ad, ar, ayet, cuz, sayfa]) => ({ id, ad, ar, ayet, cuz, sayfa, besmele: true, inis: id })) });
       const n = Number(q.get('sayfa'));
       const pick = n === 1 ? [[1, kr(1)]] : n === 604 ? [[112, kr(112)], [113, kr(113)], [114, kr(114)]] : [[2, kr(2).slice(0, 5)]];
-      return json({ sayfa: n, ayetler: pick.flatMap(([s, list]) => list.map(([a, ar, meal]) => [s, a, ar, meal])) });
+      return json({ kaynak: 'acikkuran', meal: { id: 7, ad: 'Diyanet İşleri' }, sayfa: n, ayetler: pick.flatMap(([s, list]) => list.map(([a, ar, meal]) => [s, a, ar, meal, s === 112 ? ['Kul huvallahu ehad.', 'Allahus samed.', 'Lem yelid ve lem yuled.', 'Ve lem yekun lehu kufuven ehad.'][a - 1] : '', s === 112 && a === 1 ? ['1. Örnek dipnot metni.'] : []])) });
     }
     if (p.endsWith('/auth/v1/settings')) return json({ external: { google: true } });
     if (p.endsWith('/rpc/my_membership')) return json(mem);
@@ -459,7 +460,8 @@ await shot('07c-kuran', memTalebe, '#/kuran', { full: true, store: { nt_kuran_so
 await shot('07c2-kuran-cuz', memTalebe, '#/kuran', { act: async (p) => { await p.click('.seg button >> nth=1'); await p.waitForTimeout(200); } });
 await shot('07c3-kuran-sayfa', memTalebe, '#/kuran/2', { full: true });
 await shot('07c4-kuran-fatiha', memTalebe, '#/kuran/1', { full: true });
-await shot('07c5-kuran-meal', memTalebe, '#/kuran/604', { full: true, store: { nt_kuran_ayar: { gor: 'ikisi', boy: 1 } } });
+await shot('07c5-kuran-meal', memTalebe, '#/kuran/604', { full: true, store: { nt_kuran_ayar: { gor: 'ikisi', boy: 1, okunus: true } } });
+await shot('07c7-kuran-gorunum', memTalebe, '#/kuran/604', { act: async (p) => { await p.click('[aria-label="Görünüm"]'); await p.waitForTimeout(400); } });
 await shot('07c6-kuran-koyu', memTalebe, '#/kuran/604', { store: { nt_theme: 'dark' } });
 await shot('07d-raf-hadis', memTalebe, '#/kulliyat', { act: async (p) => { await p.click('.kt-raf.hadis'); await p.waitForTimeout(300); await p.click('.kt-kitap >> nth=1'); await p.waitForTimeout(300); } });
 await shot('07e-kutuphane-koyu', memTalebe, '#/kulliyat', { full: true, store: { nt_theme: 'dark', nt_oku_last: { b: 1, s: 3 } } });

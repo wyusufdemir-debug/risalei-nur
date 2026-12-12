@@ -1755,3 +1755,10 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 .kr-okudum.ok { background: var(--green-l); color: var(--green-d); }
 [data-theme="dark"] .kr-okudum.ok { background: color-mix(in srgb, var(--green) 25%, var(--card)); color: var(--text); }
 .kr-nw { white-space: nowrap; }
+.kr-okunus { font-style: italic; color: var(--muted); margin: 0 0 4px; line-height: 1.55; }
+[data-reader] .kr-okunus, .kr-mushaf .kr-okunus { color: #6B6447; }
+[data-theme="dark"] .kr-mushaf .kr-okunus { color: #B9B39C; }
+.kr-dipnot { margin: 6px 0 0; padding-left: 18px; font-size: .8125em; line-height: 1.5; color: #6B6447; }
+[data-theme="dark"] .kr-dipnot { color: #B9B39C; }
+.kr-sec { gap: 10px; }
+.kr-sec input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); flex: 0 0 auto; }

@@ -1,6 +1,6 @@
 // Kur'ân-ı Kerîm: sûre/cüz listesi ve mushaf sayfası (604 sayfa, cüz başına 20 sayfa).
-// Metin ve meal: Diyanet İşleri Başkanlığı Açık Kaynak Kur'an servisi; edge function "kuran" üzerinden,
-// yalnız etkin kardeşlere. Anahtar sunucuda; gelen sayfalar telefonda (Cache Storage "nt-kuran-1") saklanır.
+// Metin, okunuş ve mealler: Açık Kuran (acikkuran.com) API'si; edge function "kuran" üzerinden, yalnız etkin kardeşlere.
+// Anahtar sunucuda; gelen sayfalar telefonda (Cache Storage "nt-kuran-1") saklanır.
 import { useEffect, useRef, useState, Fragment } from 'react';
 import { LuChevronRight, LuChevronLeft, LuBookOpen, LuSearch, LuCheck, LuALargeSmall, LuMinus, LuPlus, LuArrowRight } from 'react-icons/lu';
 import { db, store, uuid, trToday, cheer, SB_URL, SB_KEY, freshToken, ReadingRow } from './lib';
@@ -8,13 +8,16 @@ import { useApp } from './ctx';
 import { Header, Seg, Loading, Empty, Progress, useToast, go, back, Star, Sheet } from './ui';
 import { CUZ, useHatims, activeCuz } from './core';
 
-export const KURAN_KAYNAK = 'Metin ve meal: Diyanet İşleri Başkanlığı · Açık Kaynak Kur’an';
+export const KURAN_KAYNAK = 'Arapça metin, okunuş ve meal: Açık Kuran (acikkuran.com)';
+const kaynakYazi = (k?: string, meal?: string) => (k === 'diyanet' ? 'Metin ve meal: Diyanet İşleri Başkanlığı' : 'Arapça metin ve okunuş: Açık Kuran (acikkuran.com)' + (meal ? ` · Meal: ${meal}` : ''));
 export const SAYFA = 604;
-type Sure = { id: number; ad: string; ar: string; ayet: number; cuz: number; sayfa: number; besmele: boolean; inis: number };
-type Ayet = [number, number, string, string]; // sûre, âyet, Arapça, meal
+type Sure = { id: number; ad: string; ar: string; ayet: number; sayfa: number; besmele: boolean };
+type Meal = { id: number; ad: string; aciklama: string };
+type Ayet = [number, number, string, string, string, string[]]; // sûre, âyet, Arapça, meal, okunuş, dipnotlar
+type Sayfa = { kaynak?: string; meal?: { id: number; ad: string }; ayetler: Ayet[] };
 type Gorunum = 'arapca' | 'ikisi' | 'meal';
-type Ayar = { gor: Gorunum; boy: number };
-const ayar = (): Ayar => ({ gor: 'arapca', boy: 1, ...(store.get('nt_kuran_ayar') || {}) });
+type Ayar = { gor: Gorunum; boy: number; okunus: boolean; m: number };
+const ayar = (): Ayar => ({ gor: 'arapca', boy: 1, okunus: false, m: 0, ...(store.get('nt_kuran_ayar') || {}) });
 
 // Türkiye mushafı: 1. cüz 1-21. sayfa, sonra her cüz 20 sayfa (30. cüz 582-604)
 export const cuzBasi = (n: number) => (n <= 1 ? 1 : 20 * (n - 1) + 2);
@@ -42,7 +45,8 @@ async function kuran(q: string): Promise<any> {
   return j;
 }
 const sureListesi = (): Promise<Sure[]> => kuran('liste=1').then((j) => j.sureler || []);
-const sayfaGetir = (n: number): Promise<Ayet[]> => kuran(`sayfa=${n}`).then((j) => j.ayetler || []);
+const sayfaGetir = (n: number, m: number): Promise<Sayfa> => kuran(`sayfa=${n}` + (m ? `&m=${m}` : ''));
+const mealListesi = (): Promise<{ varsayilan: number; mealler: Meal[] }> => kuran('mealler=1');
 
 function useSureler() {
   const [s, setS] = useState<{ list: Sure[] | null; err: string | null }>(() => ({ list: store.get('nt_kuran_sureler') || null, err: null }));
@@ -101,7 +105,7 @@ export function KuranHome() {
             {sureler.map((s) => (
               <button key={s.id} className="kr-sure" onClick={() => go(`/kuran/${s.sayfa}`)}>
                 <span className="kr-no" aria-hidden="true"><Star size={30} fill="none" stroke="var(--gold)" sw={6} /><b>{s.id}</b></span>
-                <span className="row-t"><b>{s.ad}</b><span className="muted small">{s.ayet} âyet · {s.cuz}. cüz · {s.sayfa}. sayfa</span></span>
+                <span className="row-t"><b>{s.ad}</b><span className="muted small">{s.ayet} âyet · {cuzOf(s.sayfa)}. cüz · {s.sayfa}. sayfa</span></span>
                 <span className="kr-ar" dir="rtl" lang="ar">{s.ar}</span>
               </button>
             ))}
@@ -149,7 +153,8 @@ export function KuranSayfa({ p }: { p: number }) {
   const { mem: uye, uid, refresh, online } = useApp();
   const toast = useToast();
   const { list } = useSureler();
-  const [st, setSt] = useState<{ a: Ayet[] | null; err: string | null; status?: number }>({ a: null, err: null });
+  const [st, setSt] = useState<{ a: Ayet[] | null; d?: Sayfa; err: string | null; status?: number }>({ a: null, err: null });
+  const [mealler, setMealler] = useState<{ varsayilan: number; mealler: Meal[] } | null>(null);
   const [n, setN] = useState(0);
   const [a, setA] = useState<Ayar>(ayar);
   const [gorAc, setGorAc] = useState(false);
@@ -163,11 +168,12 @@ export function KuranSayfa({ p }: { p: number }) {
   useEffect(() => {
     if (!valid) return;
     let alive = true; setSt({ a: null, err: null });
-    sayfaGetir(p).then((x) => { if (!alive) return; setSt({ a: x, err: null }); store.set('nt_kuran_son', { p, at: Date.now() });
-      if (p < SAYFA) sayfaGetir(p + 1).catch(() => {}); })
+    sayfaGetir(p, a.m).then((x) => { if (!alive) return; setSt({ a: x.ayetler || [], d: x, err: null }); store.set('nt_kuran_son', { p, at: Date.now() });
+      if (p < SAYFA) sayfaGetir(p + 1, a.m).catch(() => {}); })
       .catch((e) => alive && setSt({ a: null, err: e.message, status: e.status }));
     return () => { alive = false; };
-  }, [p, n]);
+  }, [p, n, a.m]);
+  useEffect(() => { if (gorAc && !mealler) mealListesi().then(setMealler).catch(() => {}); }, [gorAc]);
   const setAyar = (x: Partial<Ayar>) => { const y = { ...a, ...x }; setA(y); store.set('nt_kuran_ayar', y); };
   const ileri = () => p < SAYFA && go(`/kuran/${p + 1}`);
   const geri = () => p > 1 && go(`/kuran/${p - 1}`);
@@ -221,12 +227,14 @@ export function KuranSayfa({ p }: { p: number }) {
                 </Fragment>
               ))}
             </div>
-          ) : ayetler.map(([s, n, ar, meal]) => (
+          ) : ayetler.map(([s, n, ar, meal, okunus, notlar]) => (
             <Fragment key={s + ':' + n}>
               {n === 1 && <SureBas s={s} list={list} />}
               <div className="kr-blok">
                 {a.gor === 'ikisi' && <p className="kr-ar-satir" dir="rtl" lang="ar"><AyetMetni ar={ar} n={n} /></p>}
+                {a.okunus && okunus && <p className="kr-okunus">{okunus}</p>}
                 <p className="kr-meal"><b className="kr-mn">{n}.</b> {meal}</p>
+                {notlar?.length > 0 && <ul className="kr-dipnot">{notlar.map((t, i) => <li key={i}>{t}</li>)}</ul>}
               </div>
             </Fragment>
           ))}
@@ -244,7 +252,7 @@ export function KuranSayfa({ p }: { p: number }) {
           <LuCheck size={18} /> {ok ? 'Bu sayfayı bugün okudun' : benimCuz ? `Bu sayfayı okudum · ${cuz}. cüzüme yaz` : 'Bu sayfayı okudum'}
         </button>
       )}
-      <p className="note center">{KURAN_KAYNAK}</p>
+      <p className="note center">{kaynakYazi(st.d?.kaynak, st.d?.meal?.ad)}</p>
 
       <Sheet open={gorAc} onClose={() => setGorAc(false)} title="Görünüm">
         <div className="stack">
@@ -255,6 +263,15 @@ export function KuranSayfa({ p }: { p: number }) {
               <button aria-label="Büyüt" onClick={() => setAyar({ boy: Math.min(1.8, +(a.boy + 0.1).toFixed(2)) })}><LuPlus size={16} /></button>
             </div>
           </div>
+          <label className="row-between kr-sec"><span>Okunuşu da göster <small className="muted">(Arapça + meal ve Meal görünümünde)</small></span>
+            <input type="checkbox" checked={a.okunus} onChange={(e) => setAyar({ okunus: e.target.checked })} /></label>
+          {mealler && mealler.mealler.length > 1 && (
+            <label className="stack kr-sec"><span>Meal</span>
+              <select className="inp" value={a.m || mealler.varsayilan} onChange={(e) => setAyar({ m: Number(e.target.value) })}>
+                {mealler.mealler.map((x) => <option key={x.id} value={x.id}>{x.ad}{x.id === mealler.varsayilan ? ' (önerilen)' : ''}</option>)}
+              </select>
+            </label>
+          )}
           <p className="muted small">Sayfayı sağa kaydırınca sonraki, sola kaydırınca önceki sayfa açılır (mushaftaki gibi).</p>
         </div>
       </Sheet>
