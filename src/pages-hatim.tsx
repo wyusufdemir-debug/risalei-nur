@@ -80,6 +80,7 @@ export function Hatim({ id }: { id: string }) {
             <button className="btn btn-ghost" disabled={!open} onClick={() => setSheet({ kind: 'pages', n: c.n })}><LuPlus size={15} /> Sayfa gir</button>
             <button className="btn" disabled={!open} onClick={() => confirm(`${c.n}. cüzü tamamladın mı?`) && run(() => db.hatimDone(h.id, c.n), 'Allah kabul etsin; cüzün tamamlandı.')}><LuCheck size={15} /> Cüzü tamamladım</button>
           </div>
+          <button className="btn btn-ghost" onClick={() => go(`/kuran/${Math.min(604, (c.n <= 1 ? 1 : 20 * (c.n - 1) + 2) + Math.min(c.pages, CUZ - 1))}`)}><LuBookOpen size={15} /> {c.pages ? `Kaldığın yerden oku (${c.pages + 1}. sayfa)` : 'Uygulamada oku'}</button>
           {open && <button className="link left" onClick={() => setSheet({ kind: 'swap', n: c.n })}><LuArrowLeftRight size={14} /> Takas et veya bırak</button>}
         </section>
       ))}

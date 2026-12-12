@@ -101,13 +101,12 @@ function Kapak({ ad, ton = '', sm, yazisiz }: { ad: string; ton?: string; sm?: b
 const bookProgress = (book: any) => { const p = readPos(); const done = book.sections.reduce((a: number, s: any) => a + (p[`${book.n}/${s.n}`] || 0) * s.est, 0); const all = book.sections.reduce((a: number, s: any) => a + s.est, 0); return all ? done / all : 0; };
 
 // ---------- Kütüphane ----------
-// Risâle-i Nûr açık; diğer raflar "çok yakında" (metinleri ve izinleri hazır olunca açılır).
+// Risâle-i Nûr ve Kur’ân-ı Kerîm açık; diğer raflar "çok yakında" (metinleri ve izinleri hazır olunca açılır).
 type RafKitap = { ad: string; yazar?: string };
 type Raf = { id: string; ad: string; ayet: string; kaynak: string; kitaplar: RafKitap[] };
 const RISALE = { ad: 'Risâle-i Nûr', ayet: 'Göklerin ve yerin yaratılışını düşünürler.', kaynak: 'Âl-i İmrân, 191' };
+const KURAN_RAF = { ad: 'Kur’ân-ı Kerîm', ayet: 'Doğrusu bu Kur’an en doğru yola götürür.', kaynak: 'İsrâ, 9' };
 const YAKINDA: Raf[] = [
-  { id: 'kuran', ad: 'Kur’ân-ı Kerîm', ayet: 'Doğrusu bu Kur’an en doğru yola götürür.', kaynak: 'İsrâ, 9', kitaplar: [
-    { ad: 'Kur’ân-ı Kerîm', yazar: 'Arapça metin · 114 sûre' }, { ad: 'Kur’ân-ı Kerîm Meâli', yazar: 'Diyanet İşleri Başkanlığı' }] },
   { id: 'hadis', ad: 'Hadis Kitapları', ayet: 'Resulullah sizin için en güzel örnektir.', kaynak: 'Ahzâb, 21', kitaplar: [
     { ad: 'Hadislerle İslâm', yazar: 'Diyanet Yayınları' }, { ad: 'Riyâzü’s-Sâlihîn', yazar: 'İmam Nevevî' }] },
   { id: 'siyer', ad: 'Siyer Kitapları', ayet: 'Biz seni ancak âlemlere rahmet olarak gönderdik.', kaynak: 'Enbiyâ, 107', kitaplar: [
@@ -153,6 +152,8 @@ export function Kutuphane() {
       )}
       <RafKart ad={RISALE.ad} ayet={RISALE.ayet} kaynak={RISALE.kaynak} ton="risale" alt={`${idx.books.length} kitap`}
         yigin={[1, 2, 3].map((n) => ({ ad: idx.books[n - 1]?.name || '', ton: tonOf(n) }))} onClick={() => setAcik('risale')} />
+      <RafKart ad={KURAN_RAF.ad} ayet={KURAN_RAF.ayet} kaynak={KURAN_RAF.kaynak} ton="kuran" alt="114 sûre · 604 sayfa"
+        yigin={[{ ad: 'Kur’ân-ı Kerîm', ton: 'kuran' }, { ad: 'Meâl', ton: 'kuran' }]} onClick={() => go('/kuran')} />
       {nMarks > 0 && (
         <button className="card row-card" onClick={() => go('/oku/isaretler')}>
           <span className="row-ic"><LuBookmark size={18} /></span>
