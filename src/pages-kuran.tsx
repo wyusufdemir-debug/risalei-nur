@@ -29,8 +29,14 @@ const fold = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/
 const CACHE = 'nt-kuran-1';
 const mem = new Map<string, any>();
 class KuranHata extends Error { constructor(m: string, public status: number) { super(m); } }
-async function kuran(q: string): Promise<any> {
-  if (mem.has(q)) return mem.get(q);
+const yolda = new Map<string, Promise<any>>();
+// Aynı sayfa için aynı anda tek istek (önceden yükleme ile açılış çakışmasın)
+function kuran(q: string): Promise<any> {
+  if (mem.has(q)) return Promise.resolve(mem.get(q));
+  if (!yolda.has(q)) yolda.set(q, kuranGetir(q).finally(() => yolda.delete(q)));
+  return yolda.get(q)!;
+}
+async function kuranGetir(q: string): Promise<any> {
   const key = new Request(location.origin + '/__kuran/' + q);
   let c: Cache | null = null;
   try { c = await caches.open(CACHE); const hit = await c.match(key); if (hit) { const j = await hit.json(); mem.set(q, j); return j; } } catch {}
