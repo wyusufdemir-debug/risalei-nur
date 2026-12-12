@@ -1762,3 +1762,4 @@ button.tik::after { content: ''; position: absolute; inset: -12px -8px; }
 [data-theme="dark"] .kr-dipnot { color: #B9B39C; }
 .kr-sec { gap: 10px; }
 .kr-sec input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); flex: 0 0 auto; }
+.kr-blok.grupta { border-bottom: 0; padding-bottom: 0; }

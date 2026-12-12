@@ -19,9 +19,9 @@ type Gorunum = 'arapca' | 'ikisi' | 'meal';
 type Ayar = { gor: Gorunum; boy: number; okunus: boolean; m: number };
 const ayar = (): Ayar => ({ gor: 'arapca', boy: 1, okunus: false, m: 0, ...(store.get('nt_kuran_ayar') || {}) });
 
-// Türkiye mushafı: 1. cüz 1-21. sayfa, sonra her cüz 20 sayfa (30. cüz 582-604)
-export const cuzBasi = (n: number) => (n <= 1 ? 1 : 20 * (n - 1) + 2);
-export const cuzOf = (p: number) => (p <= 21 ? 1 : Math.min(30, Math.floor((p - 2) / 20) + 1));
+// Türkiye mushafı (Açık Kuran sayfaları): her cüz 20 sayfa, n. cüz 20(n-1)+1'de başlar; 1. sayfada Fâtiha ile Bakara'nın başı, 30. cüz 581-604
+export const cuzBasi = (n: number) => 20 * (Math.max(1, Math.min(30, n)) - 1) + 1;
+export const cuzOf = (p: number) => Math.min(30, Math.floor((p - 1) / 20) + 1);
 const arRakam = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
 const fold = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ’'`\-\s]/g, '').replace(/ı/g, 'i');
 
@@ -227,17 +227,27 @@ export function KuranSayfa({ p }: { p: number }) {
                 </Fragment>
               ))}
             </div>
-          ) : ayetler.map(([s, n, ar, meal, okunus, notlar]) => (
-            <Fragment key={s + ':' + n}>
-              {n === 1 && <SureBas s={s} list={list} />}
-              <div className="kr-blok">
-                {a.gor === 'ikisi' && <p className="kr-ar-satir" dir="rtl" lang="ar"><AyetMetni ar={ar} n={n} /></p>}
-                {a.okunus && okunus && <p className="kr-okunus">{okunus}</p>}
-                <p className="kr-meal"><b className="kr-mn">{n}.</b> {meal}</p>
-                {notlar?.length > 0 && <ul className="kr-dipnot">{notlar.map((t, i) => <li key={i}>{t}</li>)}</ul>}
-              </div>
-            </Fragment>
-          ))}
+          ) : ayetler.map(([s, n, ar, meal, okunus, notlar], i) => {
+            // Mealde birlikte çevrilen âyetler ("(1-5) De ki: …") her âyette tekrar gelir: meal grubun son âyetinde bir kez gösterilir
+            const sonraki = ayetler[i + 1];
+            const grupta = !!sonraki && sonraki[0] === s && sonraki[3] === meal && !!meal;
+            let bas = i; while (bas > 0 && ayetler[bas - 1][0] === s && ayetler[bas - 1][3] === meal && meal) bas--;
+            const etiket = bas < i ? `${ayetler[bas][1]}-${n}` : String(n);
+            const gm = meal.match(/^\((\d+\s*-\s*\d+)\)\s*/);
+            const okunusVar = a.okunus && !!okunus;
+            if (a.gor === 'meal' && grupta && !okunusVar) return n === 1 ? <SureBas key={s + ':' + n} s={s} list={list} /> : null;
+            return (
+              <Fragment key={s + ':' + n}>
+                {n === 1 && <SureBas s={s} list={list} />}
+                <div className={'kr-blok' + (grupta ? ' grupta' : '')}>
+                  {a.gor === 'ikisi' && <p className="kr-ar-satir" dir="rtl" lang="ar"><AyetMetni ar={ar} n={n} /></p>}
+                  {okunusVar && <p className="kr-okunus">{a.gor === 'meal' && <b className="kr-mn">{n}.</b>} {okunus}</p>}
+                  {!grupta && <p className="kr-meal"><b className="kr-mn">{gm ? gm[1].replace(/\s/g, '') : etiket}.</b> {gm ? meal.slice(gm[0].length) : meal}</p>}
+                  {!grupta && notlar?.length > 0 && <ul className="kr-dipnot">{notlar.map((t, j) => <li key={j}>{t}</li>)}</ul>}
+                </div>
+              </Fragment>
+            );
+          })}
           <div className="kr-alt-no"><Star size={10} /> {p} <Star size={10} /></div>
         </article>
       )}

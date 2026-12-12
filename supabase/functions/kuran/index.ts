@@ -9,7 +9,7 @@
 //   GET ?sayfa=N[&m=ID] → { sayfa, kaynak, meal: { id, ad }, ayetler: [[sure, ayet, arapça, meal, okunuş, dipnotlar[]]] }
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const AK = Deno.env.get("ACIKKURAN_API_KEY") || "";
 const AK_BASE = "https://api.acikkuran.com/v1";
 const DIB = Deno.env.get("DIB_KURAN_API_TOKEN") || "";
@@ -26,7 +26,11 @@ const json = (b: unknown, status = 200, cache = "no-store") =>
 
 async function izinli(auth: string) {
   if (!auth) return false;
-  const r = await fetch(`${SB}/rest/v1/rpc/kuran_izin`, { method: "POST", headers: { apikey: ANON, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+  const r = await fetch(`${SB}/rest/v1/rpc/kuran_izin`, { method: "POST", headers: { apikey: ANON || KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+  if (r.status === 401 && ANON) { // eski anon anahtarı kapalıysa servis anahtarıyla, kardeşin JWT'si rolü belirler
+    const r2 = await fetch(`${SB}/rest/v1/rpc/kuran_izin`, { method: "POST", headers: { apikey: KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+    return r2.ok && (await r2.json()) === true;
+  }
   return r.ok && (await r.json()) === true;
 }
 // Veritabanından (pg_net) gelen bakım çağrısı: push fonksiyonuyla aynı x-hook gizli değeri
@@ -53,11 +57,11 @@ async function cek(url: string, token: string) {
   return JSON.parse(t);
 }
 // Önbellekte yoksa getir, dönüştür, sakla (boş sonuç saklanmaz)
-async function getir(k: string, url: string, token: string, donustur: (v: any) => any) {
+async function getir(k: string, url: string, token: string, donustur: (v: any) => any | Promise<any>) {
   const c = await onbellek(k);
   if (c) return c;
   if (!token) throw new Error("anahtar_yok");
-  const v = donustur(await cek(url, token));
+  const v = await donustur(await cek(url, token));
   const bos = (Array.isArray(v?.sureler) && !v.sureler.length) || (Array.isArray(v?.ayetler) && !v.ayetler.length) || (Array.isArray(v?.mealler) && !v.mealler.length);
   if (v && !bos) await sakla(k, v);
   return v;
@@ -70,17 +74,23 @@ const akMealler = () => getir("ak:mealler", `${AK_BASE}/authors`, AK, (v) => {
   const d = list.find((a: any) => /diyanet i[şs]leri/i.test(a.ad + " " + a.aciklama)) || list.find((a: any) => /diyanet/i.test(a.ad + " " + a.aciklama));
   return { mealler: list, varsayilan: d?.id || 105 };
 });
-const akListe = () => getir("ak:liste", `${AK_BASE}/surahs`, AK, (v) => ({
-  sureler: (v?.data || []).map((s: any) => ({ id: s.id, ad: s.name, ar: s.name_original, ayet: s.verse_count, sayfa: s.page_number, besmele: s.id !== 9 })),
+const akListe = () => getir("ak:liste2", `${AK_BASE}/surahs`, AK, (v) => ({
+  sureler: (v?.data || []).map((s: any) => ({ id: s.id, ad: s.name, ar: s.name_original, ayet: s.verse_count, sayfa: Math.max(1, s.page_number), besmele: s.id !== 9 })),
 }));
-const akSayfa = (n: number, m: number) => getir(`ak:sayfa:${n}:m${m}`, `${AK_BASE}/pages/${n}?author=${m}`, AK, (v) => {
-  const list = (Array.isArray(v?.data) ? v.data : v?.data?.verses || []).filter((a: any) => !a.page || +a.page === n);
+// Açık Kuran'ın sayfa numarası Türkiye mushafına göre: Fâtiha 0. sayfada, her cüz 20 sayfa (2. cüz 21'de, 30. cüz 581'de).
+// Uygulamada 1-604: Fâtiha ile Bakara'nın ilk sayfası 1. sayfada birlikte gösterilir (sayfa API'si 0'ı vermiyor).
+const akAyet = (sure: number) => (a: any) => [a.surah?.id ?? a.surah_id ?? sure, a.verse_number, a.verse || "", temiz(a.translation?.text), a.transcription || "",
+  (a.translation?.footnotes || []).sort((x: any, y: any) => (x.number || 0) - (y.number || 0)).map((f: any) => `${f.number}. ${temiz(f.text)}`)];
+const akSayfa = (n: number, m: number) => getir(`ak:sayfa:${n}${n === 1 ? "f" : ""}:m${m}`, `${AK_BASE}/pages/${n}?author=${m}`, AK, async (v) => {
+  const list = (Array.isArray(v?.data) ? v.data : v?.data?.verses || []).filter((a: any) => a.page == null || +a.page === n);
+  let ayetler = list.map(akAyet(0));
+  if (n === 1) {
+    const f = await cek(`${AK_BASE}/surahs/1?author=${m}`, AK);
+    const fl = Array.isArray(f?.data) ? f.data : f?.data?.verses || [];
+    ayetler = [...fl.map(akAyet(1)), ...ayetler];
+  }
   const meal = list.find((a: any) => a.translation?.author)?.translation.author;
-  return {
-    sayfa: n, meal: meal ? { id: meal.id, ad: meal.name } : { id: m, ad: "" },
-    ayetler: list.map((a: any) => [a.surah?.id ?? a.surah_id, a.verse_number, a.verse || "", temiz(a.translation?.text), a.transcription || "",
-      (a.translation?.footnotes || []).map((f: any) => `${f.number}. ${temiz(f.text)}`)]),
-  };
+  return { sayfa: n, meal: meal ? { id: meal.id, ad: meal.name } : { id: m, ad: "" }, ayetler };
 });
 
 // ---------- Diyanet (yedek) ----------

@@ -1,12 +1,12 @@
 // Nur Takip service worker: uygulama kabuğu internet yokken de açılsın.
-const CACHE = 'nur-takip-0c2459a6ac';
-const ASSETS = ["./","index.html","assets/app-JWV3L7DO.js","assets/p-IRRXVQ4I.js","assets/p-U76MLW3U.js","assets/p-J4OE2ZLD.js","assets/p-AGLEEJKB.js","assets/p-WOYO4K5B.js","assets/p-LXE6VOWK.js","assets/p-73JBBR7P.js","assets/p-MKUH3QXT.js","assets/p-B2DGNRYO.js","assets/p-U7UKI73Z.js","assets/p-56IBZGZA.js","assets/p-YW26O3G3.js","assets/p-7CJNF4NQ.js","assets/p-DXRVPQV4.js","assets/p-G5ADNGNP.js","assets/p-HPTMPLUO.js","assets/p-YOJJC543.js","assets/p-3NUC3FBS.js","assets/p-LPQ3KRKS.js","assets/p-EMYFERUB.js","assets/styles-aee79297f5.css","manifest.webmanifest","icon-192.png","icon-512.png","badge-96.png","badge-vakit-96.png"];
+const CACHE = 'nur-takip-eab9712f05';
+const ASSETS = ["./","index.html","assets/app-R2ZGZE3P.js","assets/p-5BIJFJT6.js","assets/p-SNIBZAG3.js","assets/p-BKSB342Z.js","assets/p-NYW7Z4D3.js","assets/p-EPVVNWTG.js","assets/p-DMDOI2YL.js","assets/p-HDCWXFKZ.js","assets/p-67V7VL4S.js","assets/p-RBGPFEO5.js","assets/p-6LZ4GS22.js","assets/p-JMSONAGC.js","assets/p-KFPQSJKW.js","assets/p-KQP6IPNQ.js","assets/p-5H4MDDK3.js","assets/p-Q5WF4TGQ.js","assets/p-YUHEA6QM.js","assets/p-CL4N46GX.js","assets/p-YUAOBCZH.js","assets/p-OMENQ4JW.js","assets/p-T3CT52ED.js","assets/p-LRRHLKMH.js","assets/styles-7d68838f92.css","manifest.webmanifest","icon-192.png","icon-512.png","badge-96.png","badge-vakit-96.png"];
 const KCACHE = 'nur-takip-kulliyat-4'; // metinler güncellenirse numarayı artır
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== KCACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== KCACHE && !k.startsWith('nt-kuran')).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
